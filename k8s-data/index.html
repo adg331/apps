@@ -6,7 +6,7 @@
 <script>document.documentElement.classList.add("access-gate-pending")</script>
 <link rel="stylesheet" href="../assets/access-gate.css">
 <script defer src="../assets/access-gate.js"></script>
-<title>Kubernetes 数据管理 · 交互演示</title>
+<title>容器与 AI 智能体数据底座 · 交互演示</title>
 <style>
 :root{
   --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
@@ -81,9 +81,10 @@ h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-backgr
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
 .g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
-@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+@media(max-width:1080px){.g2,.g3,.g4,.g5,.g23,.g32{grid-template-columns:1fr}}
 
 .li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
 .li:last-child{margin-bottom:0}
@@ -293,15 +294,15 @@ table.dt tr.hit td.h{color:var(--blue)}
 </head>
 <body>
 
-<dialog class="vdlg" id="vDlg" aria-label="Kubernetes 数据管理讲解视频">
-  <div class="vbar"><span>Kubernetes 数据管理 · 讲解视频</span><button class="btn" id="vClose" type="button">关闭 ✕</button></div>
+<dialog class="vdlg" id="vDlg" aria-label="容器与 AI 智能体数据底座讲解视频">
+  <div class="vbar"><span>容器与 AI 智能体数据底座 · 讲解视频</span><button class="btn" id="vClose" type="button">关闭 ✕</button></div>
   <video id="vPlayer" src="./k8s-deep.mp4" controls playsinline preload="none"></video>
 </dialog>
 
 <div class="pbar" id="pbar" style="width:0"></div>
 
 <header>
-  <div class="brand"><b>Kubernetes 数据管理</b><span>TRIDENT · TRIDENT PROTECT · 26.10</span></div>
+  <div class="brand"><b>容器与 AI 智能体数据底座</b><span>TRIDENT · TRIDENT PROTECT · 26.10</span></div>
   <nav id="nav"></nav>
 </header>
 
@@ -313,19 +314,19 @@ table.dt tr.hit td.h{color:var(--blue)}
     <div class="cover2">
       <div class="cv-main">
         <div class="cv-txt">
-          <div class="an" style="--d:.05s"><span class="eyebrow">BAY 23 · CONTAINER DATA MANAGEMENT</span></div>
-          <div class="big an" style="--d:.14s">Kubernetes<br>数据管理</div>
-          <div class="sub an" style="--d:.26s">从存储供给到应用级保护与容灾，一套 ONTAP 数据底座</div>
-          <p class="desc an" style="--d:.34s">数据库、消息队列、MES 与 AI 数据管道这类有状态应用迁到 Kubernetes 后，数据要跟着 Pod 走，也要按"应用"整体快照、备份、迁移和容灾。Trident 负责存储供给与日常运维，Trident Protect 负责应用级保护，本地 ONTAP 与三大公有云上的 NetApp 存储服务用同一套接口。</p>
+          <div class="an" style="--d:.05s"><span class="eyebrow">BAY 23 · CONTAINER &amp; AI AGENT DATA</span></div>
+          <div class="big an" style="--d:.14s">容器与 AI 智能体<br>数据底座</div>
+          <div class="sub an" style="--d:.26s">从存储供给、应用保护到 AI 智能体平台，一套 ONTAP 数据底座</div>
+          <p class="desc an" style="--d:.34s">数据库、MES 与 AI 智能体平台这类有状态应用迁到 Kubernetes / OpenShift 后，数据要跟着 Pod 走，也要按"应用"整体快照、备份、迁移和容灾；智能体的模型权重、知识库、向量库与记忆库同样落在块、文件和对象存储上。Trident 负责存储供给与日常运维，Trident Protect 负责应用级保护，本地 ONTAP 与三大公有云上的 NetApp 存储服务用同一套接口。</p>
           <div class="chips an" style="--d:.44s">
             <div class="chip" data-jump="2">为什么要关心数据</div>
             <div class="chip" data-jump="4">存储供给</div>
             <div class="chip" data-jump="7">日常运维</div>
             <div class="chip" data-jump="11">应用保护与容灾</div>
-            <div class="chip" data-jump="15">混合云</div>
-            <div class="chip" data-jump="17">智能体与制造业</div>
+            <div class="chip" data-jump="15">AI 智能体</div>
+            <div class="chip" data-jump="19">混合云与落地</div>
           </div>
-          <div class="an" style="--d:.5s"><button class="btn vbtn" id="vOpen" type="button">▶ 观看 6 分钟讲解视频</button></div>
+          <div class="an" style="--d:.5s"><button class="btn vbtn" id="vOpen" type="button">▶ 观看 7 分钟讲解视频</button></div>
           <div class="an cv-hint" style="--d:.56s">
             <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
           </div>
@@ -386,7 +387,7 @@ table.dt tr.hit td.h{color:var(--blue)}
       </div>
       <div class="cv-kpis an" style="--d:.5s">
         <div class="kpi"><b>5 种协议</b><span>NFS、SMB、iSCSI、NVMe/TCP、FC，一个 CSI 驱动接入</span></div>
-        <div class="kpi v"><b>4 种访问模式</b><span>RWO、RWOP、RWX、ROX；文件卷与 Block 模式块卷都支持 RWX</span></div>
+        <div class="kpi v"><b>3 类数据</b><span>智能体平台的记忆库、模型权重、知识库分别落在 Block、File、S3 上</span></div>
         <div class="kpi g"><b>6 类钩子</b><span>快照、备份、恢复、故障转移前后执行应用脚本</span></div>
         <div class="kpi o"><b>1 个应用对象</b><span>Trident Protect 以 Application 为单位做快照、备份、复制</span></div>
         <div class="kpi t"><b>26.10</b><span>Trident 当前版本：COSI 对象桶、RWX 卷 LUKS 加密</span></div>
@@ -399,11 +400,11 @@ table.dt tr.hit td.h{color:var(--blue)}
     <div class="wrap">
       <div class="an">
         <div class="secmark" style="--ac:#0067c5"><i></i><span>总览</span></div>
-        <h1>容器平台上的数据，<span class="g">要解决四件事</span></h1>
-        <p class="lead">Kubernetes 管好了计算的调度和编排，数据的供给、保护、迁移和容灾需要存储层配合。本页按这四件事组织，点击卡片跳转。虚拟机跑在 Kubernetes 上（KubeVirt）的专题见 Bay 16。</p>
+        <h1>容器平台上的数据，<span class="g">按五个主题展开</span></h1>
+        <p class="lead">Kubernetes 管好了计算的调度和编排，数据的供给、保护、迁移和容灾需要存储层配合；AI 智能体平台同样跑在容器上。点击卡片跳转。虚拟机跑在 Kubernetes 上（KubeVirt）的专题见 Bay 16。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
-      <div class="g4 an" style="--d:.12s">
+      <div class="g5 an" style="--d:.12s">
         <div class="dc" style="--ac:#0067c5" data-jump="4">
           <div class="hd"><span class="nm">存储供给</span><span class="ct">3 幕</span></div>
           <ul><li>驱动选型：八种驱动怎么挑</li><li>StorageClass 服务等级</li><li>COSI：按需申请对象桶</li></ul>
@@ -419,9 +420,14 @@ table.dt tr.hit td.h{color:var(--blue)}
           <ul><li>Trident Protect 资源模型</li><li>执行钩子与应用一致性</li><li>备份、恢复与跨集群迁移</li><li>AppMirror 容灾</li></ul>
           <div class="go">进入 →</div>
         </div>
-        <div class="dc" style="--ac:#d5820f" data-jump="15">
-          <div class="hd"><span class="nm">混合云与落地</span><span class="ct">5 幕</span></div>
-          <ul><li>本地与三大公有云同一接口</li><li>可观测与 GitOps</li><li>AI 智能体平台的数据层</li><li>制造业场景</li><li>总结与选型说明</li></ul>
+        <div class="dc" style="--ac:#0e9a62" data-jump="15">
+          <div class="hd"><span class="nm">AI 智能体</span><span class="ct">4 幕</span></div>
+          <ul><li>智能体平台的数据层</li><li>RAG 知识链路</li><li>模型与数据集版本</li><li>研发智能体沙箱</li></ul>
+          <div class="go">进入 →</div>
+        </div>
+        <div class="dc" style="--ac:#d5820f" data-jump="19">
+          <div class="hd"><span class="nm">混合云与落地</span><span class="ct">4 幕</span></div>
+          <ul><li>本地与三大公有云同一接口</li><li>可观测与 GitOps</li><li>制造业场景</li><li>总结与选型说明</li></ul>
           <div class="go">进入 →</div>
         </div>
       </div>
@@ -1073,7 +1079,193 @@ table.dt tr.hit td.h{color:var(--blue)}
     </div>
   </section>
 
-  <!-- ══════════════════ 幕 15 · 混合云 ══════════════════ -->
+  <!-- ══════════════════ 幕 15 · AI 智能体平台 ══════════════════ -->
+  <section class="scene" data-sec="AI 智能体" data-nav="智能体平台数据层">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0e9a62"><i></i><span>AI 智能体 · 01</span></div>
+        <h1>AI 智能体上 OpenShift：<span class="g">每个组件的数据放在哪</span></h1>
+        <p class="lead">办公问答、研发编码等 AI 智能体开始在 OpenShift / Kubernetes 上落地。一套智能体平台里同时有文件、块和对象三类数据，用的还是前面讲过的驱动、COSI、快照克隆与 Trident Protect。切换场景，点击组件查看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:8px">
+            <button class="btn sm on" data-agt="office" data-toggle-group="agt">办公助手</button>
+            <button class="btn sm" data-agt="dev" data-toggle-group="agt">研发编码助手</button>
+          </div>
+          <svg viewBox="0 0 620 292" style="max-height:330px" id="agSvg">
+            <rect x="8" y="6" width="604" height="180" rx="14" fill="#fff" stroke="#c9d4e6"/>
+            <text x="24" y="26" font-size="11" font-weight="750" fill="#8d97b2" letter-spacing="1.5">OPENSHIFT / KUBERNETES · 智能体平台</text>
+            <g id="agLinks"></g>
+            <g id="agComps"></g>
+            <g id="agSto"></g>
+          </svg>
+          <p class="note" id="agScn" style="min-height:38px"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:220px" id="agInfo"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>整套智能体栈怎么保护</h3>
+            <div class="li"><b>一个 Application</b>：推理服务配置、向量库、记忆库与密钥一起圈定，整体快照、备份、迁移。</div>
+            <div class="li"><b>卷组快照</b>：向量库与元数据库在同一时间点，恢复后索引和文档对得上。</div>
+            <div class="li"><b>AppMirror</b>：复制到异地或云上 FSx for ONTAP，演练时整体拉起。</div>
+            <div class="li"><b>防误操作</b>：快照原地恢复兜底；智能体权限、MCP 与安全防护见 Bay 05 / 06、Bay 18。</div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.2s">组件划分与存储选择为基于产品能力的推导，具体以客户平台为准；参考 NetApp AIPod Mini for Enterprise RAG 与 NetApp 向量数据库方案（docs.netapp.com/us-en/netapp-solutions-ai）。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 16 · RAG 知识链路 ══════════════════ -->
+  <section class="scene" data-sec="AI 智能体" data-nav="RAG 知识链路">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0e9a62"><i></i><span>AI 智能体 · 02</span></div>
+        <h1>RAG 知识链路：<span class="g">原文与向量库要一起恢复</span></h1>
+        <p class="lead">智能体回答的依据来自知识库：原始文档经向量化写入向量库。两边如果恢复到不同时间点，检索命中的条目就找不到原文。逐步查看一次"误删文档"的处理。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="steps an" style="--d:.1s" id="rgSteps">
+        <div class="st on" data-rg="0"><div class="n">01</div><div class="l">文档入库</div></div>
+        <div class="st" data-rg="1"><div class="n">02</div><div class="l">按应用定时快照</div></div>
+        <div class="st" data-rg="2"><div class="n">03</div><div class="l">文档被误删</div></div>
+        <div class="st" data-rg="3"><div class="n">04</div><div class="l">只恢复文档卷</div></div>
+        <div class="st" data-rg="4"><div class="n">05</div><div class="l">原文与向量库一起恢复</div></div>
+      </div>
+      <div class="g23">
+        <div class="viz an" style="--d:.14s">
+          <svg viewBox="0 0 620 250" style="max-height:290px" id="rgSvg">
+            <rect x="8" y="8" width="170" height="150" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="22" y="30" font-size="12" font-weight="800" fill="#123a7a">知识库原文 · ONTAP</text>
+            <text x="22" y="47" font-size="10.3" fill="#5c6a8a">NFS / SMB 与 S3 同一份数据</text>
+            <g id="rgDocs"></g>
+            <rect x="225" y="50" width="160" height="62" rx="12" fill="#f1eefc" stroke="#6a5ad4" stroke-width="1.4"/>
+            <text x="305" y="76" text-anchor="middle" font-size="12" font-weight="800" fill="#4b3fb0">接入与向量化 Pod</text>
+            <text x="305" y="95" text-anchor="middle" font-size="10.3" fill="#5c6a8a">切分 · Embedding</text>
+            <rect x="432" y="8" width="180" height="150" rx="13" fill="#fff" stroke="#c9d4e6" id="rgVecBox"/>
+            <text x="446" y="30" font-size="12" font-weight="800" fill="#123a7a">向量数据库</text>
+            <text x="446" y="47" font-size="10.3" fill="#5c6a8a">Milvus · NFS 卷 + 对象存储</text>
+            <g id="rgVecs"></g>
+            <path d="M178 80 L225 80" stroke="#0e9a62" stroke-width="2.2" fill="none" class="flow" id="rgF1"/>
+            <path d="M385 80 L432 80" stroke="#0e9a62" stroke-width="2.2" fill="none" class="flow" id="rgF2"/>
+            <rect x="8" y="176" width="604" height="66" rx="12" fill="#f5f8fd" stroke="#c9d4e6"/>
+            <text x="22" y="198" font-size="11" font-weight="800" fill="#123a7a">Trident Protect · Application「kb」</text>
+            <g id="rgSnaps"></g>
+            <text x="310" y="132" text-anchor="middle" font-size="30" font-weight="800" fill="#d33a5c" id="rgX" opacity="0">≠</text>
+            <text x="310" y="132" text-anchor="middle" font-size="26" font-weight="800" fill="#0e9a62" id="rgOk" opacity="0">✓</text>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:170px" id="rgMsg"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>要点</h3>
+            <div class="li"><b>入口不必另建</b>：现有文件共享留在 ONTAP 上，可同时用 NFS / SMB 与 S3 访问；新的数据入口用 COSI 申请存储桶。</div>
+            <div class="li"><b>一起拍、一起恢复</b>：原文卷、向量库卷与元数据库放进同一个 Application，用卷组快照取同一时间点。</div>
+            <div class="li"><b>容灾</b>：NetApp 的向量数据库方案中，Milvus 数据放在 ONTAP NFS 卷上，用快照与 SnapMirror 保护。</div>
+            <div class="li"><b>重建代价</b>：全量重新向量化耗时、耗 GPU；能从快照恢复就不要重建。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 17 · 模型与数据集版本 ══════════════════ -->
+  <section class="scene" data-sec="AI 智能体" data-nav="模型与数据集版本">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0e9a62"><i></i><span>AI 智能体 · 03</span></div>
+        <h1>模型与数据集版本：<span class="g">快照即版本，克隆做实验</span></h1>
+        <p class="lead">微调数据集、评估集和模型权重都在变。每个版本打一个快照，实验在克隆上做，上线的权重由多个推理 Pod 共享读取，效果变差时切回上一个版本。逐步查看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="steps an" style="--d:.1s" id="mvSteps">
+        <div class="st on" data-mv="0"><div class="n">01</div><div class="l">数据集 v1 打快照</div></div>
+        <div class="st" data-mv="1"><div class="n">02</div><div class="l">克隆出实验工作区</div></div>
+        <div class="st" data-mv="2"><div class="n">03</div><div class="l">模型 v2 上线</div></div>
+        <div class="st" data-mv="3"><div class="n">04</div><div class="l">效果变差，回滚 v1</div></div>
+      </div>
+      <div class="g23">
+        <div class="viz an" style="--d:.14s">
+          <svg viewBox="0 0 620 250" style="max-height:290px" id="mvSvg">
+            <rect x="8" y="8" width="230" height="110" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="22" y="30" font-size="12" font-weight="800" fill="#123a7a">数据集卷 · FlexGroup</text>
+            <g id="mvDs"></g>
+            <rect x="262" y="8" width="350" height="110" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="276" y="30" font-size="12" font-weight="800" fill="#123a7a">实验工作区 · 克隆（只占变化量）</text>
+            <g id="mvExp"></g>
+            <rect x="8" y="136" width="230" height="106" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="22" y="158" font-size="12" font-weight="800" fill="#123a7a">模型权重卷 · RWX</text>
+            <g id="mvMd"></g>
+            <rect x="262" y="136" width="350" height="106" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="276" y="158" font-size="12" font-weight="800" fill="#123a7a">推理服务 · 3 个副本共享读取</text>
+            <g id="mvPods"></g>
+            <path id="mvLink" d="M238 200 L262 200" stroke="#0067c5" stroke-width="2.4" fill="none" class="flow"/>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:170px" id="mvMsg"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>工具与配置</h3>
+            <div class="li"><b>NetApp DataOps Toolkit</b>：开源 Python 工具（命令行或库），在 Kubernetes 上借助 Trident 秒级开出 JupyterLab 工作区与 Triton 推理服务，对工作区和数据卷做快照、克隆。</div>
+            <div class="li"><b>后端搭配</b>：大数据集用 FlexGroup 后端，应用数据与结果用 FlexVol 后端（NetApp AIPod 方案中的示例）。</div>
+            <div class="li"><b>相关展位</b>：训练与推理存储见 Bay 04 / 10 / 12 AFX，KV 缓存见 Bay 13，数据治理见 Bay 01 AIDE。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 18 · 研发智能体沙箱 ══════════════════ -->
+  <section class="scene" data-sec="AI 智能体" data-nav="研发智能体沙箱">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0e9a62"><i></i><span>AI 智能体 · 04</span></div>
+        <h1>研发智能体沙箱：<span class="g">每个任务一个克隆，出错一键回滚</span></h1>
+        <p class="lead">编码、测试类智能体会真的改代码、改数据。给它一个用完即删的克隆环境，共享数据定时快照兜底，操作记录写入不可篡改的对象存储。逐步查看一次任务。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="steps an" style="--d:.1s" id="sbSteps">
+        <div class="st on" data-sb="0"><div class="n">01</div><div class="l">任务下发</div></div>
+        <div class="st" data-sb="1"><div class="n">02</div><div class="l">从快照克隆沙箱</div></div>
+        <div class="st" data-sb="2"><div class="n">03</div><div class="l">在克隆上改代码、跑测试</div></div>
+        <div class="st" data-sb="3"><div class="n">04</div><div class="l">误改共享数据</div></div>
+        <div class="st" data-sb="4"><div class="n">05</div><div class="l">快照回滚，清理沙箱</div></div>
+      </div>
+      <div class="g23">
+        <div class="viz an" style="--d:.14s">
+          <svg viewBox="0 0 620 250" style="max-height:290px" id="sbSvg">
+            <rect x="8" y="70" width="140" height="70" rx="13" fill="#f1eefc" stroke="#6a5ad4" stroke-width="1.4"/>
+            <text x="78" y="98" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4b3fb0">研发智能体</text>
+            <text x="78" y="118" text-anchor="middle" font-size="10.3" fill="#5c6a8a" id="sbTask">待命</text>
+            <rect x="190" y="8" width="200" height="200" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="204" y="30" font-size="12" font-weight="800" fill="#123a7a">共享数据 · 定时快照</text>
+            <g id="sbVols"></g>
+            <rect x="430" y="8" width="182" height="200" rx="13" fill="#fff" stroke="#c9d4e6" id="sbSbx" class="dash"/>
+            <text x="444" y="30" font-size="12" font-weight="800" fill="#123a7a">任务沙箱 · 克隆</text>
+            <g id="sbClones"></g>
+            <path id="sbL1" d="M148 105 L190 105" stroke="#6a5ad4" stroke-width="2.2" fill="none" class="flow"/>
+            <path id="sbL2" d="M390 105 L430 105" stroke="#d5820f" stroke-width="2.2" fill="none" class="flow"/>
+            <rect x="8" y="218" width="604" height="26" rx="8" fill="#fff4e3" stroke="#d5820f"/>
+            <text x="22" y="236" font-size="11" font-weight="750" fill="#a8640a" id="sbAudit">审计日志 → StorageGRID 存储桶（S3 对象锁定）</text>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:170px" id="sbMsg"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>要点</h3>
+            <div class="li"><b>沙箱用克隆</b>：秒级就绪，只占变化量，任务结束即删；并行控制器应对大量沙箱同时创建。</div>
+            <div class="li"><b>共享数据兜底</b>：定时快照 + TridentActionSnapshotRestore 原地回滚，不必重建 PVC。</div>
+            <div class="li"><b>权限在前，快照在后</b>：智能体能写哪些卷、调用哪些工具，先在权限与 MCP 层收紧，见 Bay 05 / 06、Bay 18。</div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.2s">沙箱流程为基于快照、克隆与快照恢复能力的推导，具体以客户的智能体平台与权限设计为准。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 19 · 混合云 ══════════════════ -->
   <section class="scene" data-sec="混合云与落地" data-nav="本地与公有云">
     <div class="wrap">
       <div class="an">
@@ -1118,7 +1310,7 @@ table.dt tr.hit td.h{color:var(--blue)}
     </div>
   </section>
 
-  <!-- ══════════════════ 幕 16 · 可观测与 GitOps ══════════════════ -->
+  <!-- ══════════════════ 幕 20 · 可观测与 GitOps ══════════════════ -->
   <section class="scene" data-sec="混合云与落地" data-nav="可观测与 GitOps">
     <div class="wrap">
       <div class="an">
@@ -1150,50 +1342,11 @@ table.dt tr.hit td.h{color:var(--blue)}
     </div>
   </section>
 
-  <!-- ══════════════════ 幕 17 · AI 智能体平台 ══════════════════ -->
-  <section class="scene" data-sec="混合云与落地" data-nav="AI 智能体平台">
-    <div class="wrap">
-      <div class="an">
-        <div class="secmark" style="--ac:#d5820f"><i></i><span>混合云与落地 · 03</span></div>
-        <h1>AI 智能体上 OpenShift：<span class="g">每个组件的数据放在哪</span></h1>
-        <p class="lead">办公问答、研发编码等 AI 智能体开始在 OpenShift / Kubernetes 上落地。一套智能体平台里同时有文件、块和对象三类数据，用的还是前面讲过的驱动、COSI、快照克隆与 Trident Protect。切换场景，点击组件查看。</p>
-      </div>
-      <div class="hr an" style="--d:.06s"></div>
-      <div class="g23">
-        <div class="viz an" style="--d:.12s">
-          <div class="btnrow" style="margin-bottom:8px">
-            <button class="btn sm on" data-agt="office" data-toggle-group="agt">办公助手</button>
-            <button class="btn sm" data-agt="dev" data-toggle-group="agt">研发编码助手</button>
-          </div>
-          <svg viewBox="0 0 620 292" style="max-height:330px" id="agSvg">
-            <rect x="8" y="6" width="604" height="180" rx="14" fill="#fff" stroke="#c9d4e6"/>
-            <text x="24" y="26" font-size="11" font-weight="750" fill="#8d97b2" letter-spacing="1.5">OPENSHIFT / KUBERNETES · 智能体平台</text>
-            <g id="agLinks"></g>
-            <g id="agComps"></g>
-            <g id="agSto"></g>
-          </svg>
-          <p class="note" id="agScn" style="min-height:38px"></p>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:13px">
-          <div class="panel info an" style="--d:.18s;min-height:220px" id="agInfo"></div>
-          <div class="panel tint an" style="--d:.24s">
-            <h3>整套智能体栈怎么保护</h3>
-            <div class="li"><b>一个 Application</b>：推理服务配置、向量库、记忆库与密钥一起圈定，整体快照、备份、迁移。</div>
-            <div class="li"><b>卷组快照</b>：向量库与元数据库在同一时间点，恢复后索引和文档对得上。</div>
-            <div class="li"><b>AppMirror</b>：复制到异地或云上 FSx for ONTAP，演练时整体拉起。</div>
-            <div class="li"><b>防误操作</b>：快照原地恢复兜底；智能体权限、MCP 与安全防护见 Bay 05 / 06、Bay 18。</div>
-          </div>
-        </div>
-      </div>
-      <p class="note an" style="--d:.2s">组件划分与存储选择为基于产品能力的推导，具体以客户平台为准；参考 NetApp AIPod Mini for Enterprise RAG 与 NetApp 向量数据库方案（docs.netapp.com/us-en/netapp-solutions-ai）。</p>
-    </div>
-  </section>
-
-  <!-- ══════════════════ 幕 18 · 制造业场景 ══════════════════ -->
+  <!-- ══════════════════ 幕 21 · 制造业场景 ══════════════════ -->
   <section class="scene" data-sec="混合云与落地" data-nav="制造业场景">
     <div class="wrap">
       <div class="an">
-        <div class="secmark" style="--ac:#d5820f"><i></i><span>混合云与落地 · 04</span></div>
+        <div class="secmark" style="--ac:#d5820f"><i></i><span>混合云与落地 · 03</span></div>
         <h1>落到制造业：<span class="g">五类容器化数据场景</span></h1>
         <p class="lead">工厂 IT 与 OT 系统正在逐步容器化。下面五类场景各自用到前面讲过的能力组合，点击查看。</p>
       </div>
@@ -1221,27 +1374,29 @@ table.dt tr.hit td.h{color:var(--blue)}
     </div>
   </section>
 
-  <!-- ══════════════════ 幕 19 · 总结 ══════════════════ -->
+  <!-- ══════════════════ 幕 22 · 总结 ══════════════════ -->
   <section class="scene" data-sec="总结" data-nav="总结与参考">
     <div class="wrap">
       <div class="an">
         <div class="secmark" style="--ac:#0067c5"><i></i><span>总结</span></div>
-        <h1>容器化不必重建数据体系：<span class="g">一套 ONTAP，覆盖供给到容灾</span></h1>
+        <h1>容器化不必重建数据体系：<span class="g">一套 ONTAP，从供给、容灾到 AI 智能体</span></h1>
       </div>
       <div class="hr an" style="--d:.06s"></div>
-      <div class="g3 an" style="--d:.1s">
+      <div class="g4 an" style="--d:.1s">
         <div class="vc"><span class="k">01 · PROVISION</span><div class="t">自助供给，平台定规则</div><div class="d">八种驱动覆盖文件与块，COSI 覆盖对象；StorageClass 与虚拟池把 QoS、加密、快照策略做成服务目录，对象桶也能按需申请。</div></div>
         <div class="vc"><span class="k">02 · OPERATE</span><div class="t">日常操作交给存储</div><div class="d">秒级快照与克隆、自动扩容、卷导入、存储层多租户隔离；并行控制器与故障转移让规模和异常都可控。</div></div>
         <div class="vc"><span class="k">03 · PROTECT</span><div class="t">按应用保护，跨集群恢复</div><div class="d">Trident Protect 以应用为单位快照、备份、恢复、迁移，执行钩子保证一致性，AppMirror 提供异步容灾，本地与云上一致。</div></div>
+        <div class="vc"><span class="k">04 · AI AGENTS</span><div class="t">智能体平台同样按应用保护</div><div class="d">模型权重 RWX 共享，知识库与向量库一起快照、一起恢复，快照即模型与数据集版本，研发智能体在克隆上工作、出错可回滚。</div></div>
       </div>
       <div class="g2 an" style="--d:.16s;margin-top:13px">
         <div class="panel">
-          <h3>选型说明：落地前先对齐的五个问题</h3>
+          <h3>选型说明：落地前先对齐的六个问题</h3>
           <div class="li"><b>01</b> 哪些有状态应用要上 Kubernetes？各自的访问模式（RWO / RWX）与卷数量规模如何？</div>
           <div class="li"><b>02</b> 租户怎么划分：按 SVM 硬隔离，还是共享 SVM 加 StorageClass？</div>
           <div class="li"><b>03</b> 每个应用的 RPO / RTO 是多少？快照、对象存储备份、AppMirror 分别覆盖哪些？</div>
           <div class="li"><b>04</b> 数据库类应用是否需要应用一致性？执行钩子脚本由谁编写和验证？</div>
           <div class="li"><b>05</b> 是否有云上容灾或迁移计划？目标云上用哪种 NetApp 存储服务？</div>
+          <div class="li"><b>06</b> AI 智能体平台的知识库、向量库与记忆库由谁保护、RPO 多少？研发智能体能写哪些数据？</div>
         </div>
         <div class="panel">
           <h3>参考资料</h3>
@@ -1249,8 +1404,8 @@ table.dt tr.hit td.h{color:var(--blue)}
           <div class="li">NetApp/trident GitHub 发布说明 v26.10.0、v26.10.1（2026-10）；从 25.10 及更早版本升级请直接升级到 26.10.1。</div>
           <div class="li">NetApp 博客：Scale Kubernetes storage automation with Trident 26.10。</div>
           <div class="li">NetApp INSIGHT 2026 场次资料：BKO2008 Making containers smarter with Trident、BKOLS1006 KubeVirt &amp; NetApp Trident、BKO3020 OpenShift Virtualization on NetApp。</div>
-          <div class="li">NetApp AI 解决方案文档：AIPod Mini for Enterprise RAG、Vector Database Solution with NetApp（docs.netapp.com/us-en/netapp-solutions-ai）。</div>
-          <div class="li">相关展位：Bay 16 虚拟化现代化 · Bay 01 AIDE · Bay 05 / 06 MCP · Bay 18 AI 安全 · Bay 15 Console 本地部署 · Bay 17 StorageGRID · Bay 08 勒索软件检测与恢复 · Bay 19 业务连续性。</div>
+          <div class="li">NetApp AI 解决方案文档：AIPod Mini for Enterprise RAG、Vector Database Solution with NetApp、NVA-1173 AIPod with NVIDIA DGX（DataOps Toolkit）（docs.netapp.com/us-en/netapp-solutions-ai）。</div>
+          <div class="li">相关展位：Bay 16 虚拟化现代化 · Bay 04 / 10 / 12 AFX · Bay 13 KV 缓存 · Bay 01 AIDE · Bay 05 / 06 MCP · Bay 18 AI 安全 · Bay 15 Console 本地部署 · Bay 17 StorageGRID · Bay 08 勒索软件检测与恢复 · Bay 19 业务连续性。</div>
           <div class="note">本页信息时点为 2026 年 11 月，基于 Trident 26.10；具体版本兼容性以 NetApp 互操作矩阵（IMT）为准。</div>
         </div>
       </div>
@@ -1697,7 +1852,7 @@ function renderAm(){
 }
 $$('#amSteps .st').forEach(x=> x.addEventListener('click', ()=>{ amStep = +x.dataset.am; renderAm(); }));
 
-/* ═══════════ 幕 15 · 混合云 ═══════════ */
+/* ═══════════ 幕 19 · 混合云 ═══════════ */
 const LOC = {
   onp:['本地 ONTAP','<p><span class="tag b">ontap-nas</span><span class="tag b">ontap-san</span><span class="tag b">flexgroup</span><span class="tag b">economy</span></p><p>AFF、ASA、FAS、AFX 全系列；协议最全（NFS、SMB、iSCSI、NVMe/TCP、FC）。</p><p>适用 Kubernetes 1.27–1.37、OpenShift 4.12 / 4.14–4.22、RKE2、Harvester 等；26.10 起支持 Talos OS 上的 NVMe/TCP、NFSv4 与 iSCSI。</p>'],
   aws:['AWS · FSx for NetApp ONTAP','<p><span class="tag b">ontap-nas</span><span class="tag b">ontap-san</span><span class="tag ok">与本地相同的驱动</span></p><p>FSx 就是托管的 ONTAP，快照、FlexClone、SnapMirror 全部可用，因此可以作为本地集群 AppMirror 的容灾目标。</p><p>适用 EKS、自建 Kubernetes 与自建 OpenShift；EKS 提供 Trident 托管插件（不支持 SMB 卷），可用 IAM 角色认证。</p>'],
@@ -1715,7 +1870,7 @@ $$('[data-loc]').forEach(b=> b.addEventListener('click', ()=>{
   $('#locInfo').innerHTML = '<h4>'+LOC[k][0]+'</h4>'+LOC[k][1];
 }));
 
-/* ═══════════ 幕 16 · GitOps ═══════════ */
+/* ═══════════ 幕 20 · GitOps ═══════════ */
 const GO = {
   be:[C('# infra/storage/backend-prod.yaml')+'\n'+K('apiVersion')+': '+S('trident.netapp.io/v1')+'\n'+K('kind')+': '+S('TridentBackendConfig')+'\n'+K('metadata')+': {'+K('name')+': '+P('ontap-prod')+'}\n'+K('spec')+':\n  '+K('version')+': '+S('1')+'\n  '+K('storageDriverName')+': '+S('ontap-san')+'\n  '+K('managementLIF')+': '+S('10.10.1.10')+'\n  '+K('svm')+': '+S('svm-k8s-prod')+'\n  '+K('sanType')+': '+S('nvme')+'\n  '+K('credentials')+':\n    '+K('name')+': '+P('ontap-prod-cred')+'   '+C('# 由密钥管理工具注入'),
     '存储后端进 Git','<p>后端定义与 StorageClass 随集群基线一起提交，新集群由 Argo CD 同步后即可供给。凭据不进仓库，由 External Secrets、Vault 等工具注入 Secret。</p>'],
@@ -1729,7 +1884,7 @@ $$('[data-go]').forEach(b=> b.addEventListener('click', ()=>{
   $('#goCode').innerHTML = g[0]; $('#goInfo').innerHTML = '<h4>'+g[1]+'</h4>'+g[2];
 }));
 
-/* ═══════════ 幕 17 · AI 智能体平台 ═══════════ */
+/* ═══════════ 幕 15 · AI 智能体平台 ═══════════ */
 const AGS = { blk:['Block','ontap-san · iSCSI / NVMe/TCP / FC',25,'#6a5ad4','#f1eefc'], file:['File','ontap-nas · FlexGroup · RWX',220,'#0067c5','#eaf2fd'], s3:['S3','COSI · StorageGRID / ONTAP S3',415,'#d5820f','#fff4e3'] };
 const AGC = {
   llm:['推理服务 · 模型权重','File · RWX',25,34,['file'],
@@ -1776,7 +1931,131 @@ function renderAg(){
 }
 $$('[data-agt]').forEach(b=> b.addEventListener('click', ()=>{ groupOn('data-agt', b); agScn = b.dataset.agt; renderAg(); }));
 
-/* ═══════════ 幕 18 · 制造业场景 ═══════════ */
+/* ═══════════ AI 智能体 · 通用 SVG 小工具 ═══════════ */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function sv(tag, at, par, txt){ const e = document.createElementNS(SVGNS, tag); for(const k in at) e.setAttribute(k, at[k]); if(txt != null) e.textContent = txt; par.appendChild(e); return e; }
+function stepBar(id, attr, i){ $$('#'+id+' .st').forEach((x,k)=>{ x.classList.toggle('on', k===i); x.classList.toggle('done', k<i); }); }
+
+/* ═══════════ 幕 16 · RAG 知识链路 ═══════════ */
+const RG_ST = {
+  ok:['#eaf2fd','#93b6e4','#123a7a',''], del:['#fdeef2','#d33a5c','#d33a5c','已删'], none:['#f5f8fd','#e1e7f1','#c4cbdb',''],
+  new:['#e9f6ef','#0e9a62','#0b7a4e','新'], bad:['#fdeef2','#d33a5c','#d33a5c','无原文'], vok:['#e9f6ef','#a9dcc3','#0b7a4e','']
+};
+const RG = [
+  {d:['ok','ok','ok','ok','ok','none'], v:['vok','vok','vok','vok','vok','none'], flow:1, snap:0, x:0, ok:0,
+   m:['文档入库','<p>制度、工艺文件、设计文档留在 ONTAP 的文件共享上，接入服务经 S3 读取同一份数据，切分、向量化后写入向量库。原文与向量一一对应。</p>']},
+  {d:['ok','ok','ok','ok','ok','none'], v:['vok','vok','vok','vok','vok','none'], flow:0, snap:1, x:0, ok:0,
+   m:['按应用定时快照','<p>原文卷、向量库卷和元数据库在同一个 Application 里，Trident Protect 按计划拍<b>卷组快照</b>：几个卷取同一时间点 T1，再备份到 AppVault。</p>']},
+  {d:['ok','del','del','ok','ok','new'], v:['vok','vok','vok','vok','vok','new'], flow:1, snap:1, x:0, ok:0,
+   m:['T1 之后：新增一份文档，又误删了两份','<p>文档 6 在 T1 之后入库，向量库同步多了一条；随后文档 2、3 被误删。智能体检索仍会命中 2、3 的向量，却拿不到原文。</p>']},
+  {d:['ok','ok','ok','ok','ok','none'], v:['vok','vok','vok','vok','vok','bad'], flow:0, snap:1, x:1, ok:0,
+   m:['只把文档卷恢复到 T1','<p>文档 2、3 回来了，但文档 6 也随之消失，向量库里第 6 条仍在：检索命中后找不到原文，回答可能引用不存在的内容。</p><p>两边时间点不一致，问题只是换了个位置。</p>']},
+  {d:['ok','ok','ok','ok','ok','none'], v:['vok','vok','vok','vok','vok','none'], flow:0, snap:1, x:0, ok:1,
+   m:['原文与向量库一起恢复到 T1','<p>按 Application 恢复，原文、向量库、元数据库回到同一时间点，检索与原文一一对应。之后只需把 T1 以后的文档（文档 6）增量重新入库，不必全量重建索引。</p>']}
+];
+let rgStep = 0;
+(function(){
+  const D = $('#rgDocs'), V = $('#rgVecs');
+  for(let i=0;i<6;i++){
+    const x = 22 + (i%3)*50, y = 58 + Math.floor(i/3)*48;
+    const g = sv('g', {id:'rgd'+i}, D); sv('rect', {x, y, width:44, height:38, rx:7}, g); sv('text', {x:x+22, y:y+17, 'text-anchor':'middle', 'font-size':10.5, 'font-weight':750}, g, '文档'+(i+1)); sv('text', {x:x+22, y:y+31, 'text-anchor':'middle', 'font-size':9.5, 'font-weight':750}, g, '');
+    const x2 = 446 + (i%3)*54, g2 = sv('g', {id:'rgv'+i}, V); sv('rect', {x:x2, y, width:48, height:38, rx:7}, g2); sv('text', {x:x2+24, y:y+17, 'text-anchor':'middle', 'font-size':10.5, 'font-weight':750}, g2, '向量'+(i+1)); sv('text', {x:x2+24, y:y+31, 'text-anchor':'middle', 'font-size':9.5, 'font-weight':750}, g2, '');
+  }
+  const S = $('#rgSnaps');
+  const g = sv('g', {id:'rgT1'}, S);
+  sv('rect', {x:250, y:186, width:150, height:44, rx:9, fill:'#e9f6ef', stroke:'#0e9a62'}, g);
+  sv('text', {x:325, y:205, 'text-anchor':'middle', 'font-size':11, 'font-weight':800, fill:'#0b7a4e'}, g, '卷组快照 T1');
+  sv('text', {x:325, y:221, 'text-anchor':'middle', 'font-size':9.8, fill:'#5c6a8a'}, g, '原文 + 向量库 + 元数据库');
+  sv('text', {x:425, y:213, 'font-size':10.5, fill:'#5c6a8a', id:'rgBk'}, S, '→ 备份到 AppVault');
+})();
+function paintCell(g, st){ const s = RG_ST[st]; const r = g.querySelector('rect'), t = g.querySelectorAll('text');
+  r.setAttribute('fill', s[0]); r.setAttribute('stroke', s[1]); t[0].setAttribute('fill', s[2]); t[1].setAttribute('fill', s[2]); t[1].textContent = s[3];
+  g.setAttribute('opacity', st==='none' ? .45 : 1); }
+function renderRg(){
+  const s = RG[rgStep]; stepBar('rgSteps', 'rg', rgStep);
+  s.d.forEach((st,i)=> paintCell($('#rgd'+i), st)); s.v.forEach((st,i)=> paintCell($('#rgv'+i), st));
+  ['rgF1','rgF2'].forEach(id=> $('#'+id).setAttribute('opacity', s.flow ? 1 : .15));
+  $('#rgT1').setAttribute('opacity', s.snap ? 1 : 0); $('#rgBk').setAttribute('opacity', s.snap ? 1 : 0);
+  $('#rgX').setAttribute('opacity', s.x); $('#rgOk').setAttribute('opacity', s.ok);
+  $('#rgMsg').innerHTML = '<h4>'+s.m[0]+'</h4>'+s.m[1];
+}
+$$('#rgSteps .st').forEach(x=> x.addEventListener('click', ()=>{ rgStep = +x.dataset.rg; renderRg(); }));
+renderRg();
+
+/* ═══════════ 幕 17 · 模型与数据集版本 ═══════════ */
+const MV = [
+  {exp:0, mv2:0, act:'v1', bad:0, m:['数据集 v1 打快照','<p>微调与评估数据集放在 FlexGroup 卷上。每次整理出一个可用版本，就打一个快照 ds-v1：版本固定、可复现，不额外占空间。</p><p>当前线上模型是 m-v1，3 个推理副本共享读同一个 RWX 卷。</p>']},
+  {exp:1, mv2:0, act:'v1', bad:0, m:['从快照克隆出实验工作区','<p>评估、微调、对比三组实验各从 ds-v1 克隆一个工作区，秒级就绪，只占各自改动的数据。用 DataOps Toolkit 一条命令就能开出带克隆卷的 JupyterLab。</p><p>实验互不干扰，也不碰原始数据集。</p>']},
+  {exp:1, mv2:1, act:'v2', bad:0, m:['模型 v2 上线','<p>微调出的 m-v2 写入模型卷并打快照，推理服务切换到 v2。3 个副本仍共享读一份权重，扩副本不必复制模型文件。</p>']},
+  {exp:1, mv2:1, act:'v1', bad:1, m:['效果变差，切回 v1','<p>上线后发现 v2 在某类工艺问题上回答变差。m-v1 的快照一直在，推理服务直接切回 v1，不用重新下载或拷贝权重。</p><p>v2 保留在克隆里继续排查。</p>']}
+];
+let mvStep = 0;
+(function(){
+  const ds = $('#mvDs'); const g = sv('g', {}, ds);
+  sv('rect', {x:22, y:44, width:96, height:58, rx:9, fill:'#eaf2fd', stroke:'#93b6e4'}, g); sv('text', {x:70, y:69, 'text-anchor':'middle', 'font-size':11, 'font-weight':750, fill:'#123a7a'}, g, '训练 / 评估');
+  sv('text', {x:70, y:86, 'text-anchor':'middle', 'font-size':10, fill:'#5c6a8a'}, g, '数据集');
+  sv('rect', {x:132, y:52, width:92, height:42, rx:9, fill:'#e9f6ef', stroke:'#0e9a62'}, g); sv('text', {x:178, y:78, 'text-anchor':'middle', 'font-size':11.5, 'font-weight':800, fill:'#0b7a4e'}, g, '📸 ds-v1');
+  const ex = $('#mvExp'); ['评估','微调','对比'].forEach((n,i)=>{ const gg = sv('g', {id:'mve'+i}, ex); const x = 276 + i*110;
+    sv('rect', {x, y:44, width:100, height:58, rx:9, fill:'#fff6e8', stroke:'#d5820f'}, gg); sv('text', {x:x+50, y:68, 'text-anchor':'middle', 'font-size':11.5, 'font-weight':800, fill:'#a8640a'}, gg, 'exp-'+'abc'[i]);
+    sv('text', {x:x+50, y:86, 'text-anchor':'middle', 'font-size':10, fill:'#5c6a8a'}, gg, n); });
+  const md = $('#mvMd'); ['v1','v2'].forEach((v,i)=>{ const gg = sv('g', {id:'mvm'+v}, md); const x = 22 + i*108;
+    sv('rect', {x, y:170, width:98, height:60, rx:9}, gg); sv('text', {x:x+49, y:196, 'text-anchor':'middle', 'font-size':12, 'font-weight':800}, gg, '📸 m-'+v); sv('text', {x:x+49, y:215, 'text-anchor':'middle', 'font-size':10}, gg, ''); });
+  const pd = $('#mvPods'); for(let i=0;i<3;i++){ const gg = sv('g', {id:'mvp'+i}, pd); const x = 276 + i*110;
+    sv('rect', {x, y:170, width:100, height:60, rx:9}, gg); sv('text', {x:x+50, y:195, 'text-anchor':'middle', 'font-size':11.5, 'font-weight':800}, gg, '推理 Pod '+(i+1)); sv('text', {x:x+50, y:214, 'text-anchor':'middle', 'font-size':10.5, 'font-weight':750}, gg, ''); }
+})();
+function renderMv(){
+  const s = MV[mvStep]; stepBar('mvSteps', 'mv', mvStep);
+  for(let i=0;i<3;i++) $('#mve'+i).setAttribute('opacity', s.exp ? 1 : 0);
+  ['v1','v2'].forEach(v=>{ const g = $('#mvm'+v), r = g.querySelector('rect'), t = g.querySelectorAll('text'); const on = s.act===v, bad = v==='v2' && s.bad;
+    g.setAttribute('opacity', v==='v2' && !s.mv2 ? 0 : 1);
+    r.setAttribute('fill', bad ? '#fdeef2' : (on ? '#eaf2fd' : '#f5f8fd')); r.setAttribute('stroke', bad ? '#d33a5c' : (on ? '#0067c5' : '#c9d4e6')); r.setAttribute('stroke-width', on ? 2 : 1);
+    t[0].setAttribute('fill', bad ? '#d33a5c' : '#123a7a'); t[1].setAttribute('fill', bad ? '#d33a5c' : '#0067c5'); t[1].textContent = bad ? '效果变差' : (on ? '线上' : ''); });
+  for(let i=0;i<3;i++){ const g = $('#mvp'+i), r = g.querySelector('rect'), t = g.querySelectorAll('text');
+    r.setAttribute('fill', s.bad ? '#e9f6ef' : '#eaf2fd'); r.setAttribute('stroke', s.bad ? '#0e9a62' : '#93b6e4'); t[0].setAttribute('fill', '#123a7a');
+    t[1].setAttribute('fill', s.bad ? '#0b7a4e' : '#0067c5'); t[1].textContent = '读 m-'+s.act+(s.bad ? ' · 已切回' : ''); }
+  $('#mvMsg').innerHTML = '<h4>'+s.m[0]+'</h4>'+s.m[1];
+}
+$$('#mvSteps .st').forEach(x=> x.addEventListener('click', ()=>{ mvStep = +x.dataset.mv; renderMv(); }));
+renderMv();
+
+/* ═══════════ 幕 18 · 研发智能体沙箱 ═══════════ */
+const SB = [
+  {task:'任务：修复缺陷 #1234', cl:0, chg:0, bad:0, fix:0, audit:'审计日志 → StorageGRID 存储桶（S3 对象锁定）',
+   m:['任务下发','<p>编码智能体接到任务"修复缺陷 #1234"。它需要代码仓库、依赖缓存和一份测试数据库，但不应该直接在共享数据上动手。</p>']},
+  {task:'准备环境', cl:1, chg:0, bad:0, fix:0, audit:'审计日志：创建克隆 sbx-1234（代码缓存、测试库）',
+   m:['从快照克隆沙箱','<p>从共享卷最近的快照克隆出代码缓存和测试库，几秒就绪，只占变化量。几十个任务同时开沙箱时，并行控制器让 PVC 创建不排队。</p>']},
+  {task:'执行中', cl:1, chg:1, bad:0, fix:0, audit:'审计日志：修改 3 个文件 · 运行 214 个测试 · 全部通过',
+   m:['在克隆上改代码、跑测试','<p>智能体在沙箱里改代码、跑测试，测试库可以随便写。结果通过评审后再合入主干，沙箱里的改动不会直接影响共享数据。</p>']},
+  {task:'越权写入', cl:1, chg:1, bad:1, fix:0, audit:'审计日志：10:42 写入 共享配置 / settings.yaml',
+   m:['误改了共享数据','<p>由于权限配得太宽，智能体顺手改了共享配置卷里的文件，其他服务开始报错。审计日志里留下了这次写入的时间和内容。</p>']},
+  {task:'任务结束', cl:0, chg:0, bad:0, fix:1, audit:'审计日志：共享配置回滚到 10:00 快照 · 删除 sbx-1234',
+   m:['快照回滚，清理沙箱','<p>用 TridentActionSnapshotRestore 把共享配置卷回滚到 10:00 的快照，几秒恢复，不必重建 PVC；任务结束后删除沙箱克隆。</p><p>随后收紧这个智能体的写权限（见 Bay 18）。</p>']}
+];
+let sbStep = 0;
+(function(){
+  const V = $('#sbVols'); [['代码仓库缓存','📸 10:00'],['测试数据库','📸 10:00'],['共享配置','📸 10:00']].forEach((n,i)=>{ const g = sv('g', {id:'sbv'+i}, V), y = 42 + i*54;
+    sv('rect', {x:204, y, width:172, height:44, rx:9, fill:'#eaf2fd', stroke:'#93b6e4'}, g); sv('text', {x:216, y:y+19, 'font-size':11.5, 'font-weight':800, fill:'#123a7a'}, g, n[0]); sv('text', {x:216, y:y+35, 'font-size':10, fill:'#5c6a8a'}, g, n[1]); });
+  const C = $('#sbClones'); ['代码缓存 · 克隆','测试库 · 克隆'].forEach((n,i)=>{ const g = sv('g', {id:'sbc'+i}, C), y = 42 + i*54;
+    sv('rect', {x:444, y, width:154, height:44, rx:9, fill:'#fff6e8', stroke:'#d5820f'}, g); sv('text', {x:456, y:y+19, 'font-size':11.5, 'font-weight':800, fill:'#a8640a'}, g, n); sv('text', {x:456, y:y+35, 'font-size':10, fill:'#5c6a8a'}, g, ''); });
+  sv('text', {x:521, y:178, 'text-anchor':'middle', 'font-size':10.5, fill:'#5c6a8a', id:'sbDel'}, C, '');
+})();
+function renderSb(){
+  const s = SB[sbStep]; stepBar('sbSteps', 'sb', sbStep);
+  $('#sbTask').textContent = s.task; $('#sbTask').setAttribute('fill', s.bad ? '#d33a5c' : '#5c6a8a');
+  [0,1].forEach(i=>{ const g = $('#sbc'+i); g.setAttribute('opacity', s.cl ? 1 : 0); g.querySelectorAll('text')[1].textContent = s.chg ? (i ? '写入测试数据' : '修改 3 个文件') : '只占变化量'; });
+  $('#sbDel').textContent = s.fix ? '沙箱已删除' : '';
+  $('#sbL2').setAttribute('opacity', s.cl ? 1 : 0);
+  const g = $('#sbv2'), r = g.querySelector('rect'), t = g.querySelectorAll('text');
+  r.setAttribute('fill', s.bad ? '#fdeef2' : (s.fix ? '#e9f6ef' : '#eaf2fd')); r.setAttribute('stroke', s.bad ? '#d33a5c' : (s.fix ? '#0e9a62' : '#93b6e4'));
+  t[0].setAttribute('fill', s.bad ? '#d33a5c' : '#123a7a'); t[1].textContent = s.bad ? '被误改 · 服务报错' : (s.fix ? '已回滚到 10:00 快照' : '📸 10:00'); t[1].setAttribute('fill', s.bad ? '#d33a5c' : (s.fix ? '#0b7a4e' : '#5c6a8a'));
+  $('#sbL1').setAttribute('stroke', s.bad ? '#d33a5c' : '#6a5ad4');
+  $('#sbAudit').textContent = s.audit;
+  $('#sbMsg').innerHTML = '<h4>'+s.m[0]+'</h4>'+s.m[1];
+}
+$$('#sbSteps .st').forEach(x=> x.addEventListener('click', ()=>{ sbStep = +x.dataset.sb; renderSb(); }));
+renderSb();
+
+/* ═══════════ 幕 21 · 制造业场景 ═══════════ */
 const MF = {
   mes:['MES 与质量系统容器化','<p>新一代 MES、QMS 多为微服务架构，数据库、消息队列、文件服务都是有状态组件。</p><p><b>数据要求</b>：报工与批次数据不能丢；换班窗口内能完成升级与回退；质量部门需要按时间点追溯。</p><p><b>做法</b>：金等级 StorageClass 承载数据库，执行钩子保证应用一致快照，每小时快照、每日备份到 StorageGRID，升级前快照 + 克隆演练。</p>',
     [['StorageClass 金等级','NVMe/TCP 块设备 + QoS 下限'],['执行钩子','PostgreSQL 快照前刷盘'],['快照与克隆','升级演练、批次追溯只读副本'],['AppMirror','到异地或云上的异步容灾']]],
@@ -1786,7 +2065,7 @@ const MF = {
     [['COSI','按项目申请对象桶，凭据自动下发'],['ontap-nas-flexgroup','PB 级 RWX 训练集，多 Pod 并行读'],['快照','数据集版本固定，实验可复现'],['Bay 17 / Bay 12','StorageGRID 湖仓与 AFX 训练底座']]],
   cicd:['研发 CI/CD 与仿真','<p>嵌入式软件、工艺仿真的流水线每天成百上千次构建，每次都需要干净的测试数据与依赖缓存。</p><p><b>数据要求</b>：测试环境秒级就绪；构建缓存共享；不挤占生产存储性能。</p><p><b>做法</b>：铜等级 StorageClass 承载临时卷；测试数据库从生产快照克隆（必要时先脱敏）；并行控制器应对批量 PVC 创建；QoS 上限隔离对生产的影响。</p>',
     [['FlexClone 克隆','测试库秒级就绪，只占变化量'],['并行控制器','批量创建与删除 PVC 不排队'],['QoS 上限','研发负载不影响生产'],['ontap-nas RWX','构建缓存多 Runner 共享']]],
-  agent:['办公与研发 AI 智能体','<p>办公问答、研发编码等 AI 智能体部署在 OpenShift / Kubernetes 上，推理服务、知识库、向量库、会话记忆分属不同组件。</p><p><b>数据要求</b>：模型权重多副本共享；知识库与向量库保持一致；智能体的操作可回滚、可审计。</p><p><b>做法</b>：模型权重放 RWX 文件卷；知识库文档经 COSI 进对象存储或直接用现有文件共享；记忆库用块存储；研发智能体在克隆上工作；整套栈作为一个 Application 保护。上一幕有组件级展开。</p>',
+  agent:['办公与研发 AI 智能体','<p>办公问答、研发编码等 AI 智能体部署在 OpenShift / Kubernetes 上，推理服务、知识库、向量库、会话记忆分属不同组件。</p><p><b>数据要求</b>：模型权重多副本共享；知识库与向量库保持一致；智能体的操作可回滚、可审计。</p><p><b>做法</b>：模型权重放 RWX 文件卷；知识库文档经 COSI 进对象存储或直接用现有文件共享；记忆库用块存储；研发智能体在克隆上工作；整套栈作为一个 Application 保护。「AI 智能体」一章有逐个组件的展开。</p>',
     [['ontap-nas RWX','推理 Pod 共享模型权重'],['COSI / ONTAP S3','知识库文档与审计日志'],['ontap-san','会话记忆、工作流状态库'],['FlexClone 与快照恢复','研发沙箱、误操作回滚'],['Trident Protect','整套智能体栈一起保护']]]
 };
 $$('[data-mf]').forEach(b=> b.addEventListener('click', ()=>{
