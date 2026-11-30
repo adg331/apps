@@ -722,7 +722,8 @@ var _hmt = _hmt || [];
         <div style="display:flex;flex-direction:column;gap:13px">
           <div class="panel an" style="--d:.18s">
             <h3>AFF A90 for NetApp Novus</h3>
-            <div class="li"><b>硬件强化</b>：A90 基础上增加控制器 NVRAM（双 NVRAM），配备 NVIDIA ConnectX-7 100G / 400G 网卡，针对顺序带宽调优。</div>
+            <div class="li"><b>硬件强化</b>：A90 基础上增加控制器 NVRAM（双 NVRAM，沿用 AFX 上的做法），配备 NVIDIA ConnectX-7 100G / 400G 网卡，针对顺序带宽调优。</div>
+            <div class="li"><b>软件调优</b>：ONTAP 关闭部分后台任务以减少干扰，并缩短 I/O 路径，提升读写吞吐。</div>
             <div class="li"><b>数据保护</b>：HA 对 + RAID-DP / RAID-TEC。</div>
             <div class="li"><b>盘与盘柜</b>：支持的盘型与标准 AFF A90 相同；可加盘柜，上限同标准 A90；可部分配置起步。</div>
             <div class="li warn"><b>专用</b>：现有 AFF、AFX 等 ONTAP 系统不能作为 Novus 数据节点加入，也不能原地升级为 Novus。</div>
@@ -764,7 +765,7 @@ var _hmt = _hmt || [];
             <div class="bar"><span class="bl">容量<br><em>随数据节点与盘柜扩展</em></span><div class="bt"><i id="sB3" style="background:linear-gradient(90deg,#0e9a62,#4cc392)"></i></div><b class="mono" id="sV3"></b></div>
           </div>
           <div class="flag" style="margin-top:11px" id="sMsg"></div>
-          <p class="note">条形为相对比例示意，按线性关系绘制。第三方机构 Omdia 在测试中观察到随 ONTAP 集群加入单一命名空间，性能近线性增长，并据此建模推算可达 100 TB/s 顺序读；该数字为推算目标，不是实测值或性能承诺。</p>
+          <p class="note">条形为相对比例示意，按线性关系绘制。第三方机构 Omdia 在测试中观察到随 ONTAP 集群加入单一命名空间，性能近线性增长，并据此建模推算可达 100 TB/s 顺序读；该数字为推算目标，不是实测值或性能承诺。据 NetApp 2026-10 ONAIR 访谈，推算依据是 RTP 实验室一套 178 节点测试集群的实测结果（约 10 TB/s，两家分析机构现场见证），100 TB/s 为按架构扩展到数千节点、约 10 倍规模的推算；测试时元数据层尚未扩到上限。</p>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:13px">
@@ -781,7 +782,7 @@ var _hmt = _hmt || [];
                 <tr><td class="h">最小集群</td><td>1 个 HA 对（2 节点）+ 3 台 Data Director</td></tr>
                 <tr><td class="h">数据节点上限</td><td>600 套 AFF A90 for NetApp Novus</td></tr>
                 <tr><td class="h">Data Director 上限</td><td>255 台；Lattice 架构设计为 1 到 1,000+ 实例</td></tr>
-                <tr><td class="h">Data Director 服务器</td><td>第三方 x86，每台 ≥128 核、≥1 TB 内存；小文件密集的部署可加内存</td></tr>
+                <tr><td class="h">Data Director 服务器</td><td>第三方 x86，每台 ≥128 核、≥1 TB 内存；小文件密集的部署可加内存。首发版本的 Data Director 采用 Supermicro 硬件</td></tr>
                 <tr><td class="h">起步规模</td><td>3 台 Data Director 可支撑约 12 PB 可用容量，容量再大时增加</td></tr>
                 <tr><td class="h">单命名空间</td><td>200 PB；架构可扩展至 ZB 级</td></tr>
               </tbody>
@@ -1323,6 +1324,7 @@ var _hmt = _hmt || [];
           <div class="li">NetApp 社区博文：Novus 的 KV Cache 卸载（讨论帖 468497）、SGLang HiCache 与 pNFS（讨论帖 468496）</div>
           <div class="li">行业媒体与分析机构报道：StorageReview、Blocks &amp; Files、NAND Research、Futurum、Computer Weekly、ITPro、HPCwire、StorageNewsletter；pNFS Lattice 项目资料（Linux 基金会）</div>
           <div class="li">NetApp Novus Overview 技术简报（Field Roadmap Webcast），2026-09-22</div>
+          <div class="li">NetApp ONAIR 访谈《NetApp Novus deep dive | ONAIR SNAPSHOT》，INSIGHT 2026，2026-10-08</div>
           <div class="li">RFC 8435 · pNFS Flexible File Layout；RFC 8881 · NFSv4.1；RFC 7862 · NFSv4.2</div>
           <p class="note">本页包含对预期产品功能的前瞻性描述，反映 2026 年 11 月的公开信息与计划，实际功能与时间可能变化。</p>
         </div>
@@ -1606,7 +1608,7 @@ function playIo(){
 const TL = [
   ['宣布并完成收购 PEAK:AIO','PEAK:AIO 是一家总部位于英国曼彻斯特的软件定义存储公司，核心技术是面向 pNFS 的横向扩展、解耦式元数据服务。NetApp 于 2026 年 9 月 25 日宣布收购，11 月 2 日完成，财务条款未披露。其元数据与并行文件技术将并入基于 ONTAP 的数据架构，用于强化 Novus；具体集成形态与时间尚未公布。'],
   ['Novus 发布并开放订购','Novus 于 2026 年 9 月 29 日在 NetApp INSIGHT 2026（9 月 29 日至 10 月 1 日，拉斯维加斯）发布，发布时即可订购。首发配置：Novus Data Director 运行在合格的 Supermicro 服务器上，数据层为运行 ONTAP 的 AFF A90。首发阶段的配置与规模需与 NetApp 共同确认。'],
-  ['正式 GA 与首批客户部署','NetApp 于 2026 年 11 月宣布 Novus 正式可用（GA），软件可从 NetApp 支持站下载，产品文档见 docs.netapp.com/us-en/novus。GA 版本即首发配置：Novus Data Director 运行在符合 NetApp 规格的 x86 服务器上，数据层为 AFF A90 for NetApp Novus。这一时间与发布时行业媒体报道的「首批客户在发布后一到两个月内获得系统」一致，更大范围的供货在其后数月展开。11 月 10 日，欧洲主权 AI 云服务商 Nebul 宣布采用 Novus（见「公开案例」一幕）。'],
+  ['正式 GA 与首批客户部署','NetApp 于 2026 年 11 月宣布 Novus 正式可用（GA），软件可从 NetApp 支持站下载，产品文档见 docs.netapp.com/us-en/novus。GA 版本即首发配置：Novus Data Director 运行在符合 NetApp 规格的 x86 服务器上（11 月 10 日 Nebul 新闻稿写明首发采用 Supermicro 硬件），数据层为 AFF A90 for NetApp Novus。这一时间与发布时行业媒体报道的「首批客户在发布后一到两个月内获得系统」一致，更大范围的供货在其后数月展开。11 月 10 日，欧洲主权 AI 云服务商 Nebul 宣布采用 Novus（见「公开案例」一幕）。'],
   ['NCP 认证与软件定义形态','NVIDIA Cloud Partner（NCP）认证目标 Q4 CY26 – Q1 CY27，认证对象是 Data Director 元数据服务器（AFF A90 已获 NCP 认证）。第二种交付形态以运行在第三方 x86 服务器上的 ONTAP SDS 作为数据节点，GA 目标 Q1 CY27，配套云控制服务负责存储供给、可观测性、IAM 与机群管理。ONTAP 与 Data Director 的统一管理，以及对象访问、传输加密、分层等能力仍为方向性规划。以上均为目标时间，可能调整。']
 ];
 function setTl(k){
