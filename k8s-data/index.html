@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>Kubernetes 数据管理 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页组件 ══════════ */
+svg text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif}
+.flow{stroke-dasharray:7 6;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-13}}
+.dash{stroke-dasharray:5 5}
+.pulse{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.cv-flow-ok{stroke-dasharray:7 6;animation:flow .9s linear infinite,cvOk 9s ease-in-out infinite}
+.cv-flow-f{stroke-dasharray:7 6;animation:flow .9s linear infinite,cvF 9s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.cv-flow-ok{animation:none;opacity:1}.cv-flow-f{animation:none;opacity:0}}
+svg [data-pick]{cursor:pointer}
+svg [data-pick] rect{transition:.18s}
+svg [data-pick]:hover rect{stroke:#0067c5}
+svg [data-pick].sel rect{stroke:#0067c5;stroke-width:2.4;fill:#e3eefc}
+.qi{display:flex;gap:10px;align-items:flex-start;padding:7px 11px;border:1px solid var(--line);border-radius:10px;
+  cursor:pointer;margin-bottom:6px;background:var(--panel);transition:.18s;font-size:12.8px;color:var(--dim)}
+.qi:last-child{margin-bottom:0}
+.qi:hover{border-color:var(--blue2)}
+.qi.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02))}
+.qi b{color:var(--ink)}
+.qi .n{font-family:var(--mono);font-size:10px;color:var(--faint);min-width:20px;padding-top:2px}
+.qi.on .n{color:var(--blue)}
+.info h4{font-size:13.6px;font-weight:750;margin-bottom:7px;color:var(--ink)}
+.info p{font-size:12.8px;color:var(--dim);margin-bottom:6px}
+.info p:last-child{margin-bottom:0}
+.info .tag{margin-right:4px}
+table.dt tr.hide{display:none}
+table.dt tr.hit td.h{color:var(--blue)}
+.mini{font-size:11.5px;color:var(--faint)}
+.st.done{border-color:rgba(14,154,98,.45)}
+.st.done .n{color:var(--green)}
+.rangebox{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim)}
+.rangebox input{flex:1;accent-color:var(--blue)}
+.dc .go{opacity:.55}
+</style>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>Kubernetes 数据管理</b><span>TRIDENT · TRIDENT PROTECT · 26.10</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">BAY 23 · CONTAINER DATA MANAGEMENT</span></div>
+          <div class="big an" style="--d:.14s">Kubernetes<br>数据管理</div>
+          <div class="sub an" style="--d:.26s">从存储供给到应用级保护与容灾，一套 ONTAP 数据底座</div>
+          <p class="desc an" style="--d:.34s">数据库、消息队列、MES 与 AI 数据管道这类有状态应用迁到 Kubernetes 后，数据要跟着 Pod 走，也要按"应用"整体快照、备份、迁移和容灾。Trident 负责存储供给与日常运维，Trident Protect 负责应用级保护，本地 ONTAP 与三大公有云上的 NetApp 存储服务用同一套接口。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="2">为什么要关心数据</div>
+            <div class="chip" data-jump="4">存储供给</div>
+            <div class="chip" data-jump="7">日常运维</div>
+            <div class="chip" data-jump="11">应用保护与容灾</div>
+            <div class="chip" data-jump="15">混合云</div>
+            <div class="chip" data-jump="17">制造业场景</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="主集群通过 Trident 使用 ONTAP，Trident Protect 用 AppMirror 复制到容灾集群；主集群故障时容灾集群接管">
+            <!-- 主集群 -->
+            <rect x="20" y="20" width="270" height="210" rx="14" fill="#fff" stroke="#c9d4e6"/>
+            <text x="38" y="46" font-size="13" font-weight="800" fill="#123a7a">主集群 · 工厂数据中心</text>
+            <g class="cv-ok">
+              <rect x="40" y="62" width="70" height="40" rx="9" fill="#eaf2fd" stroke="#93b6e4"/><text x="75" y="87" text-anchor="middle" font-size="11.5" font-weight="700" fill="#123a7a">MES</text>
+              <rect x="120" y="62" width="70" height="40" rx="9" fill="#eaf2fd" stroke="#93b6e4"/><text x="155" y="87" text-anchor="middle" font-size="11.5" font-weight="700" fill="#123a7a">PostgreSQL</text>
+              <rect x="200" y="62" width="70" height="40" rx="9" fill="#eaf2fd" stroke="#93b6e4"/><text x="235" y="87" text-anchor="middle" font-size="11.5" font-weight="700" fill="#123a7a">Kafka</text>
+            </g>
+            <g class="cv-f">
+              <rect x="40" y="62" width="230" height="40" rx="9" fill="rgba(211,58,92,.08)" stroke="rgba(211,58,92,.5)"/>
+              <text x="155" y="87" text-anchor="middle" font-size="12.5" font-weight="800" fill="#d33a5c">✕ 站点故障</text>
+            </g>
+            <rect x="40" y="118" width="230" height="34" rx="9" fill="#f1eefc" stroke="#b9aeea"/>
+            <text x="155" y="140" text-anchor="middle" font-size="12" font-weight="750" fill="#4b3fb0">Trident CSI · Trident Protect</text>
+            <path d="M155 152 L155 172" stroke="#0067c5" stroke-width="2.2"/>
+            <rect x="40" y="172" width="230" height="44" rx="10" fill="#eaf2fd" stroke="#0067c5"/>
+            <text x="155" y="199" text-anchor="middle" font-size="13" font-weight="800" fill="#0067c5">ONTAP · PV / 快照</text>
+            <!-- 容灾集群 -->
+            <rect x="350" y="20" width="270" height="210" rx="14" fill="#fff" stroke="#c9d4e6"/>
+            <text x="368" y="46" font-size="13" font-weight="800" fill="#123a7a">容灾集群 · 异地或公有云</text>
+            <g class="cv-ok">
+              <rect x="370" y="62" width="230" height="40" rx="9" fill="#f5f8fd" stroke="#c9d4e6" class="dash"/>
+              <text x="485" y="87" text-anchor="middle" font-size="12" font-weight="650" fill="#8d97b2">待命：应用定义与数据已就绪</text>
+            </g>
+            <g class="cv-f">
+              <rect x="370" y="62" width="70" height="40" rx="9" fill="rgba(14,154,98,.1)" stroke="#0e9a62"/><text x="405" y="87" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0b7a4e">MES</text>
+              <rect x="450" y="62" width="70" height="40" rx="9" fill="rgba(14,154,98,.1)" stroke="#0e9a62"/><text x="485" y="87" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0b7a4e">PostgreSQL</text>
+              <rect x="530" y="62" width="70" height="40" rx="9" fill="rgba(14,154,98,.1)" stroke="#0e9a62"/><text x="565" y="87" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0b7a4e">Kafka</text>
+            </g>
+            <rect x="370" y="118" width="230" height="34" rx="9" fill="#f1eefc" stroke="#b9aeea"/>
+            <text x="485" y="140" text-anchor="middle" font-size="12" font-weight="750" fill="#4b3fb0">Trident CSI · Trident Protect</text>
+            <path d="M485 152 L485 172" stroke="#0067c5" stroke-width="2.2"/>
+            <rect x="370" y="172" width="230" height="44" rx="10" fill="#eaf2fd" stroke="#0067c5"/>
+            <text x="485" y="199" text-anchor="middle" font-size="13" font-weight="800" fill="#0067c5">ONTAP / FSx for ONTAP</text>
+            <!-- 复制 -->
+            <path d="M270 194 L370 194" stroke="#0e9a62" stroke-width="2.6" fill="none" class="cv-flow-ok"/>
+            <text x="320" y="184" text-anchor="middle" font-size="11" font-weight="750" fill="#0e9a62" class="cv-ok">AppMirror</text>
+            <text x="320" y="184" text-anchor="middle" font-size="11" font-weight="750" fill="#d33a5c" class="cv-f">已提升</text>
+            <!-- 下方：AppVault -->
+            <rect x="170" y="272" width="300" height="56" rx="12" fill="#fff" stroke="#d5820f"/>
+            <text x="320" y="296" text-anchor="middle" font-size="13.5" font-weight="800" fill="#a8640a">AppVault · 对象存储备份</text>
+            <text x="320" y="315" text-anchor="middle" font-size="11.2" fill="#5c6a8a">StorageGRID / ONTAP S3 / 公有云对象存储</text>
+            <path d="M155 216 L155 250 L250 250 L250 272" stroke="#d5820f" stroke-width="2" fill="none" class="flow"/>
+            <path d="M485 216 L485 250 L390 250 L390 272" stroke="#d5820f" stroke-width="2" fill="none" class="dash"/>
+            <!-- 结论 -->
+            <rect x="60" y="364" width="520" height="80" rx="14" fill="#fff" stroke="rgba(14,154,98,.45)"/>
+            <text x="320" y="396" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0e9a62" class="cv-ok">常态：按应用快照、备份，持续复制到容灾集群</text>
+            <text x="320" y="396" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0e9a62" class="cv-f">故障：提升复制副本，应用连同配置在容灾集群拉起</text>
+            <text x="320" y="422" text-anchor="middle" font-size="12" fill="#5c6a8a">保护的单位是"应用"：命名空间里的资源对象 + PVC 数据</text>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>5 种协议</b><span>NFS、SMB、iSCSI、NVMe/TCP、FC，一个 CSI 驱动接入</span></div>
+        <div class="kpi v"><b>4 种访问模式</b><span>RWO、RWOP、RWX、ROX；文件卷与 Block 模式块卷都支持 RWX</span></div>
+        <div class="kpi g"><b>6 类钩子</b><span>快照、备份、恢复、故障转移前后执行应用脚本</span></div>
+        <div class="kpi o"><b>1 个应用对象</b><span>Trident Protect 以 Application 为单位做快照、备份、复制</span></div>
+        <div class="kpi t"><b>26.10</b><span>Trident 当前版本：COSI 对象桶、RWX 卷 LUKS 加密</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 1 · 总览 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="总览">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0067c5"><i></i><span>总览</span></div>
+        <h1>容器平台上的数据，<span class="g">要解决四件事</span></h1>
+        <p class="lead">Kubernetes 管好了计算的调度和编排，数据的供给、保护、迁移和容灾需要存储层配合。本页按这四件事组织，点击卡片跳转。虚拟机跑在 Kubernetes 上（KubeVirt）的专题见 Bay 16。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="dc" style="--ac:#0067c5" data-jump="4">
+          <div class="hd"><span class="nm">存储供给</span><span class="ct">3 幕</span></div>
+          <ul><li>驱动选型：八种驱动怎么挑</li><li>StorageClass 服务等级</li><li>COSI：按需申请对象桶</li></ul>
+          <div class="go">进入 →</div>
+        </div>
+        <div class="dc" style="--ac:#0c8e86" data-jump="7">
+          <div class="hd"><span class="nm">日常运维</span><span class="ct">4 幕</span></div>
+          <ul><li>快照与秒级克隆</li><li>自动扩容与卷导入</li><li>多租户与安全</li><li>规模与可靠性</li></ul>
+          <div class="go">进入 →</div>
+        </div>
+        <div class="dc" style="--ac:#6a5ad4" data-jump="11">
+          <div class="hd"><span class="nm">应用保护与容灾</span><span class="ct">4 幕</span></div>
+          <ul><li>Trident Protect 资源模型</li><li>执行钩子与应用一致性</li><li>备份、恢复与跨集群迁移</li><li>AppMirror 容灾</li></ul>
+          <div class="go">进入 →</div>
+        </div>
+        <div class="dc" style="--ac:#d5820f" data-jump="15">
+          <div class="hd"><span class="nm">混合云与落地</span><span class="ct">4 幕</span></div>
+          <ul><li>本地与三大公有云同一接口</li><li>可观测与 GitOps</li><li>制造业场景</li><li>总结与选型说明</li></ul>
+          <div class="go">进入 →</div>
+        </div>
+      </div>
+      <div class="g3 an" style="--d:.2s;margin-top:13px">
+        <div class="panel">
+          <h3>Trident</h3>
+          <div class="li">开源 CSI 驱动，NetApp 提供 7×24 企业级支持，OpenShift 认证 Operator。</div>
+          <div class="li">负责"存储是什么"：协议、容量、服务等级、快照、扩容、加密。</div>
+          <div class="li">按季度发布，当前版本 26.10，支持 Kubernetes 1.27 至 1.37。</div>
+        </div>
+        <div class="panel">
+          <h3>Trident Protect</h3>
+          <div class="li">Kubernetes 原生资源（CRD）描述保护策略，kubectl 或 tridentctl-protect 操作。</div>
+          <div class="li">负责"应用怎么保护"：应用级快照、备份到对象存储、恢复、迁移、AppMirror 复制。</div>
+          <div class="li">底层直接用 ONTAP 快照与 SnapMirror；需要集群已部署快照控制器与 VolumeSnapshotClass。</div>
+        </div>
+        <div class="panel tint">
+          <h3>适用平台</h3>
+          <div class="li">上游 Kubernetes、OpenShift（4.12、4.14–4.22）、RKE2、EKS、AKS、GKE、Talos 等主流发行版。</div>
+          <div class="li">存储：AFF、ASA、FAS、AFX，以及 FSx for NetApp ONTAP、Azure NetApp Files、Google Cloud NetApp Volumes。</div>
+          <div class="li">具体版本组合以 NetApp 互操作矩阵（IMT）与 Trident 文档为准。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 有状态应用的挑战 ══════════════════ -->
+  <section class="scene" data-sec="为什么要关心数据" data-nav="数据跟着 Pod 走">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0067c5"><i></i><span>为什么要关心数据 · 01</span></div>
+        <h1>Pod 可以随时换节点，<span class="g">数据必须跟得上</span></h1>
+        <p class="lead">Kubernetes 会在节点故障、驱逐或滚动升级时把 Pod 调度到别的节点。数据放在哪里，决定了重新调度之后应用能不能马上带着数据恢复。切换存储方式，再注入一次节点故障。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:8px">
+            <span class="mini">存储方式：</span>
+            <button class="btn sm" data-sto="local" data-toggle-group="sto">节点本地盘</button>
+            <button class="btn sm on" data-sto="trident" data-toggle-group="sto">ONTAP + Trident</button>
+            <span style="width:14px"></span>
+            <span class="mini">事件：</span>
+            <button class="btn sm on" data-evt="ok" data-toggle-group="evt">正常运行</button>
+            <button class="btn sm dg" data-evt="fail" data-toggle-group="evt">节点 1 故障</button>
+          </div>
+          <svg viewBox="0 0 620 270" id="stoSvg" style="max-height:330px">
+            <g id="nd1"><rect x="30" y="20" width="170" height="120" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="44" y="42" font-size="12" font-weight="750" fill="#123a7a">节点 1</text></g>
+            <g><rect x="225" y="20" width="170" height="120" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="239" y="42" font-size="12" font-weight="750" fill="#123a7a">节点 2</text></g>
+            <g><rect x="420" y="20" width="170" height="120" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="434" y="42" font-size="12" font-weight="750" fill="#123a7a">节点 3</text></g>
+            <text id="nd1x" x="115" y="92" text-anchor="middle" font-size="34" font-weight="800" fill="#d33a5c" opacity="0">✕</text>
+            <g id="podG"><rect x="0" y="0" width="110" height="36" rx="9" fill="#eaf2fd" stroke="#0067c5"/><text x="55" y="23" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0067c5">PostgreSQL Pod</text></g>
+            <g id="localDisks">
+              <rect x="60" y="104" width="110" height="26" rx="7" fill="#fff4e3" stroke="#d5820f"/><text x="115" y="121" text-anchor="middle" font-size="10.5" fill="#a8640a">本地盘 · 数据在这</text>
+              <rect x="255" y="104" width="110" height="26" rx="7" fill="#f5f8fd" stroke="#c9d4e6"/><text x="310" y="121" text-anchor="middle" font-size="10.5" fill="#8d97b2">本地盘 · 空</text>
+              <rect x="450" y="104" width="110" height="26" rx="7" fill="#f5f8fd" stroke="#c9d4e6"/><text x="505" y="121" text-anchor="middle" font-size="10.5" fill="#8d97b2">本地盘 · 空</text>
+            </g>
+            <g id="ontapBox">
+              <rect x="120" y="196" width="380" height="50" rx="12" fill="#eaf2fd" stroke="#0067c5"/>
+              <text x="310" y="219" text-anchor="middle" font-size="13" font-weight="800" fill="#0067c5">ONTAP · PV（FlexVol / LUN）</text>
+              <text x="310" y="236" text-anchor="middle" font-size="10.5" fill="#5c6a8a">Trident 负责挂载与解除挂载</text>
+            </g>
+            <path id="stoLink" d="" stroke="#0e9a62" stroke-width="2.6" fill="none"/>
+          </svg>
+          <div id="stoMsg" class="stbody" style="min-height:66px;margin-top:6px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>Kubernetes 的存储对象</h3>
+            <div class="li"><b>PVC</b>：应用提出"我要多大、什么访问模式"的申请。</div>
+            <div class="li"><b>StorageClass</b>：管理员定义的存储服务等级，指向某个供给器（Trident）。</div>
+            <div class="li"><b>PV</b>：供给器按申请实际创建的卷，生命周期独立于 Pod。</div>
+            <div class="li"><b>CSI</b>：Kubernetes 与存储之间的标准接口，Trident 是 NetApp 的实现。</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>对制造业系统的意义</h3>
+            <div class="li ok"><b>MES / 质量系统</b>：节点维护或故障时数据库 Pod 在其他节点重建，换班窗口内工单与报工不中断太久。</div>
+            <div class="li ok"><b>运维方式不变</b>：平台团队照常做节点升级、驱逐，不必为每个有状态应用单独协调停机。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · Trident 架构 ══════════════════ -->
+  <section class="scene" data-sec="为什么要关心数据" data-nav="Trident 架构">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0067c5"><i></i><span>为什么要关心数据 · 02</span></div>
+        <h1>Trident 架构：<span class="g">控制器管供给，节点插件管挂载</span></h1>
+        <p class="lead">Trident 以 Operator 安装，控制器负责和 ONTAP 管理接口通信、创建与删除卷；每个工作节点上的节点插件负责发现设备、挂载到 Pod。存储后端本身也用 Kubernetes 资源声明。点击组件查看说明。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <svg viewBox="0 0 620 330" style="max-height:400px">
+            <g data-pick="arch:api"><rect x="20" y="14" width="580" height="54" rx="12" fill="#fff" stroke="#c9d4e6"/>
+              <text x="40" y="38" font-size="12.5" font-weight="800" fill="#123a7a">Kubernetes API</text>
+              <text x="40" y="56" font-size="11" fill="#5c6a8a">StorageClass · PVC · VolumeSnapshot · TridentBackendConfig · Secret</text></g>
+            <g data-pick="arch:ctrl"><rect x="20" y="96" width="250" height="70" rx="12" fill="#f1eefc" stroke="#b9aeea"/>
+              <text x="145" y="124" text-anchor="middle" font-size="13" font-weight="800" fill="#4b3fb0">Trident 控制器</text>
+              <text x="145" y="144" text-anchor="middle" font-size="10.8" fill="#5c6a8a">Deployment · CSI 控制器 + Sidecar</text></g>
+            <g data-pick="arch:node"><rect x="300" y="96" width="300" height="70" rx="12" fill="#f1eefc" stroke="#b9aeea"/>
+              <text x="450" y="124" text-anchor="middle" font-size="13" font-weight="800" fill="#4b3fb0">Trident 节点插件 × N</text>
+              <text x="450" y="144" text-anchor="middle" font-size="10.8" fill="#5c6a8a">DaemonSet · 每个工作节点一个</text></g>
+            <g data-pick="arch:pod"><rect x="330" y="190" width="240" height="40" rx="10" fill="#eaf2fd" stroke="#93b6e4"/>
+              <text x="450" y="215" text-anchor="middle" font-size="12" font-weight="750" fill="#123a7a">应用 Pod · 挂载点 / 块设备</text></g>
+            <g data-pick="arch:ontap"><rect x="20" y="256" width="580" height="60" rx="12" fill="#eaf2fd" stroke="#0067c5"/>
+              <text x="40" y="282" font-size="13" font-weight="800" fill="#0067c5">ONTAP SVM</text>
+              <text x="40" y="301" font-size="11" fill="#5c6a8a">管理 LIF（REST API） · 数据 LIF（NFS / SMB / iSCSI / NVMe/TCP / FC）</text></g>
+            <path d="M145 68 L145 96" stroke="#6a5ad4" stroke-width="2" class="flow"/>
+            <path d="M450 68 L450 96" stroke="#6a5ad4" stroke-width="2" class="flow"/>
+            <path d="M145 166 L145 256" stroke="#0067c5" stroke-width="2.2" class="flow"/>
+            <text x="153" y="214" font-size="10.5" fill="#0067c5">创建卷 · 快照 · 扩容</text>
+            <path d="M450 166 L450 190" stroke="#0e9a62" stroke-width="2.2"/>
+            <path d="M560 230 L560 256" stroke="#0e9a62" stroke-width="2.2" class="flow"/>
+            <text x="488" y="248" font-size="10.5" fill="#0e9a62">数据路径</text>
+          </svg>
+          <p class="note">控制路径（紫、蓝）只在供给与变更时发生；业务 I/O 走数据 LIF，不经过 Trident。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:190px" id="archInfo"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>选型时常被问到</h3>
+            <div class="li"><b>Trident 挂了，业务受影响吗？</b>已挂载的卷 I/O 不经过 Trident，影响的是新建、扩容、快照这类变更操作。</div>
+            <div class="li"><b>一个集群能接几套存储？</b>可以配置多个后端，按 StorageClass 分配；同一个 SVM 也可被多个集群使用，建议按集群设前缀区分。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 驱动选型 ══════════════════ -->
+  <section class="scene" data-sec="存储供给" data-nav="驱动选型">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0067c5"><i></i><span>存储供给 · 01</span></div>
+        <h1>八种驱动，<span class="g">按卷的形态与数量挑</span></h1>
+        <p class="lead">驱动决定每个 PV 在存储上对应什么对象：一个 FlexVol、一个 qtree、一个 FlexGroup、一个 LUN，还是一个云上卷。选择需求，表格只保留匹配的驱动。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:11px">
+        <button class="btn sm on" data-need="all" data-toggle-group="need">全部</button>
+        <button class="btn sm" data-need="rwx" data-toggle-group="need">多 Pod 共享读写（RWX 文件）</button>
+        <button class="btn sm" data-need="block" data-toggle-group="need">块设备（数据库、KubeVirt 盘）</button>
+        <button class="btn sm" data-need="many" data-toggle-group="need">成千上万个小卷</button>
+        <button class="btn sm" data-need="big" data-toggle-group="need">单卷 PB 级 / 海量文件</button>
+        <button class="btn sm" data-need="cloud" data-toggle-group="need">公有云托管服务</button>
+        <span class="hint" style="margin-left:auto" id="needCnt"></span>
+      </div>
+      <div class="tw an" style="--d:.14s">
+        <table class="dt" id="drvTbl">
+          <thead><tr><th style="width:220px">驱动</th><th style="width:140px">协议</th><th style="width:190px">访问模式</th><th style="width:190px">每个 PV 对应</th><th>适用与取舍</th></tr></thead>
+          <tbody>
+            <tr data-n="rwx"><td class="h mono">ontap-nas</td><td>NFS、SMB</td><td>RWO RWOP RWX ROX</td><td>一个 FlexVol</td><td>通用首选：每卷独立快照、克隆、QoS。卷数量受 ONTAP 集群 FlexVol 上限约束。</td></tr>
+            <tr data-n="rwx many"><td class="h mono">ontap-nas-economy</td><td>NFS、SMB</td><td>RWO RWOP RWX ROX</td><td>一个 qtree（共享 FlexVol）</td><td>仅在卷数量超过 ONTAP 卷上限、且无法用 ontap-san-economy 时使用；需要保护、容灾或迁移的数据不建议使用（Trident Protect 对其只支持备份恢复，不支持快照、克隆与 SnapMirror）。</td></tr>
+            <tr data-n="rwx big"><td class="h mono">ontap-nas-flexgroup</td><td>NFS、SMB</td><td>RWO RWOP RWX ROX</td><td>一个 FlexGroup</td><td>单卷跨多个节点与聚合，适合 PB 级容量、海量文件的数据湖与 AI 训练集。26.10 起支持并行控制器。</td></tr>
+            <tr data-n="block"><td class="h mono">ontap-san</td><td>iSCSI、NVMe/TCP、FC</td><td>Block：RWO RWOP RWX ROX<br>文件系统：RWO RWOP</td><td>一个 LUN / 命名空间</td><td>数据库、KubeVirt 虚拟盘的主力；ASA r2 平台使用此驱动，26.10 起 ASA r2 并行控制器正式可用。</td></tr>
+            <tr data-n="block many"><td class="h mono">ontap-san-economy</td><td>iSCSI</td><td>Block：RWO RWOP RWX ROX<br>文件系统：RWO RWOP</td><td>一个 LUN（共享 FlexVol）</td><td>卷数量超过 ONTAP 卷上限时的首选经济型驱动；26.10 起可在后端级启用 ONTAP Autosize。</td></tr>
+            <tr data-n="rwx cloud"><td class="h mono">azure-netapp-files</td><td>NFS、SMB</td><td>RWO RWOP RWX ROX</td><td>一个 ANF 卷</td><td>AKS 等 Azure 环境，支持托管身份与工作负载身份；单卷最小 50 GiB；SMB 卷只能挂给 Windows 节点。</td></tr>
+            <tr data-n="rwx cloud"><td class="h mono">google-cloud-netapp-volumes</td><td>NFS、SMB</td><td>RWO RWOP RWX ROX</td><td>一个 GCNV 卷</td><td>GKE 或 Google Cloud 上的 OpenShift；26.10 起 OpenShift 支持工作负载身份联合（WIF）。</td></tr>
+            <tr data-n="block cloud"><td class="h mono">google-cloud-netapp-volumes-san</td><td>iSCSI</td><td>Block</td><td>一个 Flex Unified 池中的块卷</td><td>26.02 起提供，GCNV Flex Unified 存储池上的 iSCSI 块设备，适合云上数据库。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="g3 an" style="--d:.2s;margin-top:13px">
+        <div class="vc"><span class="k">AWS</span><div class="t">FSx for NetApp ONTAP 用 ontap-* 驱动</div><div class="d">FSx 就是 ONTAP，驱动与本地一致；EKS 提供 Trident 托管插件，可用 IAM 角色认证（托管插件不支持 SMB 卷）。</div></div>
+        <div class="vc"><span class="k">ACCESS MODE</span><div class="t">块设备也能 RWX</div><div class="d">SAN 驱动只有 Block 模式支持 RWX，这是 KubeVirt 虚拟机实时迁移的前提；需要共享文件系统时用 NFS / SMB。</div></div>
+        <div class="vc"><span class="k">RULE OF THUMB</span><div class="t">先 ontap-nas / ontap-san</div><div class="d">economy 类驱动只在卷数量超过 ONTAP 卷上限时考虑，先选 ontap-san-economy，最后才是 ontap-nas-economy。</div></div>
+      </div>
+      <p class="note">依据 Trident 26.10 文档的驱动说明整理；另有面向 Element 软件的驱动未列出。GCNV ONTAP 模式存储池可用 ontap-nas / ontap-san 驱动接入，26.10 为技术预览。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · StorageClass 服务等级 ══════════════════ -->
+  <section class="scene" data-sec="存储供给" data-nav="服务等级">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0067c5"><i></i><span>存储供给 · 02</span></div>
+        <h1>把存储做成服务目录：<span class="g">StorageClass + 虚拟池</span></h1>
+        <p class="lead">管理员在后端配置里定义带标签的虚拟池，每个池自带 QoS、快照策略、加密等默认值；StorageClass 用标签选池。开发团队只需要在 PVC 里写等级名称。切换等级查看配置。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:10px">
+            <button class="btn sm on" data-tier="gold" data-toggle-group="tier">金 · 生产数据库</button>
+            <button class="btn sm" data-tier="silver" data-toggle-group="tier">银 · 一般业务</button>
+            <button class="btn sm" data-tier="bronze" data-toggle-group="tier">铜 · 开发测试</button>
+          </div>
+          <div class="g2" style="gap:10px">
+            <div><div class="mini" style="margin-bottom:5px">后端虚拟池（TridentBackendConfig 片段）</div><div class="code" id="tierPool" style="min-height:236px"></div></div>
+            <div><div class="mini" style="margin-bottom:5px">StorageClass 与开发者的 PVC</div><div class="code" id="tierSc" style="min-height:236px"></div></div>
+          </div>
+          <p class="note">YAML 为结构示意，字段名以 Trident 文档为准；QoS 策略组需在 ONTAP 上预先创建。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:170px" id="tierInfo"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>平台团队得到什么</h3>
+            <div class="li ok"><b>自助而有边界</b>：开发团队自助申请，等级、QoS 上限、加密由平台统一规定。</div>
+            <div class="li ok"><b>换存储不改应用</b>：后端迁到新阵列或云上 FSx，只改后端配置，StorageClass 名称不变。</div>
+            <div class="li ok"><b>容量可预期</b>：配合 ONTAP 的 SVM 配额与命名空间 ResourceQuota 控制总量。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · COSI 对象桶 ══════════════════ -->
+  <section class="scene" data-sec="存储供给" data-nav="COSI 对象桶">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0067c5"><i></i><span>存储供给 · 03 <span class="tag new" style="margin-left:6px">26.10</span></span></div>
+        <h1>对象存储也按需申请：<span class="g">COSI 动态供给存储桶</span></h1>
+        <p class="lead">AI 数据管道、日志归档、备份仓库越来越多直接用 S3。COSI（Container Object Storage Interface）之于对象桶，就像 CSI 之于卷。Trident 26.10 支持从 StorageGRID 动态供给存储桶，ONTAP S3 为技术预览。逐步查看一次申请。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="steps an" style="--d:.1s" id="cosiSteps">
+        <div class="st on" data-cs="0"><div class="n">01</div><div class="l">管理员接入对象存储</div></div>
+        <div class="st" data-cs="1"><div class="n">02</div><div class="l">应用提交 BucketClaim</div></div>
+        <div class="st" data-cs="2"><div class="n">03</div><div class="l">Trident 创建存储桶</div></div>
+        <div class="st" data-cs="3"><div class="n">04</div><div class="l">BucketAccess 生成凭据</div></div>
+        <div class="st" data-cs="4"><div class="n">05</div><div class="l">Pod 读取凭据访问 S3</div></div>
+      </div>
+      <div class="g23">
+        <div class="viz an" style="--d:.14s">
+          <div class="btnrow" style="margin-bottom:8px">
+            <span class="mini">对象存储后端：</span>
+            <button class="btn sm on" data-cosib="sg" data-toggle-group="cosib">StorageGRID · 正式可用</button>
+            <button class="btn sm" data-cosib="s3" data-toggle-group="cosib">ONTAP S3 · 技术预览</button>
+          </div>
+          <svg viewBox="0 0 620 200" id="cosiSvg" style="max-height:230px">
+            <g id="cs0"><rect x="10" y="20" width="130" height="56" rx="11" fill="#fff" stroke="#c9d4e6"/><text x="75" y="44" text-anchor="middle" font-size="12" font-weight="750" fill="#123a7a">BucketClass</text><text x="75" y="62" text-anchor="middle" font-size="10.3" fill="#5c6a8a">选对象存储与删除策略</text></g>
+            <g id="cs1"><rect x="170" y="20" width="130" height="56" rx="11" fill="#fff" stroke="#c9d4e6"/><text x="235" y="44" text-anchor="middle" font-size="12" font-weight="750" fill="#123a7a">BucketClaim</text><text x="235" y="62" text-anchor="middle" font-size="10.3" fill="#5c6a8a">命名空间内申请</text></g>
+            <g id="cs2"><rect x="330" y="20" width="280" height="56" rx="11" fill="#fff" stroke="#c9d4e6"/><text x="470" y="44" text-anchor="middle" font-size="12" font-weight="750" fill="#123a7a" id="cosiBe">StorageGRID 租户 · 新存储桶</text><text x="470" y="62" text-anchor="middle" font-size="10.3" fill="#5c6a8a">Trident 按 TridentObjectStore 调用管理 API</text></g>
+            <g id="cs3"><rect x="170" y="120" width="130" height="56" rx="11" fill="#fff" stroke="#c9d4e6"/><text x="235" y="144" text-anchor="middle" font-size="12" font-weight="750" fill="#123a7a">BucketAccess</text><text x="235" y="162" text-anchor="middle" font-size="10.3" fill="#5c6a8a">→ Secret（COSI_S3_*）</text></g>
+            <g id="cs4"><rect x="330" y="120" width="280" height="56" rx="11" fill="#fff" stroke="#c9d4e6"/><text x="470" y="144" text-anchor="middle" font-size="12" font-weight="750" fill="#123a7a">训练 / 数据处理 Pod</text><text x="470" y="162" text-anchor="middle" font-size="10.3" fill="#5c6a8a">读取 Secret，用 S3 SDK 读写</text></g>
+            <path d="M140 48 L170 48" stroke="#8d97b2" stroke-width="2"/><path d="M300 48 L330 48" stroke="#8d97b2" stroke-width="2"/>
+            <path d="M235 76 L235 120" stroke="#8d97b2" stroke-width="2"/><path d="M300 148 L330 148" stroke="#8d97b2" stroke-width="2"/>
+            <path d="M470 120 L470 76" stroke="#0e9a62" stroke-width="2.4" class="flow" id="cosiData" opacity=".15"/>
+          </svg>
+          <div class="code" id="cosiCode" style="margin-top:8px;min-height:112px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:150px" id="cosiInfo"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>为什么值得用</h3>
+            <div class="li ok"><b>不再工单式开桶</b>：数据团队在自己的命名空间申请，平台按 BucketClass 统一管控。</div>
+            <div class="li ok"><b>凭据不落代码</b>：访问密钥以 Secret 交给 Pod，随 BucketAccess 回收。</div>
+            <div class="li ok"><b>与 Bay 17 衔接</b>：StorageGRID 作为开放湖仓与 AI 数据底座时，容器侧有了标准入口。</div>
+          </div>
+          <div class="panel an" style="--d:.28s">
+            <h3>启用前提</h3>
+            <div class="li">在 TridentOrchestrator 中同时开启 enableCOSI 与 enableConcurrency，默认不开启。</div>
+            <div class="li">使用 COSI API objectstorage.k8s.io/v1alpha2，不要与社区 COSI 控制器同时运行。</div>
+            <div class="li">当前只支持 path-style S3 寻址；StorageGRID 的一个 BucketAccess 最多覆盖 8 个桶。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 快照与克隆 ══════════════════ -->
+  <section class="scene" data-sec="日常运维" data-nav="快照与克隆">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0c8e86"><i></i><span>日常运维 · 01</span></div>
+        <h1>快照与克隆：<span class="g">秒级完成，不复制数据</span></h1>
+        <p class="lead">Trident 把 Kubernetes 的 VolumeSnapshot 落到 ONTAP 快照，把"从快照创建 PVC"落到 FlexClone。克隆只记录变化的数据块，开发测试环境可以每天从生产副本刷新。逐步查看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="steps an" style="--d:.1s" id="snapSteps">
+        <div class="st on" data-ss="0"><div class="n">01</div><div class="l">创建 VolumeSnapshot</div></div>
+        <div class="st" data-ss="1"><div class="n">02</div><div class="l">从快照克隆新 PVC</div></div>
+        <div class="st" data-ss="2"><div class="n">03</div><div class="l">克隆上写入</div></div>
+        <div class="st" data-ss="3"><div class="n">04</div><div class="l">原地快照恢复</div></div>
+        <div class="st" data-ss="4"><div class="n">05</div><div class="l">卷组快照</div></div>
+      </div>
+      <div class="g23">
+        <div class="viz an" style="--d:.14s">
+          <svg viewBox="0 0 620 250" id="snapSvg" style="max-height:290px">
+            <rect x="20" y="20" width="180" height="70" rx="12" fill="#eaf2fd" stroke="#0067c5"/>
+            <text x="110" y="48" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0067c5">生产 PVC · 2 TiB</text>
+            <text x="110" y="68" text-anchor="middle" font-size="10.5" fill="#5c6a8a" id="snProdT">MES 数据库</text>
+            <rect x="20" y="104" width="180" height="40" rx="10" fill="#eaf2fd" stroke="#93b6e4" id="snLog" opacity=".25"/>
+            <text x="110" y="129" text-anchor="middle" font-size="11.5" font-weight="700" fill="#123a7a" opacity=".25" id="snLogT">日志 PVC · 200 GiB</text>
+            <g id="snSnap" opacity=".18"><rect x="240" y="38" width="120" height="36" rx="9" fill="#fff" stroke="#0c8e86"/><text x="300" y="61" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0c8e86">快照 · 06:00</text></g>
+            <path d="M200 56 L240 56" stroke="#0c8e86" stroke-width="2" id="snA1" opacity=".18"/>
+            <g id="snClone" opacity=".18"><rect x="400" y="20" width="200" height="70" rx="12" fill="#e8f7f0" stroke="#0e9a62"/><text x="500" y="48" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0b7a4e">测试 PVC（克隆）</text><text x="500" y="68" text-anchor="middle" font-size="10.5" fill="#5c6a8a" id="snCloneT">与快照共享数据块</text></g>
+            <path d="M360 56 L400 56" stroke="#0e9a62" stroke-width="2" id="snA2" opacity=".18"/>
+            <path d="M300 74 C300 120 140 110 120 92" stroke="#d5820f" stroke-width="2.2" fill="none" id="snRestore" opacity="0" class="dash"/>
+            <g id="snGroup" opacity="0"><rect x="12" y="12" width="196" height="140" rx="14" fill="none" stroke="#6a5ad4" stroke-width="2" class="dash"/><text x="110" y="168" text-anchor="middle" font-size="11" font-weight="750" fill="#6a5ad4">同一时间点的一组快照</text></g>
+            <!-- 容量条 -->
+            <text x="20" y="200" font-size="11" fill="#5c6a8a">ONTAP 实际占用</text>
+            <rect x="120" y="188" width="480" height="18" rx="5" fill="#f5f8fd" stroke="#dce3ef"/>
+            <rect x="120" y="188" width="300" height="18" rx="5" fill="#0067c5" opacity=".75"/>
+            <rect x="420" y="188" width="0" height="18" fill="#0e9a62" id="snDelta"/>
+            <text x="270" y="201" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="700">生产数据 2 TiB</text>
+            <text x="120" y="232" font-size="11" fill="#0e9a62" font-weight="700" id="snCap">快照与克隆只记录变化的数据块</text>
+          </svg>
+          <div class="stbody" id="snapMsg" style="min-height:70px;margin-top:6px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>能力清单</h3>
+            <div class="li"><b>VolumeSnapshot</b>：标准 CSI 快照，需安装快照控制器与 VolumeSnapshotClass。</div>
+            <div class="li"><b>克隆</b>：从快照或现有 PVC 创建，基于 FlexClone，秒级可用。</div>
+            <div class="li"><b>原地恢复</b>：TridentActionSnapshotRestore 把卷回滚到快照，不必新建 PVC。</div>
+            <div class="li"><b>卷组快照</b>：多个 PVC 同一时间点的崩溃一致快照，适合数据与日志分卷的数据库。</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>制造业里的用法</h3>
+            <div class="li ok"><b>MES 升级演练</b>：升级前快照，在克隆上跑升级脚本，确认后再动生产库。</div>
+            <div class="li ok"><b>批次追溯复核</b>：从某个时间点的快照克隆出只读副本，质量部门查询不打扰生产库。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 自动扩容与导入 ══════════════════ -->
+  <section class="scene" data-sec="日常运维" data-nav="扩容与导入">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0c8e86"><i></i><span>日常运维 · 02</span></div>
+        <h1>容量不够之前就扩：<span class="g">PVC 自动扩容与卷导入</span></h1>
+        <p class="lead">PVC 写满时 Pod 内的应用会报错，数据库可能直接停止写入。Trident 支持在线扩容，26.02 起可用 TridentAutogrowPolicy 按使用率阈值自动扩容。切换开关后播放一次写入增长。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:8px">
+            <button class="btn sm" data-ag="off" data-toggle-group="ag">关闭自动扩容</button>
+            <button class="btn sm on" data-ag="on" data-toggle-group="ag">开启自动扩容</button>
+            <button class="btn sm" id="agPlay">▶ 播放写入增长</button>
+            <span class="hint" style="margin-left:auto" id="agState"></span>
+          </div>
+          <svg viewBox="0 0 620 250" style="max-height:300px">
+            <line x1="50" y1="20" x2="50" y2="210" stroke="#c9d4e6"/><line x1="50" y1="210" x2="600" y2="210" stroke="#c9d4e6"/>
+            <text x="44" y="24" text-anchor="end" font-size="10" fill="#8d97b2">GiB</text>
+            <text x="44" y="214" text-anchor="end" font-size="10" fill="#8d97b2">0</text>
+            <text x="44" y="134" text-anchor="end" font-size="10" fill="#8d97b2">100</text>
+            <text x="44" y="54" text-anchor="end" font-size="10" fill="#8d97b2">200</text>
+            <line x1="50" y1="130" x2="600" y2="130" stroke="#eef3fb"/><line x1="50" y1="50" x2="600" y2="50" stroke="#eef3fb"/>
+            <text x="600" y="228" text-anchor="end" font-size="10" fill="#8d97b2">时间 →</text>
+            <polyline id="agCap" fill="none" stroke="#0067c5" stroke-width="2.4" points=""/>
+            <polyline id="agThr" fill="none" stroke="#d5820f" stroke-width="1.4" class="dash" points=""/>
+            <polyline id="agUse" fill="none" stroke="#0e9a62" stroke-width="2.6" points=""/>
+            <g id="agFull" opacity="0"><rect x="380" y="150" width="210" height="44" rx="9" fill="rgba(211,58,92,.08)" stroke="rgba(211,58,92,.5)"/><text x="485" y="177" text-anchor="middle" font-size="12.5" font-weight="800" fill="#d33a5c">卷写满 · 数据库停止写入</text></g>
+          </svg>
+          <div class="lg"><span><i style="background:#0067c5"></i>PVC 容量</span><span><i style="background:#d5820f"></i>usedThreshold 80%</span><span><i style="background:#8d97b2"></i>每次增长 20% · maxSize 200 GiB</span><span><i style="background:#0e9a62"></i>已用容量</span></div>
+          <p class="note">参数为示意值（growthAmount 默认 10%）；StorageClass 需 allowVolumeExpansion: true；卷只增不减，到达 maxSize 后不再扩容。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>容量相关能力</h3>
+            <div class="li"><b>在线扩容</b>：修改 PVC 请求容量即可，NFS 与块设备均支持，文件系统自动扩展。</div>
+            <div class="li"><b>自动扩容</b>：TridentAutogrowPolicy 定义阈值、增长量、上限，通过注解绑定到 StorageClass 或单个 PVC；NFS、iSCSI、NVMe、FC 均支持。</div>
+            <div class="li"><b>ONTAP Autosize</b><span class="tag new" style="margin-left:5px">26.10</span>：只扩底层 FlexVol、不改 PVC 大小；仅 ontap-san / ontap-san-economy 可在后端级为新卷启用。</div>
+            <div class="li"><b>路径不全时扩容</b><span class="tag new" style="margin-left:5px">26.10</span>：iSCSI 部分路径不可用时仍可完成扩容并自愈路径。</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>存量数据接入</h3>
+            <div class="li"><b>卷导入</b>：tridentctl import volume 把 ONTAP 上已有的卷纳入 Kubernetes 管理，数据不搬家。</div>
+            <div class="li"><b>qtree 导入</b><span class="tag new" style="margin-left:5px">26.10</span>：ontap-nas-economy 的 NFS qtree 导入正式可用。</div>
+            <div class="li"><b>适用</b>：老系统容器化改造时，历史数据目录直接挂给新 Pod。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 多租户与安全 ══════════════════ -->
+  <section class="scene" data-sec="日常运维" data-nav="多租户与安全">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0c8e86"><i></i><span>日常运维 · 03</span></div>
+        <h1>多租户与安全：<span class="g">隔离做在存储层，而不只是命名空间</span></h1>
+        <p class="lead">Kubernetes 命名空间与 RBAC 控制谁能申请存储；ONTAP 的 SVM、导出策略与加密控制数据本身。两种隔离方式的取舍见左图，安全能力逐层列在右侧。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:8px">
+            <button class="btn sm on" data-ten="svm" data-toggle-group="ten">每个租户一个 SVM</button>
+            <button class="btn sm" data-ten="shared" data-toggle-group="ten">共享 SVM + StorageClass 区分</button>
+          </div>
+          <svg viewBox="0 0 620 250" style="max-height:290px">
+            <rect x="20" y="14" width="580" height="90" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="34" y="34" font-size="11.5" font-weight="750" fill="#123a7a">Kubernetes 集群</text>
+            <rect x="40" y="46" width="160" height="44" rx="9" fill="#eaf2fd" stroke="#93b6e4"/><text x="120" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="#123a7a">ns: 生产 · MES</text>
+            <rect x="230" y="46" width="160" height="44" rx="9" fill="#eaf2fd" stroke="#93b6e4"/><text x="310" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="#123a7a">ns: 质量分析</text>
+            <rect x="420" y="46" width="160" height="44" rx="9" fill="#eaf2fd" stroke="#93b6e4"/><text x="500" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="#123a7a">ns: 开发测试</text>
+            <g id="tenSvm">
+              <rect x="40" y="160" width="160" height="60" rx="11" fill="#e8f7f0" stroke="#0e9a62"/><text x="120" y="186" text-anchor="middle" font-size="12" font-weight="800" fill="#0b7a4e">SVM-prod</text><text x="120" y="205" text-anchor="middle" font-size="10.3" fill="#5c6a8a">独立 LIF · 管理员 · 加密</text>
+              <rect x="230" y="160" width="160" height="60" rx="11" fill="#e8f7f0" stroke="#0e9a62"/><text x="310" y="186" text-anchor="middle" font-size="12" font-weight="800" fill="#0b7a4e">SVM-qa</text><text x="310" y="205" text-anchor="middle" font-size="10.3" fill="#5c6a8a">独立 LIF · 管理员 · 加密</text>
+              <rect x="420" y="160" width="160" height="60" rx="11" fill="#e8f7f0" stroke="#0e9a62"/><text x="500" y="186" text-anchor="middle" font-size="12" font-weight="800" fill="#0b7a4e">SVM-dev</text><text x="500" y="205" text-anchor="middle" font-size="10.3" fill="#5c6a8a">独立 LIF · 管理员 · 加密</text>
+              <path d="M120 90 L120 160 M310 90 L310 160 M500 90 L500 160" stroke="#0e9a62" stroke-width="2.2" class="flow"/>
+            </g>
+            <g id="tenShared">
+              <rect x="40" y="160" width="540" height="60" rx="11" fill="#eaf2fd" stroke="#0067c5"/><text x="310" y="186" text-anchor="middle" font-size="12" font-weight="800" fill="#0067c5">SVM-k8s（共享）</text><text x="310" y="205" text-anchor="middle" font-size="10.3" fill="#5c6a8a">按 StorageClass 与卷前缀区分 · QoS 与导出策略按卷生效</text>
+              <path d="M120 90 L120 160 M310 90 L310 160 M500 90 L500 160" stroke="#0067c5" stroke-width="2.2" class="flow"/>
+            </g>
+          </svg>
+          <div class="stbody" id="tenMsg" style="min-height:62px;margin-top:6px"></div>
+        </div>
+        <div class="panel an" style="--d:.18s">
+          <h3>逐层的安全能力</h3>
+          <div class="li"><b>访问控制</b>：Trident 自动管理 NFS 导出策略，只放行集群节点 IP；iSCSI 支持双向 CHAP。</div>
+          <div class="li"><b>静态加密</b>：ONTAP NVE / NAE 按卷或聚合加密，虚拟池可设为默认开启。</div>
+          <div class="li"><b>主机侧加密</b>：LUKS 在节点上加密块设备，密钥由 Kubernetes Secret 提供；26.10 起 ontap-san（iSCSI）的 RWX 卷也支持 LUKS<span class="tag new" style="margin-left:5px">26.10</span>；NVMe/TCP 卷不支持 LUKS。</div>
+          <div class="li"><b>root squash 下的权限</b>：26.10 新增 PVC 注解 unixGroupID，ontap-nas / flexgroup 在 root squash 环境下按组授权<span class="tag new" style="margin-left:5px">26.10</span>。</div>
+          <div class="li"><b>凭据</b>：后端凭据存放在 Secret；26.10 起调试日志不再输出凭据。公有云上可用工作负载身份，不必长期保存密钥。</div>
+          <div class="li"><b>保护数据</b>：Trident Protect 26.10 起 AppVault 中快照与备份元数据加密，可按 AppVault 设定密码并轮换。</div>
+          <div class="note">勒索软件检测（ARP/AI）与防篡改快照在 ONTAP 卷上同样生效，容器卷也在保护范围内，详见 Bay 08。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · 规模与可靠性 ══════════════════ -->
+  <section class="scene" data-sec="日常运维" data-nav="规模与可靠性">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0c8e86"><i></i><span>日常运维 · 04</span></div>
+        <h1>规模与可靠性：<span class="g">出状况时 Trident 怎么处理</span></h1>
+        <p class="lead">集群里 PVC 越来越多、节点和网络会出状况，存储驱动的行为直接决定运维压力。选择一个场景查看处理方式。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g32">
+        <div class="panel an" style="--d:.12s" id="relList">
+          <h3>场景</h3>
+          <div class="qi on" data-rel="0"><span class="n">01</span><span><b>一次部署数百个 PVC</b>：CI 流水线或批量上线</span></div>
+          <div class="qi" data-rel="1"><span class="n">02</span><span><b>节点异常关机</b>：断电、内核崩溃，节点未正常排空</span></div>
+          <div class="qi" data-rel="2"><span class="n">03</span><span><b>ONTAP 新增 NVMe/TCP 数据 LIF</b></span></div>
+          <div class="qi" data-rel="3"><span class="n">04</span><span><b>某个存储后端暂时不可达</b></span></div>
+          <div class="qi" data-rel="4"><span class="n">05</span><span><b>监控需要知道每个后端是否健康</b></span></div>
+          <div class="qi" data-rel="5"><span class="n">06</span><span><b>从 25.10 或更早版本升级</b></span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:200px" id="relInfo"></div>
+          <div class="g2 an" style="--d:.24s">
+            <div class="kpi g"><b>最高 11×</b><span>并行控制器的存储操作速度，1000 个 PV 基准，观测值，非性能承诺；详见 Bay 16</span></div>
+            <div class="kpi"><b>9 种驱动</b><span>26.10 起并行控制器覆盖全部 ONTAP 驱动（含 ASA r2）及 ANF、GCNV、SolidFire；全局开关，默认关闭</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · Trident Protect 资源模型 ══════════════════ -->
+  <section class="scene" data-sec="应用保护与容灾" data-nav="Protect 资源模型">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#6a5ad4"><i></i><span>应用保护与容灾 · 01</span></div>
+        <h1>保护的单位是"应用"：<span class="g">Trident Protect 资源模型</span></h1>
+        <p class="lead">只备份 PVC 不够：恢复时还需要 Deployment、StatefulSet、ConfigMap、Secret、Service。Trident Protect 用一个 Application 资源圈定这些对象，所有保护操作都是 Kubernetes 资源。点击组件查看说明。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <svg viewBox="0 0 620 320" style="max-height:390px">
+            <g data-pick="tp:app"><rect x="20" y="14" width="300" height="118" rx="13" fill="#fff" stroke="#c9d4e6"/>
+              <text x="36" y="38" font-size="13" font-weight="800" fill="#4b3fb0">Application</text>
+              <text x="36" y="58" font-size="10.8" fill="#5c6a8a">命名空间 + 标签选择器 + 集群级资源</text>
+              <rect x="36" y="70" width="84" height="24" rx="6" fill="#eaf2fd" stroke="#93b6e4"/><text x="78" y="86" text-anchor="middle" font-size="10" fill="#123a7a">StatefulSet</text>
+              <rect x="128" y="70" width="84" height="24" rx="6" fill="#eaf2fd" stroke="#93b6e4"/><text x="170" y="86" text-anchor="middle" font-size="10" fill="#123a7a">ConfigMap</text>
+              <rect x="220" y="70" width="84" height="24" rx="6" fill="#eaf2fd" stroke="#93b6e4"/><text x="262" y="86" text-anchor="middle" font-size="10" fill="#123a7a">Secret</text>
+              <rect x="36" y="100" width="130" height="24" rx="6" fill="#eaf2fd" stroke="#0067c5"/><text x="101" y="116" text-anchor="middle" font-size="10" fill="#0067c5" font-weight="700">PVC × 3</text>
+              <rect x="174" y="100" width="130" height="24" rx="6" fill="#eaf2fd" stroke="#93b6e4"/><text x="239" y="116" text-anchor="middle" font-size="10" fill="#123a7a">Service / Route</text></g>
+            <g data-pick="tp:sched"><rect x="350" y="14" width="250" height="52" rx="12" fill="#f1eefc" stroke="#b9aeea"/><text x="475" y="37" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4b3fb0">Schedule</text><text x="475" y="55" text-anchor="middle" font-size="10.5" fill="#5c6a8a">按时 / 日 / 周 / 月，带保留数量</text></g>
+            <g data-pick="tp:hook"><rect x="350" y="80" width="250" height="52" rx="12" fill="#f1eefc" stroke="#b9aeea"/><text x="475" y="103" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4b3fb0">ExecHook</text><text x="475" y="121" text-anchor="middle" font-size="10.5" fill="#5c6a8a">操作前后在容器内执行脚本</text></g>
+            <g data-pick="tp:snap"><rect x="20" y="164" width="140" height="56" rx="12" fill="#fff" stroke="#0c8e86"/><text x="90" y="188" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0c8e86">Snapshot</text><text x="90" y="206" text-anchor="middle" font-size="10.3" fill="#5c6a8a">ONTAP 本地快照</text></g>
+            <g data-pick="tp:backup"><rect x="180" y="164" width="140" height="56" rx="12" fill="#fff" stroke="#d5820f"/><text x="250" y="188" text-anchor="middle" font-size="12.5" font-weight="800" fill="#a8640a">Backup</text><text x="250" y="206" text-anchor="middle" font-size="10.3" fill="#5c6a8a">复制到对象存储</text></g>
+            <g data-pick="tp:mirror"><rect x="340" y="164" width="260" height="56" rx="12" fill="#fff" stroke="#0e9a62"/><text x="470" y="188" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0b7a4e">AppMirrorRelationship</text><text x="470" y="206" text-anchor="middle" font-size="10.3" fill="#5c6a8a">SnapMirror 异步复制到另一集群</text></g>
+            <g data-pick="tp:vault"><rect x="20" y="250" width="300" height="56" rx="12" fill="#fff4e3" stroke="#d5820f"/><text x="170" y="274" text-anchor="middle" font-size="12.5" font-weight="800" fill="#a8640a">AppVault</text><text x="170" y="292" text-anchor="middle" font-size="10.3" fill="#5c6a8a">对象存储桶：应用元数据 + 备份数据</text></g>
+            <g data-pick="tp:restore"><rect x="340" y="250" width="260" height="56" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="470" y="274" text-anchor="middle" font-size="12.5" font-weight="800" fill="#123a7a">Restore 类资源</text><text x="470" y="292" text-anchor="middle" font-size="10.3" fill="#5c6a8a">原地、到新命名空间、到另一集群</text></g>
+            <path d="M90 132 L90 164 M250 132 L250 164" stroke="#8d97b2" stroke-width="1.8"/>
+            <path d="M320 100 L350 100" stroke="#8d97b2" stroke-width="1.8" class="dash"/>
+            <path d="M320 40 L350 40" stroke="#8d97b2" stroke-width="1.8" class="dash"/>
+            <path d="M250 220 L250 250" stroke="#d5820f" stroke-width="2" class="flow"/>
+            <path d="M90 220 L90 250" stroke="#d5820f" stroke-width="1.6" class="dash"/>
+            <path d="M320 278 L340 278" stroke="#8d97b2" stroke-width="1.8"/>
+            <path d="M320 192 L340 192" stroke="#8d97b2" stroke-width="1.8"/>
+          </svg>
+          <p class="note">快照的应用元数据也写入 AppVault，因此 Snapshot 与 Backup 都依赖一个可用的 AppVault。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:200px" id="tpInfo"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>操作方式</h3>
+            <div class="li"><b>声明式</b>：所有资源都是 CRD，可纳入 Git 管理。</div>
+            <div class="li"><b>命令行</b>：tridentctl-protect 封装常用操作。</div>
+            <div class="li"><b>图形界面</b>：NetApp Console 的 Backup and Recovery 发现集群后按策略统一保护，底层仍是 Trident Protect；纳管后原有的 Trident Protect 备份计划会停用。</div>
+            <div class="li"><b>前提</b>：存储后端为 NetApp（ONTAP、FSx for ONTAP、CVO、ANF、GCNV）；备份只支持 Linux 节点。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 12 · 执行钩子 ══════════════════ -->
+  <section class="scene" data-sec="应用保护与容灾" data-nav="执行钩子">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#6a5ad4"><i></i><span>应用保护与容灾 · 02</span></div>
+        <h1>崩溃一致还是应用一致：<span class="g">执行钩子决定</span></h1>
+        <p class="lead">存储快照本身是崩溃一致的，相当于瞬间断电时的磁盘状态。执行钩子在快照前让数据库刷盘或进入备份模式，快照后立即恢复，得到应用一致的副本。切换模式并播放一次备份。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="viz an" style="--d:.12s">
+        <div class="btnrow" style="margin-bottom:12px">
+          <button class="btn sm" data-hk="no" data-toggle-group="hk">不配置钩子</button>
+          <button class="btn sm on" data-hk="yes" data-toggle-group="hk">配置执行钩子</button>
+          <button class="btn sm" id="hkPlay">▶ 播放一次备份</button>
+          <span class="hint" style="margin-left:auto" id="hkState">就绪</span>
+        </div>
+        <div class="steps" id="hkSteps" style="margin-bottom:10px"></div>
+        <svg viewBox="0 0 1300 70" style="max-height:80px">
+          <text x="0" y="18" font-size="13" fill="#5c6a8a">数据库写入</text>
+          <rect x="110" y="6" width="1180" height="18" rx="5" fill="#e8f7f0" stroke="#bfe3d2"/>
+          <rect id="hkPause" x="0" y="6" width="0" height="18" rx="5" fill="#d5820f" opacity=".85"/>
+          <text id="hkPauseT" x="0" y="19" font-size="11" fill="#fff" font-weight="700"></text>
+          <rect id="hkCursor" x="110" y="2" width="3" height="26" fill="#0067c5" opacity="0"/>
+          <text x="0" y="56" font-size="13" fill="#5c6a8a">副本一致性</text>
+          <text id="hkResult" x="110" y="57" font-size="13.5" font-weight="800" fill="#8d97b2">—</text>
+        </svg>
+      </div>
+      <div class="g3 an" style="--d:.2s;margin-top:13px">
+        <div class="panel">
+          <h3>六类钩子</h3>
+          <div class="li">快照前 / 快照后</div>
+          <div class="li">备份前 / 备份后</div>
+          <div class="li">恢复后：如重建索引、修改连接串</div>
+          <div class="li">KubeVirt 虚拟机可另外配置文件系统冻结与解冻</div>
+          <div class="li">故障转移后：如切换下游配置</div>
+        </div>
+        <div class="panel">
+          <h3>编写要点</h3>
+          <div class="li">钩子是可执行的 shell 脚本（不超过 96 KB），在应用容器内执行，用正则过滤器按镜像、容器名、Pod 名等匹配。</div>
+          <div class="li">不同类型按固定顺序执行；同类型的多个钩子之间顺序不保证。</div>
+          <div class="li">保持简短：钩子期间应用能力往往受限，暂停写入的时间就是业务感知的时间。</div>
+        </div>
+        <div class="panel tint">
+          <h3>示例与支持范围</h3>
+          <div class="li">NetApp 的 Verda 开源项目提供 Apache Cassandra、Elasticsearch 等常见应用的示例脚本。</div>
+          <div class="li warn">示例脚本按现状提供；NetApp 支持范围是执行钩子框架本身，脚本需客户自行验证。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 备份恢复迁移 ══════════════════ -->
+  <section class="scene" data-sec="应用保护与容灾" data-nav="备份恢复与迁移">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#6a5ad4"><i></i><span>应用保护与容灾 · 03</span></div>
+        <h1>出了事从哪里恢复：<span class="g">按场景选恢复方式</span></h1>
+        <p class="lead">快照留在本地 ONTAP，恢复最快；备份由数据搬运器（Kopia 或 Restic）复制到 AppVault 所在的对象存储，集群整个损坏也能恢复，也能用来把应用迁到另一个集群。选择场景查看路径。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g32">
+        <div class="panel an" style="--d:.12s">
+          <h3>场景</h3>
+          <div class="qi on" data-rs="0"><span class="n">01</span><span><b>误操作删掉了数据</b>：应用还在，数据坏了</span></div>
+          <div class="qi" data-rs="1"><span class="n">02</span><span><b>复制一套环境做排查</b>：不影响生产</span></div>
+          <div class="qi" data-rs="2"><span class="n">03</span><span><b>只有一个 PVC 出问题</b></span></div>
+          <div class="qi" data-rs="3"><span class="n">04</span><span><b>整个集群不可用</b>：重建或到另一集群恢复</span></div>
+          <div class="qi" data-rs="4"><span class="n">05</span><span><b>平台迁移</b>：如自建 Kubernetes 迁到 OpenShift，或迁到云上</span></div>
+          <div class="qi" data-rs="5"><span class="n">06</span><span><b>恢复 KubeVirt 虚拟机</b>：需要保留 MAC 地址</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="viz an" style="--d:.16s">
+            <svg viewBox="0 0 620 210" style="max-height:230px">
+              <rect x="10" y="10" width="270" height="130" rx="13" fill="#fff" stroke="#c9d4e6"/>
+              <text x="24" y="32" font-size="12" font-weight="800" fill="#123a7a">集群 A</text>
+              <g id="rsA"><rect x="24" y="44" width="110" height="40" rx="9" fill="#eaf2fd" stroke="#93b6e4"/><text x="79" y="69" text-anchor="middle" font-size="11" font-weight="700" fill="#123a7a">ns: mes-prod</text></g>
+              <g id="rsA2"><rect x="156" y="44" width="110" height="40" rx="9" fill="#f5f8fd" stroke="#c9d4e6" class="dash"/><text x="211" y="69" text-anchor="middle" font-size="11" font-weight="700" fill="#8d97b2">ns: mes-debug</text></g>
+              <g id="rsSnap"><rect x="24" y="96" width="242" height="32" rx="8" fill="#e6f5f4" stroke="#0c8e86"/><text x="145" y="117" text-anchor="middle" font-size="11" font-weight="700" fill="#0c8e86">本地快照（ONTAP）</text></g>
+              <rect x="340" y="10" width="270" height="130" rx="13" fill="#fff" stroke="#c9d4e6"/>
+              <text x="354" y="32" font-size="12" font-weight="800" fill="#123a7a">集群 B</text>
+              <g id="rsB"><rect x="354" y="44" width="242" height="40" rx="9" fill="#f5f8fd" stroke="#c9d4e6" class="dash"/><text x="475" y="69" text-anchor="middle" font-size="11" font-weight="700" fill="#8d97b2" id="rsBT">ns: mes-prod（待恢复）</text></g>
+              <g id="rsVault"><rect x="180" y="160" width="260" height="40" rx="10" fill="#fff4e3" stroke="#d5820f"/><text x="310" y="185" text-anchor="middle" font-size="11.5" font-weight="750" fill="#a8640a">AppVault · 对象存储中的备份</text></g>
+              <path id="rsP1" d="" stroke="#0e9a62" stroke-width="2.6" fill="none" class="flow"/>
+              <path id="rsP2" d="" stroke="#0e9a62" stroke-width="2.6" fill="none" class="flow"/>
+            </svg>
+          </div>
+          <div class="panel info an" style="--d:.2s;min-height:150px" id="rsInfo"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 14 · AppMirror 容灾 ══════════════════ -->
+  <section class="scene" data-sec="应用保护与容灾" data-nav="AppMirror 容灾">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#6a5ad4"><i></i><span>应用保护与容灾 · 04</span></div>
+        <h1>AppMirror：<span class="g">应用级异步容灾，数据由 SnapMirror 复制</span></h1>
+        <p class="lead">备份恢复要先把数据从对象存储搬回来，大应用耗时较长。AppMirror 用 SnapMirror 把 PVC 数据持续复制到目标集群的 ONTAP，应用定义经 AppVault 同步，故障时提升目标侧即可拉起。逐步查看一次容灾演练。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="steps an" style="--d:.1s" id="amSteps">
+        <div class="st on" data-am="0"><div class="n">01</div><div class="l">建立复制</div></div>
+        <div class="st" data-am="1"><div class="n">02</div><div class="l">源站故障</div></div>
+        <div class="st" data-am="2"><div class="n">03</div><div class="l">故障转移（提升）</div></div>
+        <div class="st" data-am="3"><div class="n">04</div><div class="l">反向重同步</div></div>
+        <div class="st" data-am="4"><div class="n">05</div><div class="l">回切</div></div>
+      </div>
+      <div class="g23">
+        <div class="viz an" style="--d:.14s">
+          <svg viewBox="0 0 620 230" style="max-height:270px">
+            <rect x="10" y="10" width="240" height="200" rx="13" fill="#fff" stroke="#c9d4e6" id="amSrcBox"/>
+            <text x="24" y="34" font-size="12.5" font-weight="800" fill="#123a7a">工厂数据中心 · 集群 A</text>
+            <g id="amSrcApp"><rect x="28" y="50" width="204" height="48" rx="10" fill="#eaf2fd" stroke="#0067c5"/><text x="130" y="79" text-anchor="middle" font-size="12" font-weight="750" fill="#0067c5" id="amSrcAppT">MES 应用 · 运行中</text></g>
+            <rect x="28" y="140" width="204" height="52" rx="10" fill="#eaf2fd" stroke="#93b6e4"/>
+            <text x="130" y="163" text-anchor="middle" font-size="12" font-weight="750" fill="#123a7a">ONTAP 卷</text>
+            <text x="130" y="181" text-anchor="middle" font-size="10.5" fill="#5c6a8a" id="amSrcVol">SnapMirror 源</text>
+            <text x="130" y="128" text-anchor="middle" font-size="40" font-weight="800" fill="#d33a5c" id="amX" opacity="0">✕</text>
+            <rect x="370" y="10" width="240" height="200" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="384" y="34" font-size="12.5" font-weight="800" fill="#123a7a">容灾站点 · 集群 B</text>
+            <g id="amDstApp"><rect x="388" y="50" width="204" height="48" rx="10" fill="#f5f8fd" stroke="#c9d4e6" class="dash"/><text x="490" y="79" text-anchor="middle" font-size="12" font-weight="750" fill="#8d97b2" id="amDstAppT">应用定义已同步 · 未启动</text></g>
+            <rect x="388" y="140" width="204" height="52" rx="10" fill="#eaf2fd" stroke="#93b6e4"/>
+            <text x="490" y="163" text-anchor="middle" font-size="12" font-weight="750" fill="#123a7a">ONTAP / FSx for ONTAP 卷</text>
+            <text x="490" y="181" text-anchor="middle" font-size="10.5" fill="#5c6a8a" id="amDstVol">SnapMirror 目标 · 只读</text>
+            <path id="amLine" d="M232 166 L388 166" stroke="#0e9a62" stroke-width="2.8" fill="none" class="flow"/>
+            <text x="310" y="154" text-anchor="middle" font-size="11" font-weight="750" fill="#0e9a62" id="amLineT">按计划复制 →</text>
+            <text x="310" y="72" text-anchor="middle" font-size="11" fill="#5c6a8a">AppVault 同步</text>
+            <text x="310" y="88" text-anchor="middle" font-size="11" fill="#5c6a8a">应用元数据</text>
+          </svg>
+          <div class="stbody" id="amMsg" style="min-height:68px;margin-top:6px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>要点</h3>
+            <div class="li"><b>前提</b>：两侧都是 ONTAP（FAS / AFF / ASA、ONTAP Select、CVO、FSx for ONTAP；暂不支持 ASA r2），已建立集群与 SVM 对等，启用 SnapMirror 异步许可。</div>
+            <div class="li"><b>驱动</b>：ontap-nas（NFS）、ontap-san（iSCSI、FC、NVMe/TCP，NVMe 需 ONTAP 9.15.1 起）。</div>
+            <div class="li"><b>RPO</b>：取决于复制计划（可用 Custom 粒度，如每 5 分钟），属于异步容灾；需要零 RPO 的块存储负载另见 Bay 19。</div>
+            <div class="li"><b>故障转移到更早快照</b><span class="tag new" style="margin-left:5px">26.10</span>：最新副本可疑（例如已被勒索软件加密）时，提升到之前的某个快照；目标侧比它新的快照会被删除。</div>
+            <div class="li"><b>钩子随行</b>：故障转移时钩子自动复制到目标侧，故障转移后钩子可修改连接串、启动下游任务。</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>容灾编排</h3>
+            <div class="li">涉及计算、网络和多个应用的整体切换，可用 NetApp Disaster Recovery 编排：Kubernetes 应用（含 OpenShift Virtualization）经 Trident Protect 与 SnapMirror 复制到另一个本地集群，VMware 也在同一平台管理（Bay 16 已介绍）。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 15 · 混合云 ══════════════════ -->
+  <section class="scene" data-sec="混合云与落地" data-nav="本地与公有云">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#d5820f"><i></i><span>混合云与落地 · 01</span></div>
+        <h1>同一套接口，<span class="g">本地与三大公有云都能跑</span></h1>
+        <p class="lead">Trident 与 Trident Protect 在本地数据中心和公有云上用法一致，应用的 StorageClass、保护策略可以原样带走。选择一个位置查看对应的驱动与注意事项。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:8px">
+            <button class="btn sm on" data-loc="onp" data-toggle-group="loc">本地 ONTAP</button>
+            <button class="btn sm" data-loc="aws" data-toggle-group="loc">AWS · FSx for ONTAP</button>
+            <button class="btn sm" data-loc="az" data-toggle-group="loc">Azure NetApp Files</button>
+            <button class="btn sm" data-loc="gcp" data-toggle-group="loc">Google Cloud NetApp Volumes</button>
+          </div>
+          <svg viewBox="0 0 620 250" style="max-height:290px">
+            <rect x="200" y="96" width="220" height="60" rx="13" fill="#f1eefc" stroke="#6a5ad4" stroke-width="1.6"/>
+            <text x="310" y="122" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4b3fb0">Trident + Trident Protect</text>
+            <text x="310" y="141" text-anchor="middle" font-size="10.5" fill="#5c6a8a">相同的 CRD、StorageClass、保护策略</text>
+            <g id="loc-onp"><rect x="20" y="16" width="200" height="56" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="120" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#123a7a">本地 ONTAP</text><text x="120" y="58" text-anchor="middle" font-size="10.3" fill="#5c6a8a">AFF · ASA · FAS · AFX</text></g>
+            <g id="loc-aws"><rect x="400" y="16" width="200" height="56" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="500" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#123a7a">AWS · EKS / ROSA</text><text x="500" y="58" text-anchor="middle" font-size="10.3" fill="#5c6a8a">FSx for NetApp ONTAP</text></g>
+            <g id="loc-az"><rect x="20" y="180" width="200" height="56" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="120" y="204" text-anchor="middle" font-size="12" font-weight="800" fill="#123a7a">Azure · AKS / ARO</text><text x="120" y="222" text-anchor="middle" font-size="10.3" fill="#5c6a8a">Azure NetApp Files</text></g>
+            <g id="loc-gcp"><rect x="400" y="180" width="200" height="56" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="500" y="204" text-anchor="middle" font-size="12" font-weight="800" fill="#123a7a">Google Cloud · GKE</text><text x="500" y="222" text-anchor="middle" font-size="10.3" fill="#5c6a8a">Google Cloud NetApp Volumes</text></g>
+            <path d="M220 56 L250 96" stroke="#c9d4e6" stroke-width="2" id="lk-onp"/>
+            <path d="M400 56 L370 96" stroke="#c9d4e6" stroke-width="2" id="lk-aws"/>
+            <path d="M220 196 L250 156" stroke="#c9d4e6" stroke-width="2" id="lk-az"/>
+            <path d="M400 196 L370 156" stroke="#c9d4e6" stroke-width="2" id="lk-gcp"/>
+            <path d="M220 30 L400 30" stroke="#0e9a62" stroke-width="2.2" fill="none" class="flow" id="lk-sm" opacity="0"/>
+            <text x="310" y="24" text-anchor="middle" font-size="10.5" font-weight="750" fill="#0e9a62" id="lk-smT" opacity="0">SnapMirror / AppMirror</text>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:220px" id="locInfo"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>典型组合</h3>
+            <div class="li ok"><b>本地生产 + 云上容灾</b>：本地 ONTAP 经 AppMirror 复制到 FSx for ONTAP，演练时在云上集群拉起。</div>
+            <div class="li ok"><b>云上弹性开发测试</b>：从生产快照克隆，按需在云上集群使用。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 16 · 可观测与 GitOps ══════════════════ -->
+  <section class="scene" data-sec="混合云与落地" data-nav="可观测与 GitOps">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#d5820f"><i></i><span>混合云与落地 · 02</span></div>
+        <h1>存储与保护都写成代码：<span class="g">GitOps 与可观测</span></h1>
+        <p class="lead">后端、StorageClass、Application、Schedule 都是 Kubernetes 资源，可以和应用清单一起放进 Git，由 Argo CD 或 Flux 同步；新集群上线即带着存储和保护策略。切换标签查看示例。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:10px">
+            <button class="btn sm on" data-go="be" data-toggle-group="go">存储后端</button>
+            <button class="btn sm" data-go="tp" data-toggle-group="go">保护策略</button>
+            <button class="btn sm" data-go="mon" data-toggle-group="go">监控告警</button>
+          </div>
+          <div class="code" id="goCode" style="min-height:300px"></div>
+          <p class="note">清单为结构示意，字段以 Trident / Trident Protect 文档为准。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel info an" style="--d:.18s;min-height:150px" id="goInfo"></div>
+          <div class="panel an" style="--d:.24s">
+            <h3>可观测的三个层次</h3>
+            <div class="li"><b>Prometheus 指标</b>：Trident 暴露后端、卷、操作耗时等指标；26.10 起 trident_backend_info 带 backend_state 标签。</div>
+            <div class="li"><b>Data Infrastructure Insights</b>：从 PV 追到 ONTAP 卷、聚合与性能，定位"哪个 Pod 拖慢了存储"。</div>
+            <div class="li"><b>NetApp Console</b>：多集群的存储与保护状态集中查看，Backup and Recovery 按策略统一保护 Kubernetes 应用；可本地部署，支持离线集群（Bay 15）。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 17 · 制造业场景 ══════════════════ -->
+  <section class="scene" data-sec="混合云与落地" data-nav="制造业场景">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#d5820f"><i></i><span>混合云与落地 · 03</span></div>
+        <h1>落到制造业：<span class="g">四类容器化数据场景</span></h1>
+        <p class="lead">工厂 IT 与 OT 系统正在逐步容器化。下面四类场景各自用到前面讲过的能力组合，点击查看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <button class="btn on" data-mf="mes" data-toggle-group="mf">MES 与质量系统容器化</button>
+        <button class="btn" data-mf="edge" data-toggle-group="mf">分厂边缘集群</button>
+        <button class="btn" data-mf="ai" data-toggle-group="mf">AI 视觉质检数据管道</button>
+        <button class="btn" data-mf="cicd" data-toggle-group="mf">研发 CI/CD 与仿真</button>
+      </div>
+      <div class="g32 an" style="--d:.14s">
+        <div class="panel info" id="mfInfo" style="min-height:300px"></div>
+        <div class="panel tint">
+          <h3>用到的能力</h3>
+          <div class="tw" style="box-shadow:none">
+            <table class="dt" id="mfTbl">
+              <thead><tr><th style="width:170px">能力</th><th>本场景中的作用</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.2s">场景为基于产品能力的推导，属于"具备同类访问模式的工作流"，具体效果需结合客户环境验证。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 18 · 总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="总结与参考">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:#0067c5"><i></i><span>总结</span></div>
+        <h1>容器化不必重建数据体系：<span class="g">一套 ONTAP，覆盖供给到容灾</span></h1>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g3 an" style="--d:.1s">
+        <div class="vc"><span class="k">01 · PROVISION</span><div class="t">自助供给，平台定规则</div><div class="d">八种驱动覆盖文件与块，COSI 覆盖对象；StorageClass 与虚拟池把 QoS、加密、快照策略做成服务目录，对象桶也能按需申请。</div></div>
+        <div class="vc"><span class="k">02 · OPERATE</span><div class="t">日常操作交给存储</div><div class="d">秒级快照与克隆、自动扩容、卷导入、存储层多租户隔离；并行控制器与故障转移让规模和异常都可控。</div></div>
+        <div class="vc"><span class="k">03 · PROTECT</span><div class="t">按应用保护，跨集群恢复</div><div class="d">Trident Protect 以应用为单位快照、备份、恢复、迁移，执行钩子保证一致性，AppMirror 提供异步容灾，本地与云上一致。</div></div>
+      </div>
+      <div class="g2 an" style="--d:.16s;margin-top:13px">
+        <div class="panel">
+          <h3>选型说明：落地前先对齐的五个问题</h3>
+          <div class="li"><b>01</b> 哪些有状态应用要上 Kubernetes？各自的访问模式（RWO / RWX）与卷数量规模如何？</div>
+          <div class="li"><b>02</b> 租户怎么划分：按 SVM 硬隔离，还是共享 SVM 加 StorageClass？</div>
+          <div class="li"><b>03</b> 每个应用的 RPO / RTO 是多少？快照、对象存储备份、AppMirror 分别覆盖哪些？</div>
+          <div class="li"><b>04</b> 数据库类应用是否需要应用一致性？执行钩子脚本由谁编写和验证？</div>
+          <div class="li"><b>05</b> 是否有云上容灾或迁移计划？目标云上用哪种 NetApp 存储服务？</div>
+        </div>
+        <div class="panel">
+          <h3>参考资料</h3>
+          <div class="li">NetApp Trident 26.10 文档（docs.netapp.com/us-en/trident，源文件见 GitHub NetAppDocs/trident）：驱动说明、要求、COSI、自动扩容、Trident Protect。</div>
+          <div class="li">NetApp/trident GitHub 发布说明 v26.10.0、v26.10.1（2026-10）；从 25.10 及更早版本升级请直接升级到 26.10.1。</div>
+          <div class="li">NetApp 博客：Scale Kubernetes storage automation with Trident 26.10。</div>
+          <div class="li">NetApp INSIGHT 2026 场次资料：BKO2008 Making containers smarter with Trident、BKOLS1006 KubeVirt &amp; NetApp Trident、BKO3020 OpenShift Virtualization on NetApp。</div>
+          <div class="li">相关展位：Bay 16 虚拟化现代化 · Bay 15 Console 本地部署 · Bay 17 StorageGRID · Bay 08 勒索软件检测与恢复 · Bay 19 业务连续性。</div>
+          <div class="note">本页信息时点为 2026 年 11 月，基于 Trident 26.10；具体版本兼容性以 NetApp 互操作矩阵（IMT）为准。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+/* ═══════════ 通用：按钮组单选 ═══════════ */
+function groupOn(attr, b){ $$('['+attr+']').forEach(x=> x.classList.toggle('on', x===b)); }
+
+/* ═══════════ 幕 2 · 数据跟着 Pod 走 ═══════════ */
+const sto = {mode:'trident', evt:'ok'};
+function renderSto(){
+  const fail = sto.evt === 'fail', local = sto.mode === 'local';
+  const podX = fail ? 255 : 60, podY = 54;
+  $('#podG').setAttribute('transform', `translate(${podX},${podY})`);
+  $('#nd1x').setAttribute('opacity', fail ? 1 : 0);
+  $('#nd1 rect').setAttribute('stroke', fail ? '#d33a5c' : '#c9d4e6');
+  $('#nd1 rect').setAttribute('fill', fail ? 'rgba(211,58,92,.05)' : '#fff');
+  $('#localDisks').style.display = local ? '' : 'none';
+  $('#ontapBox').style.display = local ? 'none' : '';
+  const link = $('#stoLink');
+  let msg;
+  if(local && !fail){ link.setAttribute('d','M115 90 L115 104'); link.setAttribute('stroke','#0e9a62'); link.removeAttribute('class');
+    msg = '<h4>数据在节点 1 的本地盘上</h4><p>性能好、部署简单，但数据与这台节点绑定。</p>'; }
+  else if(local && fail){ link.setAttribute('d','M310 90 C310 150 160 150 130 130'); link.setAttribute('stroke','#d33a5c'); link.setAttribute('class','dash');
+    msg = '<h4 style="color:#d33a5c">Pod 在节点 2 重建，但数据还留在故障节点上</h4><p>只能等节点 1 修好，或者从备份恢复；有的应用自带副本机制可以重新同步，但要额外的时间和容量。</p>'; }
+  else if(!fail){ link.setAttribute('d','M115 90 L115 160 L200 196'); link.setAttribute('stroke','#0e9a62'); link.setAttribute('class','flow');
+    msg = '<h4>数据在 ONTAP 上，Pod 通过网络挂载 PV</h4><p>数据的高可用、快照、复制由 ONTAP 负责，与哪台节点无关。</p>'; }
+  else { link.setAttribute('d','M310 90 L310 196'); link.setAttribute('stroke','#0e9a62'); link.setAttribute('class','flow');
+    msg = '<h4 style="color:#0e9a62">Pod 在节点 2 重建，同一个 PV 挂到新节点</h4><p>Trident 在新节点上完成挂载，数据原样可用。节点异常关机时，Trident 支持自动把卷从故障节点上解除并转移。</p>'; }
+  $('#stoMsg').innerHTML = msg;
+}
+$$('[data-sto]').forEach(b=> b.addEventListener('click', ()=>{ groupOn('data-sto', b); sto.mode = b.dataset.sto; renderSto(); }));
+$$('[data-evt]').forEach(b=> b.addEventListener('click', ()=>{ groupOn('data-evt', b); sto.evt = b.dataset.evt; renderSto(); }));
+
+/* ═══════════ 通用：SVG 组件点选 → 说明面板 ═══════════ */
+const PICK = {
+  arch:{
+    api:['Kubernetes API 中的存储资源','<p>开发者只接触 <b>PVC</b> 和 <b>VolumeSnapshot</b>；管理员维护 <b>StorageClass</b> 与 <b>TridentBackendConfig</b>（后端定义，凭据放在 Secret 中）。</p><p>后端也是 Kubernetes 资源，意味着可以用 GitOps 管理，变更有审计记录。</p>'],
+    ctrl:['Trident 控制器','<p>以 Deployment 运行，包含 CSI 控制器与标准 Sidecar（provisioner、attacher、resizer、snapshotter）。</p><p>监听 PVC 与快照请求，通过 ONTAP 管理 LIF 的 REST API 创建卷、快照、克隆和扩容。26.02 起 ontap-nas / ontap-san 支持并行控制器，26.10 扩展到 FlexGroup 与 ASA r2。</p>'],
+    node:['Trident 节点插件','<p>以 DaemonSet 在每个工作节点运行，负责 iSCSI / NVMe 会话、多路径、NFS 挂载、LUKS 解锁，把卷交给 kubelet。</p><p>26.10 起节点注册改为基于 TridentNode CRD，不再依赖控制器的 HTTPS 回连通道。</p>'],
+    pod:['应用 Pod','<p>Pod 看到的是一个挂载目录（文件系统模式）或一个块设备（Block 模式）。</p><p>业务 I/O 直接从节点走 ONTAP 数据 LIF，Trident 不在数据路径上。</p>'],
+    ontap:['ONTAP SVM','<p>Trident 通常以 SVM 管理员权限接入，只操作这个 SVM 内的对象，不需要集群管理员权限。</p><p>每个 PV 是 SVM 里的一个 FlexVol、qtree、FlexGroup 或 LUN，ONTAP 的效率、快照、SnapMirror、勒索软件检测都照常适用。</p>']
+  },
+  tp:{
+    app:['Application：圈定要保护的范围','<p>按命名空间、标签选择器挑出资源，也可以包含集群级资源（如 CRD、ClusterRole）。PVC 数据与资源对象作为一个整体保护。</p><p>26.10 起可在 Application 上定义卷组（按标签或按 KubeVirt 虚拟机），对一组 PVC 做同一时间点的快照。</p>'],
+    sched:['Schedule：保护计划','<p>为 Application 设定频率（Hourly、Daily、Weekly、Monthly 或 Custom）以及快照、备份各自保留的份数；备份保留数设为 0 即只做快照。</p><p>一个应用可以有多个计划，例如每小时快照、每天备份。</p>'],
+    hook:['ExecHook：执行钩子','<p>在快照、备份、恢复、故障转移前后，在匹配的容器里执行脚本，例如让数据库刷盘、暂停写入、恢复后改配置。下一幕详细演示。</p>'],
+    snap:['Snapshot：应用快照','<p>对 Application 里的所有 PVC 做 ONTAP 快照，同时把资源对象的定义写入 AppVault。</p><p>恢复最快，但数据仍在同一套存储上，不能替代异地备份。</p>'],
+    backup:['Backup：备份到对象存储','<p>由数据搬运器（默认 Kopia，也可用 Restic）把数据复制到 AppVault 所在的存储桶，默认增量；每日计划可配置定期全量备份。</p><p>集群或存储整体不可用时，可以在另一个集群上从备份恢复。</p>'],
+    mirror:['AppMirrorRelationship：应用级复制','<p>基于 SnapMirror 把 PVC 数据异步复制到另一集群的 ONTAP，应用定义经 AppVault 同步。</p><p>支持故障转移、反向重同步与回切，26.10 起可故障转移到更早的快照。驱动限 ontap-nas（NFS）与 ontap-san，暂不支持 ASA r2。</p>'],
+    vault:['AppVault：备份仓库','<p>指向一个对象存储桶：StorageGRID、ONTAP S3、AWS S3、Azure Blob、Google Cloud Storage 或其他 S3 兼容存储。</p><p>26.10 起快照与备份的元数据加密，可为每个 AppVault 设置密码并轮换，轮换时自动更新其中所有 Kopia / Restic 仓库。</p>'],
+    restore:['Restore 类资源','<p>从快照或备份恢复，可原地覆盖，也可恢复到新的命名空间或另一个集群；可以只恢复部分资源或部分 PVC。</p><p>恢复 KubeVirt 虚拟机时可通过注解保留 MAC 地址（26.10）。</p>']
+  }
+};
+$$('[data-pick]').forEach(g=> g.addEventListener('click', ()=>{
+  const [grp,key] = g.dataset.pick.split(':');
+  $$('[data-pick^="'+grp+':"]').forEach(x=> x.classList.toggle('sel', x===g));
+  const [t,body] = PICK[grp][key];
+  $('#'+grp+'Info').innerHTML = '<h4>'+t+'</h4>'+body;
+}));
+$('[data-pick="arch:ctrl"]').dispatchEvent(new Event('click'));
+$('[data-pick="tp:app"]').dispatchEvent(new Event('click'));
+
+/* ═══════════ 幕 4 · 驱动筛选 ═══════════ */
+$$('[data-need]').forEach(b=> b.addEventListener('click', ()=>{
+  groupOn('data-need', b);
+  const n = b.dataset.need; let c = 0;
+  $$('#drvTbl tbody tr').forEach(r=>{
+    const hit = n === 'all' || r.dataset.n.split(' ').includes(n);
+    r.classList.toggle('hide', !hit); r.classList.toggle('hit', hit && n!=='all'); if(hit) c++;
+  });
+  $('#needCnt').textContent = '匹配 ' + c + ' / 8 种驱动';
+}));
+
+/* ═══════════ 幕 5 · 服务等级 ═══════════ */
+const C = (s)=> '<span class="c">'+s+'</span>', K=(s)=>'<span class="k">'+s+'</span>', S=(s)=>'<span class="s">'+s+'</span>', P=(s)=>'<span class="p">'+s+'</span>';
+const TIER = {
+  gold:{drv:'ontap-san', label:'gold', qos:'qos-gold', snap:'hourly-24', enc:'true', proto:'NVMe/TCP', fs:'xfs', mode:'Block 或文件系统',
+    info:['金：生产数据库','<p>块设备、NVMe/TCP，QoS 保证最低 IOPS，每小时快照保留 24 份，卷加密默认开启。</p><p>适合 MES、ERP 周边的 PostgreSQL / Oracle 等事务型数据库。</p>']},
+  silver:{drv:'ontap-nas', label:'silver', qos:'qos-silver', snap:'daily-7', enc:'true', proto:'NFSv4.1', fs:'nfs', mode:'RWX 共享',
+    info:['银：一般业务','<p>NFS，支持多 Pod 共享读写，QoS 设吞吐上限防止挤占，每天快照保留 7 份。</p><p>适合中间件、文件共享、内容管理、报表服务。</p>']},
+  bronze:{drv:'ontap-nas-economy', label:'bronze', qos:'qos-bronze', snap:'none', enc:'false', proto:'NFSv4.1', fs:'nfs', mode:'大量小卷',
+    info:['铜：开发测试','<p>qtree 承载大量小卷，不设定期快照，QoS 上限较低。</p><p>适合不需要快照与容灾的 CI 临时卷、个人开发环境；需要生产副本时，在金 / 银等级的同一后端上从快照克隆。</p>']}
+};
+$$('[data-tier]').forEach(b=> b.addEventListener('click', ()=>{
+  groupOn('data-tier', b); const t = TIER[b.dataset.tier];
+  $('#tierPool').innerHTML =
+C('# 后端：一个 SVM，多个虚拟池')+'\n'+K('storageDriverName')+': '+S(t.drv)+'\n'+K('storage')+':\n- '+K('labels')+':\n    '+K('performance')+': '+P(t.label)+'\n  '+K('defaults')+':\n    '+K('qosPolicy')+': '+S(t.qos)+'\n    '+K('snapshotPolicy')+': '+S(t.snap)+'\n    '+K('encryption')+': '+S('"'+t.enc+'"')+'\n'+C('# 协议：'+t.proto);
+  $('#tierSc').innerHTML =
+K('kind')+': '+S('StorageClass')+'\n'+K('metadata')+': {'+K('name')+': '+P(t.label)+'}\n'+K('provisioner')+': '+S('csi.trident.netapp.io')+'\n'+K('parameters')+':\n  '+K('selector')+': '+S('"performance='+t.label+'"')+'\n'+K('allowVolumeExpansion')+': '+S('true')+'\n---\n'+C('# 开发者只写等级名')+'\n'+K('kind')+': '+S('PersistentVolumeClaim')+'\n'+K('spec')+':\n  '+K('storageClassName')+': '+P(t.label);
+  $('#tierInfo').innerHTML = '<h4>'+t.info[0]+'</h4>'+t.info[1]+'<p><span class="tag b">'+t.drv+'</span><span class="tag n">'+t.mode+'</span></p>';
+}));
+
+/* ═══════════ 幕 6 · COSI ═══════════ */
+let cosiStep = 0, cosiBe = 'sg';
+const COSI = [
+  ['管理员接入对象存储','<p>先在 Trident 命名空间创建 TridentObjectStore，引用存放租户凭据的 Secret；再定义 BucketClass，按标签或类型选择对象存储，并设定删除策略。</p>',
+   K('kind')+': '+S('BucketClass')+'\n'+K('driverName')+': '+S('cosi.trident.netapp.io')+'\n'+K('deletionPolicy')+': '+P('Delete')+'   '+C('# 或 Retain')+'\n'+K('parameters')+':\n  '+K('selector')+': '+S('tenantInstance=three')+'\n  '+K('objectStoreType')+': '+S('storage-grid')],
+  ['应用团队提交 BucketClaim','<p>在自己的命名空间里声明"需要一个桶"，引用 BucketClass，与申请 PVC 的方式一致。</p>',
+   K('apiVersion')+': '+S('objectstorage.k8s.io/v1alpha2')+'\n'+K('kind')+': '+S('BucketClaim')+'\n'+K('metadata')+': {'+K('name')+': '+P('aoi-images')+', '+K('namespace')+': '+P('vision-qa')+'}\n'+K('spec')+':\n  '+K('bucketClassName')+': '+S('sg-delete')+'\n  '+K('protocols')+': ['+S('S3')+']'],
+  ['Trident 在对象存储上创建存储桶','<p>Trident 从匹配 BucketClass 的对象存储中选一个创建存储桶（多个匹配时随机分布），并生成与 BucketClaim 绑定的 Bucket 资源。</p>',
+   C('# 自动生成，无需手写')+'\n'+K('kind')+': '+S('Bucket')+'\n'+C('# 由 Trident 创建，与 BucketClaim 一一绑定')+'\n'+C('# 存储桶实际位于所选 StorageGRID 租户或 ONTAP S3 SVM')],
+  ['BucketAccess 生成访问凭据','<p>BucketAccessClass 定义授权方式（如密钥），BucketAccess 为一个或多个桶申请读写权限，结果以 Secret 写入命名空间。删除 BucketAccess 即回收权限。</p>',
+   K('kind')+': '+S('BucketAccess')+'\n'+K('spec')+':\n  '+K('bucketAccessClassName')+': '+S('sg-access')+'\n  '+K('bucketClaims')+':\n  - '+K('bucketClaimName')+': '+S('aoi-images')+'\n    '+K('accessMode')+': '+P('ReadWrite')+'\n    '+K('accessSecretName')+': '+P('aoi-images-cred')],
+  ['Pod 读取凭据访问 S3','<p>Secret 中包含 COSI_S3_ENDPOINT、COSI_S3_BUCKET_ID、COSI_S3_ACCESS_KEY_ID、COSI_S3_ACCESS_SECRET_KEY 等键，Pod 以环境变量或文件方式读取，用标准 S3 SDK 访问，代码里不写死密钥。</p>',
+   K('envFrom')+':\n- '+K('secretRef')+': {'+K('name')+': '+P('aoi-images-cred')+'}\n'+C('# 容器内得到 COSI_S3_ENDPOINT、COSI_S3_BUCKET_ID 等变量')]
+];
+function renderCosi(){
+  $$('#cosiSteps .st').forEach((s,i)=>{ s.classList.toggle('on', i===cosiStep); s.classList.toggle('done', i<cosiStep); });
+  for(let i=0;i<5;i++){ const r = $('#cs'+i+' rect'); r.setAttribute('stroke', i===cosiStep?'#0067c5':(i<cosiStep?'#0e9a62':'#c9d4e6')); r.setAttribute('stroke-width', i===cosiStep?2.4:1); r.setAttribute('fill', i===cosiStep?'#e3eefc':'#fff'); }
+  $('#cosiData').setAttribute('opacity', cosiStep===4 ? 1 : .15);
+  $('#cosiBe').textContent = cosiBe==='sg' ? 'StorageGRID 租户 · 新存储桶' : 'ONTAP S3 · 新存储桶';
+  const [t,b,code] = COSI[cosiStep];
+  const tag = cosiBe==='sg' ? '<span class="tag ok">StorageGRID · 26.10 正式可用</span>' : '<span class="tag warn">ONTAP S3 · 26.10 技术预览，不用于生产</span>';
+  $('#cosiInfo').innerHTML = '<h4>'+t+'</h4>'+b+'<p>'+tag+'</p>';
+  $('#cosiCode').innerHTML = code;
+}
+$$('#cosiSteps .st').forEach(s=> s.addEventListener('click', ()=>{ cosiStep = +s.dataset.cs; renderCosi(); }));
+$$('[data-cosib]').forEach(b=> b.addEventListener('click', ()=>{ groupOn('data-cosib', b); cosiBe = b.dataset.cosib; renderCosi(); }));
+
+/* ═══════════ 幕 7 · 快照与克隆 ═══════════ */
+const SNAP = [
+  ['创建 VolumeSnapshot','ONTAP 快照只记录指针，几秒内完成，与卷大小无关，对生产库几乎无性能影响。'],
+  ['从快照克隆新 PVC','新 PVC 基于 FlexClone，立即可读写，初始不占用额外空间。测试环境每天早上从 06:00 快照刷新一次。'],
+  ['在克隆上写入','测试脚本对克隆写入，只有改变的数据块占用新空间。生产 PVC 与快照不受影响。'],
+  ['原地快照恢复','发现升级脚本有问题？用 TridentActionSnapshotRestore 把生产 PVC 回滚到快照时间点，不必新建 PVC、不改应用配置。'],
+  ['卷组快照','数据与日志分在两个 PVC 上的数据库，用卷组快照在同一时间点对两个卷拍照，避免数据与日志对不上。']
+];
+let snapStep = 0;
+function renderSnap(){
+  const s = snapStep;
+  $$('#snapSteps .st').forEach((x,i)=>{ x.classList.toggle('on', i===s); x.classList.toggle('done', i<s); });
+  const show = (id, on)=> $(id).setAttribute('opacity', on ? 1 : .18);
+  show('#snSnap', s>=0); show('#snA1', s>=0);
+  show('#snClone', s>=1 && s<=2); show('#snA2', s>=1 && s<=2);
+  $('#snRestore').setAttribute('opacity', s===3 ? 1 : 0);
+  $('#snGroup').setAttribute('opacity', s===4 ? 1 : 0);
+  $('#snLog').setAttribute('opacity', s===4 ? 1 : .25); $('#snLogT').setAttribute('opacity', s===4 ? 1 : .25);
+  $('#snDelta').setAttribute('width', s===2 ? 36 : (s===1 ? 2 : 0));
+  $('#snCloneT').textContent = s===2 ? '新写入 120 GiB · 只占这部分' : '与快照共享数据块';
+  $('#snCap').textContent = s===2 ? '克隆额外占用 ≈ 新写入的数据量（示意）' : (s===1 ? '克隆刚创建：额外占用 ≈ 0' : '快照与克隆只记录变化的数据块');
+  $('#snapMsg').innerHTML = '<h4>'+SNAP[s][0]+'</h4><p>'+SNAP[s][1]+'</p>';
+}
+$$('#snapSteps .st').forEach(x=> x.addEventListener('click', ()=>{ snapStep = +x.dataset.ss; renderSnap(); }));
+
+/* ═══════════ 幕 8 · 自动扩容 ═══════════ */
+let agOn = true, agTimer = null;
+const AX = (t)=> 50 + t*550/40, AY = (g)=> 210 - g*0.8;
+function agDraw(T){
+  let cap = 100, use = 30, full = false;
+  const capPts = [], usePts = [], thrPts = [];
+  for(let t=0;t<=T;t++){
+    use += 3.6;
+    if(agOn && use >= cap*0.8 && cap < 200) { capPts.push(AX(t)+','+AY(cap)); cap = Math.min(200, Math.round(cap*1.2)); }
+    if(!agOn && use >= cap){ use = cap; full = true; }
+    capPts.push(AX(t)+','+AY(cap)); thrPts.push(AX(t)+','+AY(cap*0.8)); usePts.push(AX(t)+','+AY(use));
+  }
+  $('#agCap').setAttribute('points', capPts.join(' '));
+  $('#agThr').setAttribute('points', thrPts.join(' '));
+  $('#agUse').setAttribute('points', usePts.join(' '));
+  $('#agUse').setAttribute('stroke', full ? '#d33a5c' : '#0e9a62');
+  $('#agFull').setAttribute('opacity', full ? 1 : 0);
+  $('#agState').textContent = '容量 ' + cap + ' GiB · 已用 ' + Math.round(use) + ' GiB' + (agOn ? ' · 自动扩容开启' : '');
+}
+function agPlay(){
+  clearInterval(agTimer); let t = 0;
+  agTimer = setInterval(()=>{ agDraw(t); if(++t > 40) clearInterval(agTimer); }, 70);
+}
+$$('[data-ag]').forEach(b=> b.addEventListener('click', ()=>{ groupOn('data-ag', b); agOn = b.dataset.ag==='on'; clearInterval(agTimer); agDraw(40); }));
+$('#agPlay').addEventListener('click', agPlay);
+
+/* ═══════════ 幕 9 · 多租户 ═══════════ */
+$$('[data-ten]').forEach(b=> b.addEventListener('click', ()=>{
+  groupOn('data-ten', b); const svm = b.dataset.ten==='svm';
+  $('#tenSvm').style.display = svm ? '' : 'none'; $('#tenShared').style.display = svm ? 'none' : '';
+  $('#tenMsg').innerHTML = svm
+    ? '<h4>硬隔离：每个租户一个 SVM，各配一个 Trident 后端</h4><p>网络、管理员、加密密钥、配额都分开，一个租户的误操作或攻击影响不到其他租户。适合生产与研发分离、多个子公司或分厂共用一个平台。代价是 SVM 与 LIF 数量增加。</p>'
+    : '<h4>软隔离：共享一个 SVM，用 StorageClass 与卷前缀区分</h4><p>配置最简单，资源利用率高；隔离依赖 Kubernetes RBAC 与 ResourceQuota，QoS 与导出策略按卷生效。适合单一团队或同一安全域内的多个项目。</p>';
+}));
+
+/* ═══════════ 幕 10 · 规模与可靠性 ═══════════ */
+const REL = [
+  ['并行控制器','<p>串行控制器一次只处理一个存储操作，批量上线时 PVC 排队等待。并行控制器同时处理多个请求：26.02 起 ontap-nas（NFS）与 ontap-san 正式可用，26.06 扩展到两种 economy 驱动、ANF 与 SolidFire，26.10 起 ontap-nas-flexgroup 与 ASA r2 正式可用。</p><p>在 TridentOrchestrator 或 Helm 中设置 enableConcurrency: true，对所有后端全局生效，默认关闭；任一后端使用不支持的驱动时 Trident 会拒绝启动。每个管理 LIF 最多同时发出 20 个 ONTAP API 请求，避免压垮存储。</p>'],
+  ['节点异常关机后的卷故障转移','<p>节点没有正常排空就宕机时，卷仍被标记为挂在这个节点上，新 Pod 无法挂载。Trident 支持在节点异常关机后自动把卷从故障节点上解除并转移，应用能在其他节点上重建，不需要人工清理挂载关系。</p>'],
+  ['NVMe/TCP 数据 LIF 定期刷新','<p>26.10 起 Trident 会定期发现 ONTAP 上新增的 NVMe/TCP 数据 LIF 并开始使用，不需要重启 Trident 控制器。扩容 ONTAP 网络或调整 LIF 布局时，业务侧无感知。</p>'],
+  ['不可达后端不再阻塞控制器','<p>26.10 起控制器启动时某个后端的 LIF 不可达，不会再让整个控制器卡住，这个后端会被标记为 Failed，其他后端照常提供服务。适合一个集群接多套存储、其中一套在维护的情况。</p>'],
+  ['按后端的健康指标','<p>26.10 在 Prometheus 指标 trident_backend_info 上新增 backend_state 标签，可以按后端配置告警，例如某个后端状态不是 online 时通知值班。</p>'],
+  ['升级注意事项','<p><span class="tag no">注意</span> 从 25.10 或更早版本升级时，不要升级到 26.10.0，应直接升级到 <b>26.10.1</b>。26.10.0 中节点 Pod 启动时可能解除正在使用的 NAS 与 SAN 卷，26.10.1 已修复。</p><p>升级前查阅发布说明，并在测试集群先行验证。</p>']
+];
+$$('[data-rel]').forEach(q=> q.addEventListener('click', ()=>{
+  groupOn('data-rel', q); const [t,b] = REL[+q.dataset.rel];
+  $('#relInfo').innerHTML = '<h4>'+t+'</h4>'+b;
+}));
+$('[data-rel="0"]').click();
+
+/* ═══════════ 幕 12 · 执行钩子 ═══════════ */
+let hkOn = true, hkTimers = [];
+const HK = {
+  yes:[['快照前钩子','数据库刷盘、短暂冻结写入'],['ONTAP 快照','所有 PVC 同一时刻'],['快照后钩子','立即恢复写入'],['备份前钩子','如记录备份标记'],['数据搬运','Kopia 增量复制到 AppVault'],['备份后钩子','如清理归档日志']],
+  no:[['ONTAP 快照','所有 PVC 同一时刻'],['数据搬运','Kopia 增量复制到 AppVault']]
+};
+function hkRender(active){
+  const list = HK[hkOn?'yes':'no'];
+  $('#hkSteps').innerHTML = list.map((s,i)=> '<div class="st'+(i===active?' on':'')+(i<active?' done':'')+'" style="cursor:default"><div class="n">'+String(i+1).padStart(2,'0')+'</div><div class="l">'+s[0]+'</div><div class="mini">'+s[1]+'</div></div>').join('');
+}
+function hkReset(){
+  hkTimers.forEach(clearTimeout); hkTimers = [];
+  hkRender(-1);
+  $('#hkPause').setAttribute('width', 0); $('#hkPauseT').textContent = '';
+  $('#hkCursor').setAttribute('opacity', 0);
+  $('#hkResult').textContent = '—'; $('#hkResult').setAttribute('fill', '#8d97b2');
+  $('#hkState').textContent = '就绪';
+}
+function hkPlay(){
+  hkReset();
+  const list = HK[hkOn?'yes':'no'], n = list.length, x0 = 110, w = 1180;
+  $('#hkCursor').setAttribute('opacity', 1);
+  list.forEach((s,i)=> hkTimers.push(setTimeout(()=>{
+    hkRender(i);
+    $('#hkCursor').setAttribute('x', x0 + w*(i+0.5)/n);
+    $('#hkState').textContent = '进行中：' + s[0];
+    if(hkOn && i===0){ $('#hkPause').setAttribute('x', x0 + w*0.4/n); $('#hkPause').setAttribute('width', w*2.2/n);
+      $('#hkPauseT').setAttribute('x', x0 + w*0.4/n + 10); $('#hkPauseT').textContent = '写入短暂冻结（秒级，取决于钩子脚本）'; }
+  }, i*700)));
+  hkTimers.push(setTimeout(()=>{
+    hkRender(n); $('#hkCursor').setAttribute('opacity', 0);
+    $('#hkState').textContent = '完成';
+    if(hkOn){ $('#hkResult').textContent = '应用一致：数据库直接可用，无需崩溃恢复'; $('#hkResult').setAttribute('fill', '#0e9a62'); }
+    else { $('#hkResult').textContent = '崩溃一致：相当于断电后的磁盘，数据库启动时做崩溃恢复；多数事务型数据库可恢复，但恢复时间与结果需验证'; $('#hkResult').setAttribute('fill', '#d5820f'); }
+  }, n*700));
+}
+$$('[data-hk]').forEach(b=> b.addEventListener('click', ()=>{ groupOn('data-hk', b); hkOn = b.dataset.hk==='yes'; hkReset(); }));
+$('#hkPlay').addEventListener('click', hkPlay);
+
+/* ═══════════ 幕 13 · 恢复场景 ═══════════ */
+const RS = [
+  {p1:'M79 84 L79 96', p2:'', hi:['#rsA','#rsSnap'], b:'待恢复', t:'从本地快照原地恢复', d:'<p>用 SnapshotInplaceRestore 把应用回滚到某个快照，数据直接从 ONTAP 快照还原，通常分钟级完成，速度与数据量关系不大。</p><p>适合误删表、错误的批量更新、升级失败。</p>'},
+  {p1:'M145 96 C170 90 190 90 211 84', p2:'', hi:['#rsSnap','#rsA2'], b:'待恢复', t:'从快照恢复到新命名空间', d:'<p>用 SnapshotRestore 把应用恢复到 mes-debug 命名空间，底层是克隆，不占用额外空间，生产不受影响。</p><p>适合排查生产问题、复现客户投诉的批次数据。</p>'},
+  {p1:'M79 84 L79 96', p2:'', hi:['#rsA','#rsSnap'], b:'待恢复', t:'只恢复某个 PVC', d:'<p>恢复时可按资源过滤，只还原指定的 PVC，其他资源与卷保持现状。</p><p>适合多卷应用中只有一个数据目录被误改的情况。</p>'},
+  {p1:'M210 128 L250 160', p2:'M370 160 L440 84', hi:['#rsVault','#rsB'], b:'ns: mes-prod（已恢复）', t:'从对象存储备份恢复到另一集群', d:'<p>在集群 B 上配置指向同一存储桶的 AppVault，用 BackupRestore 恢复应用与数据。恢复时间取决于数据量与对象存储带宽。</p><p>需要更短的恢复时间时，改用下一幕的 AppMirror。</p>'},
+  {p1:'M210 128 L250 160', p2:'M370 160 L440 84', hi:['#rsVault','#rsB'], b:'ns: mes-prod（已迁移）', t:'借助备份迁移应用', d:'<p>源集群做一次备份，目标集群配置指向同一个桶的 AppVault 后用 BackupRestore 恢复，可通过 storageClassMapping 改用目标集群的 StorageClass，例如从本地 ONTAP 迁到云上 FSx for ONTAP。（从快照恢复只能映射到同一后端的 StorageClass。）</p><p>迁移前检查目标平台的 API 版本差异（如 OpenShift 的 Route、安全上下文约束）。</p>'},
+  {p1:'M79 84 L79 96', p2:'', hi:['#rsA','#rsSnap'], b:'待恢复', t:'恢复 KubeVirt 虚拟机', d:'<p>默认情况下，恢复出的虚拟机第一块网卡的 MAC 地址会被移除。26.10 起恢复时加注解 protect.trident.netapp.io/retain-mac-address: "true" 即可保留，依赖 MAC 绑定的许可证或网络策略不受影响。</p><p>可用 includedVirtualMachines 按名称挑选虚拟机，也可从备份中只恢复个别虚拟机。</p>'}
+];
+$$('[data-rs]').forEach(q=> q.addEventListener('click', ()=>{
+  groupOn('data-rs', q); const r = RS[+q.dataset.rs];
+  $('#rsP1').setAttribute('d', r.p1); $('#rsP2').setAttribute('d', r.p2);
+  ['#rsA','#rsA2','#rsSnap','#rsB','#rsVault'].forEach(id=>{ const rc = $(id+' rect'); const hi = r.hi.includes(id);
+    rc.setAttribute('stroke-width', hi?2.4:1); rc.style.filter = hi ? 'drop-shadow(0 2px 6px rgba(14,154,98,.35))' : ''; });
+  const a2 = $('#rsA2 rect'), b = $('#rsB rect');
+  const a2on = +q.dataset.rs===1, bon = r.hi.includes('#rsB');
+  a2.setAttribute('fill', a2on?'#e8f7f0':'#f5f8fd'); a2.setAttribute('stroke', a2on?'#0e9a62':'#c9d4e6');
+  b.setAttribute('fill', bon?'#e8f7f0':'#f5f8fd'); b.setAttribute('stroke', bon?'#0e9a62':'#c9d4e6');
+  $('#rsBT').textContent = r.b; $('#rsBT').setAttribute('fill', bon?'#0b7a4e':'#8d97b2');
+  $('#rsInfo').innerHTML = '<h4>'+r.t+'</h4>'+r.d;
+}));
+$('[data-rs="0"]').click();
+
+/* ═══════════ 幕 14 · AppMirror ═══════════ */
+const AM = [
+  {src:['MES 应用 · 运行中','#eaf2fd','#0067c5'], dst:['应用定义已同步 · 未启动','#f5f8fd','#c9d4e6',true], x:0, line:['M232 166 L388 166','#0e9a62','按计划复制 →'], sv:'SnapMirror 源', dv:'SnapMirror 目标 · 只读',
+   m:['建立复制关系','在源集群为应用创建复制计划（如 Custom 粒度每 5 分钟），在目标集群创建 AppMirrorRelationship，引用源应用和两侧 AppVault，期望状态为 Established。Trident Protect 建立 SnapMirror 关系并按计划传输增量。']},
+  {src:['MES 应用 · 不可用','rgba(211,58,92,.08)','#d33a5c'], dst:['应用定义已同步 · 未启动','#f5f8fd','#c9d4e6',true], x:1, line:['M232 166 L388 166','#d33a5c','复制中断'], sv:'站点不可用', dv:'保留最后一次复制的数据',
+   m:['源站故障','工厂机房断电或网络中断，源集群不可用。目标侧保留着最后一次成功复制的数据，丢失的是这之后的写入（即 RPO）。']},
+  {src:['MES 应用 · 不可用','rgba(211,58,92,.08)','#d33a5c'], dst:['MES 应用 · 已在容灾站点运行','#e8f7f0','#0e9a62'], x:1, line:['M232 166 L388 166','#c9d4e6',''], sv:'站点不可用', dv:'已提升为可读写',
+   m:['故障转移：把目标提升为主','在目标集群把 AppMirrorRelationship 的 spec.desiredState 改为 Promoted：SnapMirror 断开，目标卷变为可读写，应用在集群 B 启动；执行钩子已自动复制过来，故障转移后钩子随即执行。26.10 起可选择提升到更早的快照。']},
+  {src:['旧主 · 已修复，待同步','#fff4e3','#d5820f'], dst:['MES 应用 · 在容灾站点运行','#e8f7f0','#0e9a62'], x:0, line:['M388 166 L232 166','#0e9a62','← 反向复制'], sv:'SnapMirror 目标（反向）', dv:'SnapMirror 源（反向）',
+   m:['反向重同步','源站修复后，在原目标集群删除 AppMirrorRelationship，使其成为新的源；再在原源集群按反向配置建立复制关系，容灾期间产生的新数据得以保留并复制回来。注意：直接把状态改回 Established 的普通重同步会丢弃容灾期间写入的数据。']},
+  {src:['MES 应用 · 运行中','#eaf2fd','#0067c5'], dst:['应用定义已同步 · 未启动','#f5f8fd','#c9d4e6',true], x:0, line:['M232 166 L388 166','#0e9a62','按计划复制 →'], sv:'SnapMirror 源', dv:'SnapMirror 目标 · 只读',
+   m:['计划内回切','选择产线停机窗口，在当前运行侧创建 ShutdownSnapshot 停止应用并做最后一次快照，再执行一次反向重同步，应用回到工厂数据中心，复制方向恢复原状。整个过程可作为年度容灾演练的固定流程。']}
+];
+let amStep = 0;
+function renderAm(){
+  const a = AM[amStep];
+  $$('#amSteps .st').forEach((x,i)=>{ x.classList.toggle('on', i===amStep); x.classList.toggle('done', i<amStep); });
+  const sr = $('#amSrcApp rect'), dr = $('#amDstApp rect');
+  sr.setAttribute('fill', a.src[1]); sr.setAttribute('stroke', a.src[2]); $('#amSrcAppT').textContent = a.src[0]; $('#amSrcAppT').setAttribute('fill', a.src[2]);
+  dr.setAttribute('fill', a.dst[1]); dr.setAttribute('stroke', a.dst[2]); dr.setAttribute('class', a.dst[3]?'dash':''); $('#amDstAppT').textContent = a.dst[0]; $('#amDstAppT').setAttribute('fill', a.dst[3]?'#8d97b2':'#0b7a4e');
+  $('#amX').setAttribute('opacity', a.x);
+  $('#amLine').setAttribute('d', a.line[0]); $('#amLine').setAttribute('stroke', a.line[1]);
+  $('#amLine').setAttribute('class', a.line[1]==='#0e9a62' ? 'flow' : 'dash');
+  $('#amLineT').textContent = a.line[2]; $('#amLineT').setAttribute('fill', a.line[1]);
+  $('#amSrcVol').textContent = a.sv; $('#amDstVol').textContent = a.dv;
+  $('#amMsg').innerHTML = '<h4>'+a.m[0]+'</h4><p>'+a.m[1]+'</p>';
+}
+$$('#amSteps .st').forEach(x=> x.addEventListener('click', ()=>{ amStep = +x.dataset.am; renderAm(); }));
+
+/* ═══════════ 幕 15 · 混合云 ═══════════ */
+const LOC = {
+  onp:['本地 ONTAP','<p><span class="tag b">ontap-nas</span><span class="tag b">ontap-san</span><span class="tag b">flexgroup</span><span class="tag b">economy</span></p><p>AFF、ASA、FAS、AFX 全系列；协议最全（NFS、SMB、iSCSI、NVMe/TCP、FC）。</p><p>适用 Kubernetes 1.27–1.37、OpenShift 4.12 / 4.14–4.22、RKE2、Harvester 等；26.10 起支持 Talos OS 上的 NVMe/TCP、NFSv4 与 iSCSI。</p>'],
+  aws:['AWS · FSx for NetApp ONTAP','<p><span class="tag b">ontap-nas</span><span class="tag b">ontap-san</span><span class="tag ok">与本地相同的驱动</span></p><p>FSx 就是托管的 ONTAP，快照、FlexClone、SnapMirror 全部可用，因此可以作为本地集群 AppMirror 的容灾目标。</p><p>适用 EKS、自建 Kubernetes 与自建 OpenShift；EKS 提供 Trident 托管插件（不支持 SMB 卷），可用 IAM 角色认证。</p>'],
+  az:['Azure NetApp Files','<p><span class="tag b">azure-netapp-files</span></p><p>NFS 与 SMB 卷，适用 AKS；支持托管身份与工作负载身份。单卷最小 50 GiB，SMB 卷只能挂给 Windows 节点。</p><p>Trident Protect 支持 ANF 上应用的备份与恢复；AppMirror 依赖 ONTAP SnapMirror，不适用于 ANF，与本地之间的应用迁移走备份与恢复。</p>'],
+  gcp:['Google Cloud NetApp Volumes','<p><span class="tag b">google-cloud-netapp-volumes</span><span class="tag b">google-cloud-netapp-volumes-san</span></p><p>NAS 驱动提供 NFS 与 SMB 卷，SAN 驱动（26.02 起）在 Flex Unified 存储池上提供 iSCSI 块卷。适用 GKE 与 Google Cloud 上的 OpenShift，26.10 起 OpenShift 支持工作负载身份联合（WIF）。</p><p>GCNV 的 ONTAP 模式存储池可直接用 ontap-nas / ontap-san 驱动接入，26.10 为技术预览。</p>']
+};
+$$('[data-loc]').forEach(b=> b.addEventListener('click', ()=>{
+  groupOn('data-loc', b); const k = b.dataset.loc;
+  ['onp','aws','az','gcp'].forEach(x=>{ const r = $('#loc-'+x+' rect'); const on = x===k;
+    r.setAttribute('stroke', on?'#d5820f':'#c9d4e6'); r.setAttribute('stroke-width', on?2.4:1); r.setAttribute('fill', on?'#fff8ee':'#fff');
+    $('#lk-'+x).setAttribute('stroke', on?'#d5820f':'#c9d4e6'); $('#lk-'+x).setAttribute('class', on?'flow':''); });
+  const sm = k==='aws';
+  $('#lk-sm').setAttribute('opacity', sm?1:0); $('#lk-smT').setAttribute('opacity', sm?1:0);
+  if(sm){ const r = $('#loc-onp rect'); r.setAttribute('stroke','#d5820f'); r.setAttribute('stroke-width',1.6); }
+  $('#locInfo').innerHTML = '<h4>'+LOC[k][0]+'</h4>'+LOC[k][1];
+}));
+
+/* ═══════════ 幕 16 · GitOps ═══════════ */
+const GO = {
+  be:[C('# infra/storage/backend-prod.yaml')+'\n'+K('apiVersion')+': '+S('trident.netapp.io/v1')+'\n'+K('kind')+': '+S('TridentBackendConfig')+'\n'+K('metadata')+': {'+K('name')+': '+P('ontap-prod')+'}\n'+K('spec')+':\n  '+K('version')+': '+S('1')+'\n  '+K('storageDriverName')+': '+S('ontap-san')+'\n  '+K('managementLIF')+': '+S('10.10.1.10')+'\n  '+K('svm')+': '+S('svm-k8s-prod')+'\n  '+K('sanType')+': '+S('nvme')+'\n  '+K('credentials')+':\n    '+K('name')+': '+P('ontap-prod-cred')+'   '+C('# 由密钥管理工具注入'),
+    '存储后端进 Git','<p>后端定义与 StorageClass 随集群基线一起提交，新集群由 Argo CD 同步后即可供给。凭据不进仓库，由 External Secrets、Vault 等工具注入 Secret。</p>'],
+  tp:[C('# apps/mes/protect.yaml')+'\n'+K('apiVersion')+': '+S('protect.trident.netapp.io/v1')+'\n'+K('kind')+': '+S('Application')+'\n'+K('metadata')+': {'+K('name')+': '+P('mes')+', '+K('namespace')+': '+P('mes-prod')+'}\n'+K('spec')+':\n  '+K('includedNamespaces')+':\n  - '+K('namespace')+': '+S('mes-prod')+'\n---\n'+K('kind')+': '+S('Schedule')+'\n'+K('spec')+':\n  '+K('applicationRef')+': '+S('mes')+'\n  '+K('appVaultRef')+': '+S('sg-vault')+'\n  '+K('granularity')+': '+P('Hourly')+'\n  '+K('minute')+': '+S('"0"')+'\n  '+K('snapshotRetention')+': '+S('"24"')+'\n  '+K('backupRetention')+': '+S('"7"'),
+    '保护策略跟着应用走','<p>Application 与 Schedule 和应用清单放在同一个目录，应用上线即受保护，不会出现"上线了但忘了配置备份"。审计时直接看 Git 历史。</p>'],
+  mon:[C('# 后端不在线时告警（PrometheusRule 片段）')+'\n'+K('alert')+': '+S('TridentBackendNotOnline')+'\n'+K('expr')+': |\n  '+P('trident_backend_info{backend_state!="online"}')+' == 1\n'+K('for')+': '+S('5m')+'\n'+K('labels')+': {'+K('severity')+': '+P('warning')+'}\n'+K('annotations')+':\n  '+K('summary')+': '+S('"Trident 后端 {{ $labels.backend_name }} 状态异常"'),
+    '把存储健康接入现有告警','<p>26.10 起 trident_backend_info 带 backend_state 标签，可直接写告警规则。配合 Trident Protect 资源的状态字段，备份失败也能进入同一套值班流程。</p><p class="mini">标签名与取值以实际导出的指标为准。</p>']
+};
+$$('[data-go]').forEach(b=> b.addEventListener('click', ()=>{
+  groupOn('data-go', b); const g = GO[b.dataset.go];
+  $('#goCode').innerHTML = g[0]; $('#goInfo').innerHTML = '<h4>'+g[1]+'</h4>'+g[2];
+}));
+
+/* ═══════════ 幕 17 · 制造业场景 ═══════════ */
+const MF = {
+  mes:['MES 与质量系统容器化','<p>新一代 MES、QMS 多为微服务架构，数据库、消息队列、文件服务都是有状态组件。</p><p><b>数据要求</b>：报工与批次数据不能丢；换班窗口内能完成升级与回退；质量部门需要按时间点追溯。</p><p><b>做法</b>：金等级 StorageClass 承载数据库，执行钩子保证应用一致快照，每小时快照、每日备份到 StorageGRID，升级前快照 + 克隆演练。</p>',
+    [['StorageClass 金等级','NVMe/TCP 块设备 + QoS 下限'],['执行钩子','PostgreSQL 快照前刷盘'],['快照与克隆','升级演练、批次追溯只读副本'],['AppMirror','到异地或云上的异步容灾']]],
+  edge:['分厂边缘集群','<p>各分厂部署小规模 Kubernetes 集群运行本地 MES 节点、数据采集与边缘推理，现场通常无专职存储运维。</p><p><b>数据要求</b>：分厂断网时业务继续；数据定期回传总部；设备故障后能快速重建。</p><p><b>做法</b>：分厂用小型 ONTAP 或总部统一的 StorageClass 规范；Trident Protect 定时备份到总部 StorageGRID 的 AppVault；集群损坏时在新硬件上从备份恢复。</p>',
+    [['GitOps','分厂集群统一基线，存储与保护策略一起下发'],['备份到 AppVault','分厂数据集中留存在总部'],['跨集群恢复','硬件更换后整体恢复应用'],['Console','多集群集中查看，可本地部署']]],
+  ai:['AI 视觉质检数据管道','<p>产线相机持续产生图像，标注、训练、推理分属不同团队与流水线。</p><p><b>数据要求</b>：海量小文件高吞吐读取；原始图像按对象存储归档；训练数据集需要固定版本便于复现。</p><p><b>做法</b>：原始图像经 COSI 申请的 StorageGRID 存储桶接入；训练集放在 FlexGroup RWX 卷供多个训练 Pod 并行读取；每个数据集版本打快照，复现实验时克隆。</p>',
+    [['COSI','按项目申请对象桶，凭据自动下发'],['ontap-nas-flexgroup','PB 级 RWX 训练集，多 Pod 并行读'],['快照','数据集版本固定，实验可复现'],['Bay 17 / Bay 12','StorageGRID 湖仓与 AFX 训练底座']]],
+  cicd:['研发 CI/CD 与仿真','<p>嵌入式软件、工艺仿真的流水线每天成百上千次构建，每次都需要干净的测试数据与依赖缓存。</p><p><b>数据要求</b>：测试环境秒级就绪；构建缓存共享；不挤占生产存储性能。</p><p><b>做法</b>：铜等级 StorageClass 承载临时卷；测试数据库从生产快照克隆（必要时先脱敏）；并行控制器应对批量 PVC 创建；QoS 上限隔离对生产的影响。</p>',
+    [['FlexClone 克隆','测试库秒级就绪，只占变化量'],['并行控制器','批量创建与删除 PVC 不排队'],['QoS 上限','研发负载不影响生产'],['ontap-nas RWX','构建缓存多 Runner 共享']]]
+};
+$$('[data-mf]').forEach(b=> b.addEventListener('click', ()=>{
+  groupOn('data-mf', b); const m = MF[b.dataset.mf];
+  $('#mfInfo').innerHTML = '<h4 style="font-size:15px">'+m[0]+'</h4>'+m[1];
+  $('#mfTbl tbody').innerHTML = m[2].map(r=> '<tr><td class="h">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+}));
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '扩容与导入') setTimeout(agPlay, 420);
+  if(nav === '执行钩子') setTimeout(hkPlay, 520);
+}
+
+/* 初始化 */
+renderCosi(); renderSnap(); renderAm();
+go(0, true);
+})();
+</script>
+</body>
+</html>

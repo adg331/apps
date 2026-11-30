@@ -3,6 +3,7 @@
    kind：new = 新增展位，update = 内容更新。text 面向客户，只写内容变化。
    改完同步把 index.html 里 changelog.js?v= 改成新值（当天日期；同一天再改加 .2、.3），否则浏览器会沿用旧缓存、弹层看不到新记录。 */
 window.DEMOBAY_CHANGELOG = [
+  { date: '2026-11-30', bay: '23', kind: 'new', text: '新增 Bay 23「Kubernetes 数据管理」：Trident 驱动选型、服务等级、COSI 对象桶、快照克隆与自动扩容、多租户安全，Trident Protect 执行钩子、备份恢复迁移与 AppMirror 容灾，以及本地与三大公有云的一致用法，共 19 幕' },
   { date: '2026-11-30', bay: '12', kind: 'update', text: '「全局去重与分层」一幕补充：ONTAP 9.20.1 起 AFX 完整支持 FabricPool' },
   { date: '2026-11-30', bay: '02', kind: 'update', text: '首发范围与交付时间线补充：首发版本的 Novus Data Director 采用 Supermicro 硬件；性能部分补充 178 节点测试集群实测约 10 TB/s 与 100 TB/s 推算依据，数据节点补充 ONTAP 软件调优' },
   { date: '2026-11-25', bay: '02', kind: 'update', text: '新增「公开案例」一幕：Nebul、Lambda、emma 三家 GPU 云与主权 AI 云服务商的公开合作与分工；交付时间线与参考资料同步更新；讲解视频补充公开案例一段，约 5 分钟' },
