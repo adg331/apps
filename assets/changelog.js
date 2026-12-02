@@ -1,6 +1,6 @@
 /* 更新记录：首页「更新记录」弹层与卡片角标的唯一数据源。
    新记录加在最前面。bay 为两位编号（对应首页 #bayXX）；内部工具改用 tool 字段（对应 #toolXX）；
-   kind：new = 新增展位，update = 内容更新。text 面向客户，只写内容变化。
+   kind：new = 新增展位，update = 内容更新。text 面向客户，只写展位页面或视频的内容变化；首页整理（Bay 改名、换分组、改卡片标签）和纯技术优化不记。
    改完同步把 index.html 里 changelog.js?v= 改成新值（当天日期；同一天再改加 .2、.3），否则浏览器会沿用旧缓存、弹层看不到新记录。 */
 window.DEMOBAY_CHANGELOG = [
   { date: '2026-12-02', bay: '02', kind: 'update', text: '「公开案例」一幕按 NetApp Q2 FY27 财报更新：Nebul 为首个 Novus 客户，emma 列为主权云客户，新增 Mistral AI、Space42 两家主权云客户；讲解视频同步更新' },
