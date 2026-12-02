@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>去重与压缩 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+
+.vc.jmp{cursor:pointer}
+.vc .go2{font-size:11.5px;color:var(--blue);font-weight:650;margin-top:8px}
+.res .rt{font-size:19px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ckgrid label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);cursor:pointer}
+.ckgrid input{accent-color:var(--blue)}
+.verdict{font-size:13.2px;border-radius:11px;padding:11px 14px;line-height:1.65}
+.verdict.ok{background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.3);color:#0b7a4e}
+.verdict.warn{background:rgba(213,130,15,.08);border:1px solid rgba(213,130,15,.3);color:#9a5d08}
+.verdict.no{background:rgba(211,58,92,.07);border:1px solid rgba(211,58,92,.28);color:#a3283b}
+.verdict b{font-size:14px}
+.flowp{animation:flow 1.1s linear infinite}
+.rg{grid-template-columns:130px 1fr 80px}
+.btn.sm.dg{background:rgba(211,58,92,.08)}
+.cxin{width:100%;font-family:var(--mono);font-size:14px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;color:var(--ink)}
+</style>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>去重与压缩</b><span>TECH 101 · EFFICIENCY</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">101 · DEDUPLICATION · COMPRESSION</span></div>
+          <div class="big an" style="--d:.14s">去重与压缩</div>
+          <div class="sub an" style="--d:.26s">一样的块只存一份，能缩的数据缩小再存</div>
+          <p class="desc an" style="--d:.34s">去重找出完全相同的 4 KB 块，只留一份，其余变成指向它的引用；压缩把数据里的重复模式编码得更短；压缩合并再把压小的碎片装进同一个块。本页一步步看：重复是怎么被找到的、为什么一定要逐字节核对、删除文件时空间什么时候真正释放、哪些数据省得多、哪些几乎省不了。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="2">去重怎么找</div>
+            <div class="chip" data-jump="5">压缩怎么缩</div>
+            <div class="chip" data-jump="7">执行顺序</div>
+            <div class="chip" data-jump="8">什么数据省得多</div>
+            <div class="chip" data-jump="9">总结</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="三台虚拟机的重复块去重后只存一份">
+            <text x="150" y="36" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">三台虚拟机写入的块</text>
+            <g id="cvL"></g>
+            <text x="490" y="36" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">盘上实际存的块</text>
+            <g id="cvR"></g>
+            <path d="M290 200 L350 200" stroke="#0067c5" stroke-width="3" stroke-dasharray="9 7" class="flowp"/>
+            <rect x="40" y="380" width="560" height="60" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="320" y="406" text-anchor="middle" font-size="13.5" font-weight="800" fill="#152341" class="cv-ok">18 个逻辑块 → 8 个物理块</text>
+            <text x="320" y="406" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0e9a62" class="cv-f">同色的块只存一份，其余是引用</text>
+            <text x="320" y="428" text-anchor="middle" font-size="11.5" fill="#8d97b2">示意：操作系统等公共部分在多台虚拟机之间完全相同</text>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>4 KB</b><span>去重比较的块大小</span></div>
+        <div class="kpi v"><b>逐字节</b><span>指纹一致后还要逐字节核对</span></div>
+        <div class="kpi t"><b>8 KB / 32 KB</b><span>内联压缩组 / 冷数据二次压缩组</span></div>
+        <div class="kpi g"><b>默认开启</b><span>AFF 上的内联去重、压缩与合并</span></div>
+        <div class="kpi o"><b>≈ 1 : 1</b><span>已加密或已压缩的数据几乎省不了</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 重复从哪来 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="重复从哪来">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 01</span></div>
+        <h1>企业存储里，<span class="g">重复的数据比想象的多</span></h1>
+        <p class="lead">选一种数据，看重复出现在哪里、更适合去重还是压缩。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:13px">
+        <button class="btn on" data-src="vm" data-toggle-group="src">虚拟机与虚拟桌面</button>
+        <button class="btn" data-src="db" data-toggle-group="src">数据库</button>
+        <button class="btn" data-src="file" data-toggle-group="src">文件共享</button>
+        <button class="btn" data-src="img" data-toggle-group="src">图片与视频</button>
+      </div>
+      <div class="g3">
+        <div class="panel an" style="--d:.14s"><h3>重复在哪里</h3><div id="srcWhere"></div></div>
+        <div class="panel an" style="--d:.16s"><h3>去重</h3><div id="srcDd"></div></div>
+        <div class="panel tint an" style="--d:.18s"><h3>压缩</h3><div id="srcCp"></div></div>
+      </div>
+      <p class="note an" style="--d:.2s">只做定性比较，实际缩减比取决于具体数据，以评估工具或上线后的实测为准。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · 去重怎么找 ══════════════════ -->
+  <section class="scene" data-sec="去重" data-nav="去重怎么找">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>去重 · 01</span></div>
+        <h1>找重复的三步：<span class="g">算指纹、查目录、逐字节核对</span></h1>
+        <p class="lead">每写入一个 4 KB 块，先算出它的指纹（一个短小的摘要），在指纹目录里查有没有一样的；指纹一样，再把两个块逐字节比一遍，确认完全相同才共享。按「写入下一块」逐个看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="fpNext">▶ 写入下一块</button>
+            <button class="btn sm" id="fpReset">重置</button>
+            <span class="hint" style="margin-left:auto" id="fpCnt"></span>
+          </div>
+          <svg viewBox="0 0 620 250" id="fpSvg" style="max-height:310px"></svg>
+          <div class="stbody" id="fpMsg" style="min-height:52px;margin-top:8px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>三步</h3>
+            <div class="li"><b>算指纹</b>：WAFL 在写入时为每个块生成签名，记入指纹目录</div>
+            <div class="li"><b>查目录</b>：比较签名，找出候选的重复块</div>
+            <div class="li"><b>逐字节核对</b>：确认两个块自目录建立以来没有变化、内容完全一致，才丢弃新块、改成引用</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>示意说明</h3>
+            <div class="li">右侧用字母代表块的内容，用一位十六进制数代表指纹，便于观察；真实的指纹远比这长</div>
+            <div class="li"><b>何时、多大范围</b>：写入时内联去重，也可按计划后台补扫；可以在卷内，也可以跨同一聚合内的卷。AFF 默认开启</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 为什么要逐字节 ══════════════════ -->
+  <section class="scene" data-sec="去重" data-nav="为什么要逐字节">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>去重 · 02</span></div>
+        <h1>指纹一样，内容不一定一样：<span class="g">所以要逐字节核对</span></h1>
+        <p class="lead">指纹比数据短得多，不同的内容偶尔会算出同一个指纹（碰撞）。如果只看指纹就共享，会把两个不同的块当成同一个，数据就错了。切换两种做法，看同一次碰撞的结果。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-bv="hash" data-toggle-group="bv">只比指纹</button>
+            <button class="btn on" data-bv="byte" data-toggle-group="bv">指纹 + 逐字节核对</button>
+          </div>
+          <svg viewBox="0 0 620 230" id="bvSvg" style="max-height:290px"></svg>
+          <div class="verdict" id="bvRes" style="margin-top:8px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>要点</h3>
+            <div class="li">指纹只是用来快速找候选，不能当作「相同」的证明</div>
+            <div class="li ok">ONTAP 在共享之前做逐字节比对，只有内容完全一致才去重</div>
+            <div class="li">核对多一次读，但换来的是数据不会因为去重而出错</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · 引用与删除 ══════════════════ -->
+  <section class="scene" data-sec="去重" data-nav="引用与删除">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>去重 · 03</span></div>
+        <h1>删了一个文件，<span class="g">空间却没变多？</span></h1>
+        <p class="lead">共享块被多少个文件引用，就要等这些引用都没了才会释放。删除其中一个文件只是少了一个引用。依次删除文件，看哪些块真正被释放。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-rf="0">删除 文件 1</button>
+            <button class="btn" data-rf="1">删除 文件 2</button>
+            <button class="btn" data-rf="2">删除 文件 3</button>
+            <button class="btn sm" id="rfReset">重置</button>
+          </div>
+          <svg viewBox="0 0 620 230" id="rfSvg" style="max-height:290px"></svg>
+          <div class="kpis" style="margin-top:8px">
+            <div class="kpi"><b id="rfLog">—</b><span>逻辑容量</span></div>
+            <div class="kpi g"><b id="rfPhy">—</b><span>物理容量</span></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>所以</h3>
+            <div class="li">去重率高的系统，删除文件释放的空间往往比文件大小少</div>
+            <div class="li">快照也引用块：被快照引用的块，删除文件后同样不会释放，要等快照过期</div>
+            <div class="li">FlexClone 文件和 LUN 用的是同一套块共享机制</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>给客户的一句话</h3>
+            <div class="li">「删了 1 TB 却只多出 200 GB」通常不是问题，而是那 800 GB 本来就和别的文件共用</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 压缩原理 ══════════════════ -->
+  <section class="scene" data-sec="压缩" data-nav="压缩原理">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>压缩 · 01</span></div>
+        <h1>压缩：<span class="g">把重复的模式写得更短</span></h1>
+        <p class="lead">去重找的是整块相同；压缩找的是一个块内部的重复。下面用最简单的「行程编码」演示：连续重复的字符写成「字符 × 次数」。输入或选择一段内容，看能压到多少。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:10px">
+            <button class="btn sm on" data-cx="log" data-toggle-group="cx">日志文本</button>
+            <button class="btn sm" data-cx="zero" data-toggle-group="cx">空白填充</button>
+            <button class="btn sm" data-cx="rand" data-toggle-group="cx">随机 / 已加密</button>
+          </div>
+          <input id="cxIn" class="cxin" spellcheck="false">
+          <div class="code" id="cxOut" style="min-height:90px;margin-top:10px;white-space:pre-wrap"></div>
+          <div class="kpis" style="margin-top:10px"><div class="kpi"><b id="cxRatio">—</b><span>压缩后 / 原始</span></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>规律</h3>
+            <div class="li ok">文本、日志、数据库页里重复多，压得动</div>
+            <div class="li warn">随机数据、已加密数据看起来没有规律，压不动</div>
+            <div class="li warn">JPEG、MP4、ZIP 已经压缩过，再压几乎没有收益</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>说明</h3>
+            <div class="li">ONTAP 使用的压缩算法比行程编码复杂得多，这里只演示「重复越多压得越小」的道理</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 压缩组与合并 ══════════════════ -->
+  <section class="scene" data-sec="压缩" data-nav="压缩组与合并">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>压缩 · 02</span></div>
+        <h1>压小了的数据不满 4 KB：<span class="g">压缩合并把碎片装到一起</span></h1>
+        <p class="lead">盘上的最小单位是 4 KB 块。一段数据压缩后只剩 1 KB，如果独占一个块，省下的 3 KB 就浪费了。压缩合并把多个不足 4 KB 的片段装进同一个块。拖动压缩程度，比较合并前后需要的块数。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <label class="rg"><span>平均压到原来的</span><input type="range" id="pkR" min="10" max="100" step="5" value="35"><b id="pkRV" class="mono"></b></label>
+          <button class="btn sm" id="pkNew" style="margin-bottom:8px">换一组数据</button>
+          <svg viewBox="0 0 620 220" id="pkSvg" style="max-height:270px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi o"><b id="pkNo">—</b><span>不合并：需要的块</span></div>
+            <div class="kpi g"><b id="pkYes">—</b><span>合并后：需要的块</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>压缩组</h3>
+            <div class="li"><b>8 KB</b>：内联自适应压缩的默认压缩组，兼顾写入性能</div>
+            <div class="li"><b>32 KB</b>：对冷数据做二次压缩时用更大的组，省得更多</div>
+            <div class="li">压缩合并在内存中完成，AFF 与 ASA 默认开启</div>
+            <div class="li">热数据用小组、冷数据用大组：ONTAP 9.8 起的温度敏感存储效率会按冷热自动选择</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · 执行顺序 ══════════════════ -->
+  <section class="scene" data-sec="合起来看" data-nav="执行顺序">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>合起来看 · 01</span></div>
+        <h1>写入时的四道工序：<span class="g">零块 → 压缩 → 去重 → 合并</span></h1>
+        <p class="lead">AFF 上这四步都在数据写入盘之前、在内存中按顺序完成。按「写入」看八个块依次经过每道工序。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="odRun">▶ 写入</button>
+            <button class="btn sm" id="odReset">重置</button>
+            <span class="hint" style="margin-left:auto" id="odState"></span>
+          </div>
+          <svg viewBox="0 0 620 240" id="odSvg" style="max-height:300px"></svg>
+          <p class="note">示意：块的内容和压缩后的大小仅用于说明顺序。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>四道工序</h3>
+            <div class="li"><b>① 零块去重</b>：全是 0 的块直接识别掉，不写盘</div>
+            <div class="li"><b>② 内联压缩</b>：按压缩组压缩</div>
+            <div class="li"><b>③ 内联去重</b>：与已有的块比较，相同的改为引用</div>
+            <div class="li"><b>④ 压缩合并</b>：把不足 4 KB 的片段装进同一个块</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>写入之后</h3>
+            <div class="li">后台去重可以按计划再扫描一遍，补上内联时没找到的重复</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · 什么数据省得多 ══════════════════ -->
+  <section class="scene" data-sec="合起来看" data-nav="什么数据省得多">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>合起来看 · 02</span></div>
+        <h1>同一套系统，<span class="g">不同数据省得差很多</span></h1>
+        <p class="lead">按「去重收益」或「压缩收益」排序，看哪些数据最值得放在有效率功能的存储上。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <button class="btn on" data-sort="dd" data-toggle-group="sort">按去重收益排序</button>
+        <button class="btn" data-sort="cp" data-toggle-group="sort">按压缩收益排序</button>
+      </div>
+      <div id="dtRows" class="an" style="--d:.14s"></div>
+      <div class="panel tint an" style="--d:.18s;margin-top:13px">
+        <h3>加密会让效率失效吗</h3>
+        <div class="g3">
+          <div class="li warn"><b>主机或应用端加密</b>：到存储前已是随机数据，去重和压缩几乎没有收益</div>
+          <div class="li ok"><b>卷加密 NVE</b>：卷内去重、压缩完整支持，但不参与跨卷去重</div>
+          <div class="li ok"><b>聚合加密 NAE</b>：卷内与跨卷去重都支持</div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.2s">定性比较：●●● 高 · ●● 中 · ● 低 · ○ 几乎没有。实际收益以评估工具或实测为准；各平台的保证条款见 Bay 19。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 总结 ══════════════════ -->
+  <section class="scene" data-sec="收尾" data-nav="总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary · 101</span></div>
+        <h1>去重管「整块一样」，<span class="g">压缩管「块里有重复」</span></h1>
+        <p class="lead">四道工序写盘前完成；去重靠指纹找候选、逐字节确认；共享块要等所有引用都没了才释放；已加密、已压缩的数据省不了。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">去重</span><div class="t">指纹 + 逐字节</div><div class="d">4 KB 块比较，内容完全相同才共享。</div></div>
+        <div class="vc"><span class="k">压缩</span><div class="t">8 KB / 32 KB 压缩组</div><div class="d">热数据轻压，冷数据重压。</div></div>
+        <div class="vc"><span class="k">合并</span><div class="t">碎片装进 4 KB</div><div class="d">压小的空间不浪费。</div></div>
+        <div class="vc"><span class="k">前提</span><div class="t">数据要有规律</div><div class="d">主机端加密会让效率失效；要跨卷去重选 NAE。</div></div>
+      </div>
+      <div class="g2 an" style="--d:.18s;margin-top:13px">
+        <div class="panel">
+          <h3>一句话讲给客户</h3>
+          <p style="font-size:14px;color:var(--ink);line-height:1.8">「同样的数据只存一份，能压的压小再存，都在写盘之前完成，不用改应用。」</p>
+        </div>
+        <div class="panel tint">
+          <h3>想深入</h3>
+          <div class="li">效率比口径、能耗与总拥有成本，另见「容量效率、能耗与总拥有成本」专题（即将上线）</div>
+          <p class="note">依据 ONTAP 文档（去重、压缩、存储效率概述、卷与聚合加密）与存储效率技术报告 TR-4476；演示中的指纹与算法为简化示例。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+const li = (arr, cls)=> arr.map(t=> '<div class="li' + (cls ? ' ' + cls : '') + '">' + t + '</div>').join('');
+function bind(ids, fn){ ids.forEach(s=> $(s).addEventListener('input', fn)); fn(); }
+const fp = s=> ([...s].reduce((a,c)=> a + c.charCodeAt(0), 0) % 16).toString(16).toUpperCase();
+const COL = {OSAB:'#3b82f6',APP1:'#10b981',LIB2:'#f59e0b',CFG3:'#a855f7',U1:'#ef4444',U2:'#0ea5e9',U3:'#64748b',DRV4:'#14b8a6'};
+
+/* 封面 */
+(function(){
+  const vms = [['OSAB','LIB2','APP1','DRV4','CFG3','U1'],['OSAB','LIB2','APP1','DRV4','CFG3','U2'],['OSAB','LIB2','APP1','DRV4','CFG3','U3']];
+  let l = '';
+  vms.forEach((v,r)=>{ l += '<text x="20" y="'+(84+r*100)+'" font-size="11" font-weight="700" fill="#5c6a8a">VM'+(r+1)+'</text>';
+    v.forEach((b,i)=> l += '<rect x="'+(56+i*38)+'" y="'+(62+r*100)+'" width="32" height="40" rx="6" fill="'+COL[b]+'" opacity=".85"/>'); });
+  const uniq = ['OSAB','LIB2','APP1','DRV4','CFG3','U1','U2','U3'];
+  let r = '';
+  uniq.forEach((b,i)=> r += '<rect x="'+(380+(i%4)*56)+'" y="'+(110+Math.floor(i/4)*80)+'" width="44" height="56" rx="7" fill="'+COL[b]+'" opacity=".9"/>');
+  $('#cvL').innerHTML = l; $('#cvR').innerHTML = r;
+})();
+
+/* 幕 2 · 重复从哪来 */
+const SRC = {
+  vm:[['多台虚拟机的操作系统、补丁、常用软件几乎一样','虚拟桌面成百上千份相同的镜像'],['收益高：大量完全相同的块'],['收益中等']],
+  db:[['数据页里有大量重复的值、空白和填充','测试、开发副本与生产库内容大部分相同'],['单库收益有限；多个副本放在一起时收益明显，副本更推荐用 FlexClone'],['收益较好：数据页内部的重复多']],
+  file:[['同一份文档、图纸被不同人保存了多个版本','安装包、模板在不同目录重复出现'],['收益中等，取决于重复保存的习惯'],['收益中等：文本、表格压得动，已压缩的格式压不动']],
+  img:[['照片、视频、质检影像每一张都不同','格式本身已经压缩过'],['收益很低'],['收益很低，接近 1:1']]
+};
+$$('[data-src]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-src', b); const d = SRC[b.dataset.src]; $('#srcWhere').innerHTML = li(d[0]); $('#srcDd').innerHTML = li(d[1], b.dataset.src==='img'?'warn':'ok'); $('#srcCp').innerHTML = li(d[2], b.dataset.src==='img'?'warn':'ok'); }));
+
+/* 幕 3 · 指纹 */
+const SEQ = ['OSAB','APP1','LIB2','OSAB','CFG3','APP1','U1','OSAB'];
+let fpI = 0, fpStore = [], fpRefs = [];
+function drawFp(hl){
+  let h = '<text x="20" y="20" font-size="12" font-weight="750" fill="#5c6a8a">待写入</text>';
+  SEQ.forEach((b,i)=> h += '<rect x="'+(20+i*72)+'" y="30" width="62" height="40" rx="7" fill="'+(i<fpI?'#f5f8fd':COL[b])+'" stroke="'+(i===fpI-1?'#152341':'transparent')+'" stroke-width="2" opacity="'+(i<fpI?.6:.9)+'"/><text x="'+(51+i*72)+'" y="55" text-anchor="middle" font-size="11.5" font-weight="800" fill="'+(i<fpI?'#8d97b2':'#fff')+'">'+b+'</text>');
+  h += '<text x="20" y="104" font-size="12" font-weight="750" fill="#5c6a8a">指纹目录</text><text x="330" y="104" font-size="12" font-weight="750" fill="#5c6a8a">盘上的块（引用数）</text>';
+  fpStore.forEach((b,i)=>{
+    h += '<rect x="20" y="'+(114+i*22)+'" width="270" height="18" rx="4" fill="'+(hl===i?'#fff4e5':'#fff')+'" stroke="#dce3ef"/><text x="30" y="'+(127+i*22)+'" font-size="11" font-family="monospace" fill="#152341">指纹 '+fp(b)+' → 块 #'+(i+1)+'</text>';
+    h += '<rect x="'+(330+(i%4)*68)+'" y="'+(114+Math.floor(i/4)*60)+'" width="58" height="50" rx="7" fill="'+COL[b]+'" opacity=".9" stroke="'+(hl===i?'#152341':'transparent')+'" stroke-width="2"/><text x="'+(359+(i%4)*68)+'" y="'+(137+Math.floor(i/4)*60)+'" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">'+b+'</text><text x="'+(359+(i%4)*68)+'" y="'+(154+Math.floor(i/4)*60)+'" text-anchor="middle" font-size="10.5" fill="#fff">×'+fpRefs[i]+'</text>';
+  });
+  $('#fpSvg').innerHTML = h;
+  $('#fpCnt').textContent = '逻辑 '+fpI+' 块 · 物理 '+fpStore.length+' 块';
+}
+$('#fpNext').addEventListener('click', ()=>{
+  if(fpI>=SEQ.length){ $('#fpMsg').innerHTML = '全部写完：<b>'+SEQ.length+'</b> 个逻辑块只占 <b>'+fpStore.length+'</b> 个物理块。'; return; }
+  const b = SEQ[fpI++], f = fp(b), k = fpStore.findIndex(x=> fp(x)===f);
+  if(k<0){ fpStore.push(b); fpRefs.push(1); drawFp(fpStore.length-1); $('#fpMsg').innerHTML = '<b>'+b+'</b> 的指纹 <span class="mono">'+f+'</span> 在目录里没有 → 写成新块，记入目录。'; }
+  else if(fpStore[k]===b){ fpRefs[k]++; drawFp(k); $('#fpMsg').innerHTML = '<b>'+b+'</b> 的指纹 <span class="mono">'+f+'</span> 命中块 #'+(k+1)+' → <b>逐字节核对一致</b> → 不写新块，引用数加 1。'; }
+  else { fpStore.push(b); fpRefs.push(1); drawFp(fpStore.length-1); $('#fpMsg').innerHTML = '<b>'+b+'</b> 的指纹与块 #'+(k+1)+' 相同，但<b>逐字节核对不一致</b> → 作为新块写入。'; }
+});
+$('#fpReset').addEventListener('click', ()=>{ fpI = 0; fpStore = []; fpRefs = []; drawFp(); $('#fpMsg').innerHTML = '按「写入下一块」开始。'; });
+$('#fpMsg').innerHTML = '按「写入下一块」开始。'; drawFp();
+
+/* 幕 4 · 逐字节 */
+$$('[data-bv]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-bv', b); const byte = b.dataset.bv==='byte';
+  const A = 'PLAN', B = 'NALP';
+  let h = '<rect x="20" y="20" width="170" height="80" rx="11" fill="#eaf2fd" stroke="#93b6e4"/><text x="105" y="50" text-anchor="middle" font-size="12" fill="#5c6a8a">已有块（图纸 A）</text><text x="105" y="80" text-anchor="middle" font-size="20" font-weight="800" font-family="monospace" fill="#123a7a">'+A+'</text>'
+    + '<rect x="20" y="130" width="170" height="80" rx="11" fill="#fff4e5" stroke="#d5820f"/><text x="105" y="160" text-anchor="middle" font-size="12" fill="#5c6a8a">新写入（图纸 B）</text><text x="105" y="190" text-anchor="middle" font-size="20" font-weight="800" font-family="monospace" fill="#9a5d08">'+B+'</text>'
+    + '<text x="250" y="66" font-size="12" fill="#5c6a8a">指纹 '+fp(A)+'</text><text x="250" y="176" font-size="12" fill="#5c6a8a">指纹 '+fp(B)+'</text>'
+    + '<text x="250" y="122" font-size="12.5" font-weight="800" fill="#d5820f">指纹相同（碰撞）</text>';
+  if(byte){ h += '<text x="420" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="#0e9a62">逐字节比较：P≠N</text><text x="420" y="124" text-anchor="middle" font-size="12.5" fill="#152341">→ 两个块分别保存</text>'; }
+  else { h += '<text x="420" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="#d33a5c">直接共享</text><text x="420" y="124" text-anchor="middle" font-size="12.5" fill="#152341">图纸 B 读出来变成「'+A+'」</text>'; }
+  $('#bvSvg').innerHTML = h;
+  const r = $('#bvRes');
+  if(byte){ r.className='verdict ok'; r.innerHTML='<b>数据正确</b>：指纹只用来找候选，逐字节核对发现内容不同，不做共享。'; }
+  else { r.className='verdict no'; r.innerHTML='<b>数据被悄悄改错</b>：两个不同的块被当成同一个，图纸 B 的内容丢了，而且没有任何报错。'; }
+}));
+
+/* 幕 5 · 引用 */
+const FILES = [['OSAB','APP1','U1'],['OSAB','APP1','U2'],['OSAB','LIB2','U3']];
+let rfDel = [false,false,false];
+function drawRf(){
+  let h = '';
+  FILES.forEach((f,i)=>{ const d = rfDel[i]; h += '<rect x="20" y="'+(20+i*66)+'" width="150" height="52" rx="10" fill="'+(d?'#f5f8fd':'#fff')+'" stroke="'+(d?'#dce3ef':'#c9d4e6')+'" stroke-dasharray="'+(d?'4 3':'0')+'"/><text x="95" y="'+(51+i*66)+'" text-anchor="middle" font-size="13" font-weight="760" fill="'+(d?'#8d97b2':'#152341')+'">文件 '+(i+1)+(d?'（已删）':'')+'</text>'; });
+  const blocks = ['OSAB','APP1','LIB2','U1','U2','U3'];
+  const refs = blocks.map(b=> FILES.reduce((a,f,i)=> a + (!rfDel[i] && f.includes(b) ? 1 : 0), 0));
+  blocks.forEach((b,j)=>{
+    const x = 330 + (j%3)*92, y = 30 + Math.floor(j/3)*96, free = refs[j]===0;
+    FILES.forEach((f,i)=>{ if(!rfDel[i] && f.includes(b)) h += '<path d="M170 '+(46+i*66)+' L'+x+' '+(y+30)+'" stroke="'+COL[b]+'" stroke-width="1.6" opacity=".6"/>'; });
+    h += '<rect x="'+x+'" y="'+y+'" width="76" height="62" rx="8" fill="'+(free?'#f5f8fd':COL[b])+'" stroke="'+(free?'#0e9a62':'transparent')+'" stroke-dasharray="4 3" opacity="'+(free?1:.9)+'"/>'
+      + '<text x="'+(x+38)+'" y="'+(y+28)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+(free?'#0e9a62':'#fff')+'">'+(free?'已释放':b)+'</text>'
+      + (free?'':'<text x="'+(x+38)+'" y="'+(y+48)+'" text-anchor="middle" font-size="11" fill="#fff">引用 ×'+refs[j]+'</text>');
+  });
+  $('#rfSvg').innerHTML = h;
+  const log = FILES.reduce((a,f,i)=> a + (rfDel[i]?0:3), 0), phy = refs.filter(x=> x>0).length;
+  $('#rfLog').textContent = log+' 块'; $('#rfPhy').textContent = phy+' 块';
+  $$('[data-rf]').forEach(b=> b.classList.toggle('on', rfDel[+b.dataset.rf]));
+}
+$$('[data-rf]').forEach(b=> b.addEventListener('click', ()=>{ rfDel[+b.dataset.rf] = true; drawRf(); }));
+$('#rfReset').addEventListener('click', ()=>{ rfDel = [false,false,false]; drawRf(); });
+drawRf();
+
+/* 幕 7 · 压缩 */
+const CX = {log:'ERROR ERROR ERROR timeout timeout ......... OK OK OK', zero:'0000000000000000000000000000000000000000AB00000000000000', rand:'q7#Kp2!xZ9@mR4$tW8&nL1^vB6*cJ3'};
+function rle(s){ let out = [], i = 0; while(i<s.length){ let j = i; while(j<s.length && s[j]===s[i]) j++; const n = j-i; out.push(n>=3 ? s[i]+'×'+n : s.slice(i,j)); i = j; } return out; }
+function drawCx(){
+  const s = $('#cxIn').value; const r = rle(s); const enc = r.join('');
+  const len = r.reduce((a,t)=> a + (t.includes('×') ? 3 : t.length), 0);
+  $('#cxOut').innerHTML = '<span class="c"># 行程编码（连续 3 个以上相同字符记为「字符×次数」，按 3 个字符计）</span>\n' + r.map(t=> t.includes('×') ? '<span class="s">'+t.replace(/</g,'&lt;')+'</span>' : t.replace(/</g,'&lt;')).join('');
+  $('#cxRatio').textContent = s.length ? Math.round(len/s.length*100)+'%' : '—';
+}
+$$('[data-cx]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-cx', b); $('#cxIn').value = CX[b.dataset.cx]; drawCx(); }));
+$('#cxIn').addEventListener('input', drawCx);
+
+/* 幕 8 · 打包 */
+let pkBase = [];
+function newPk(){ pkBase = Array.from({length:10}, ()=> .6 + Math.random()*.8); }
+function drawPk(){
+  const r = +$('#pkR').value/100; $('#pkRV').textContent = Math.round(r*100)+'%';
+  const sizes = pkBase.map(b=> Math.min(1, b*r));
+  const no = sizes.length;
+  const bins = []; sizes.forEach((s,i)=>{ let k = bins.findIndex(b=> b.used + s <= 1.0001); if(k<0){ bins.push({used:0, items:[]}); k = bins.length-1; } bins[k].used += s; bins[k].items.push([i,s]); });
+  const PAL = ['#3b82f6','#10b981','#f59e0b','#a855f7','#ef4444','#0ea5e9','#14b8a6','#64748b','#ec4899','#84cc16'];
+  let h = '<text x="10" y="16" font-size="11.5" font-weight="750" fill="#5c6a8a">不合并：每段独占一个 4 KB 块</text>';
+  sizes.forEach((s,i)=>{ const x = 10 + i*60; h += '<rect x="'+x+'" y="24" width="52" height="60" rx="6" fill="#fff" stroke="#c9d4e6"/><rect x="'+x+'" y="'+(24+60*(1-s))+'" width="52" height="'+(60*s)+'" rx="6" fill="'+PAL[i]+'" opacity=".8"/>'; });
+  h += '<text x="10" y="120" font-size="11.5" font-weight="750" fill="#5c6a8a">压缩合并：装进同一个块</text>';
+  bins.forEach((bn,k)=>{ const x = 10 + k*60; h += '<rect x="'+x+'" y="128" width="52" height="60" rx="6" fill="#fff" stroke="#0e9a62"/>'; let y = 188; bn.items.forEach(([i,s])=>{ y -= 60*s; h += '<rect x="'+x+'" y="'+y+'" width="52" height="'+(60*s)+'" fill="'+PAL[i]+'" opacity=".8" stroke="#fff"/>'; }); });
+  $('#pkSvg').innerHTML = h; $('#pkNo').textContent = no+' 块'; $('#pkYes').textContent = bins.length+' 块';
+}
+$('#pkNew').addEventListener('click', ()=>{ newPk(); drawPk(); });
+newPk(); bind(['#pkR'], drawPk);
+
+/* 幕 10 · 顺序 */
+let odT = null;
+const OD = [
+  {n:'应用写入 8 个块（含 1 个全零块）', blk:[1,1,0,1,1,1,1,1], z:[], w:[1,1,1,1,1,1,1,1], dup:[], pack:false, label:['A','B','0','A','C','B','D','E']},
+  {n:'① 零块去重：全零块不写盘', z:[2]},
+  {n:'② 内联压缩：每块压小', w:[.45,.5,0,.45,.4,.5,.55,.35]},
+  {n:'③ 内联去重：重复的 A、B 改为引用', dup:[3,5]},
+  {n:'④ 压缩合并：剩下 5 段装进 2 个块', pack:true}
+];
+function odState(s){ const st = {z:[], w:[1,1,1,1,1,1,1,1], dup:[], pack:false}; for(let i=1;i<=s;i++) Object.assign(st, OD[i]); return st; }
+function drawOd(s){
+  const st = odState(s), L = OD[0].label;
+  let h = '<text x="10" y="18" font-size="12" font-weight="750" fill="#5c6a8a">内存中</text>';
+  L.forEach((t,i)=>{ const x = 10 + i*74, gone = st.z.includes(i) || st.dup.includes(i);
+    h += '<rect x="'+x+'" y="28" width="64" height="60" rx="8" fill="#fff" stroke="#c9d4e6"/>';
+    if(st.z.includes(i)) h += '<text x="'+(x+32)+'" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#8d97b2">零块·跳过</text>';
+    else if(st.dup.includes(i)) h += '<text x="'+(x+32)+'" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#8d97b2">→ 引用 '+t+'</text>';
+    else { const w = st.w[i]; h += '<rect x="'+(x+4)+'" y="'+(32+52*(1-w))+'" width="56" height="'+(52*w)+'" rx="6" fill="#0067c5" opacity=".75"/><text x="'+(x+32)+'" y="'+(32+52*(1-w)+Math.min(18,52*w-4))+'" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">'+t+'</text>'; }
+  });
+  h += '<text x="10" y="126" font-size="12" font-weight="750" fill="#5c6a8a">写到盘上</text>';
+  const live = L.map((t,i)=> i).filter(i=> !st.z.includes(i) && !st.dup.includes(i));
+  const n = st.pack ? 2 : live.length;
+  for(let i=0;i<n;i++) h += '<rect x="'+(10+i*74)+'" y="136" width="64" height="50" rx="8" fill="'+(st.pack?'#0e9a62':'#0067c5')+'" opacity="'+(st.pack?.85:.35)+'"/>';
+  h += '<text x="310" y="226" text-anchor="middle" font-size="13" font-weight="780" fill="'+(s===4?'#0e9a62':'#152341')+'">'+OD[s].n+(s===4?' · 8 → 2':'')+'</text>';
+  $('#odSvg').innerHTML = h; $('#odState').textContent = s ? '第 '+s+' / 4 道' : '';
+}
+$('#odRun').addEventListener('click', ()=>{ clearInterval(odT); let s = 0; drawOd(0); odT = setInterval(()=>{ s++; drawOd(s); if(s>=4) clearInterval(odT); }, 1000); });
+$('#odReset').addEventListener('click', ()=>{ clearInterval(odT); drawOd(0); });
+drawOd(0);
+
+/* 幕 11 · 数据类型 */
+const DT = [['虚拟桌面（VDI）',3,2],['虚拟机数据存储',3,2],['数据库',1,3],['数据库的测试副本（未用克隆时）',3,2],['文件共享与办公文档',2,2],['研发代码与日志',2,3],['图片、视频、质检影像',0,0],['已加密的数据',0,0]];
+const dotStr = n=> n ? '●'.repeat(n) : '○';
+$$('[data-sort]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-sort', b); const k = b.dataset.sort==='dd' ? 1 : 2;
+  const rows = DT.slice().sort((a,c)=> c[k]-a[k]);
+  $('#dtRows').innerHTML = '<div class="tw"><table class="dt"><thead><tr><th>数据</th><th style="width:160px">去重</th><th style="width:160px">压缩</th></tr></thead><tbody>'
+    + rows.map(r=> '<tr><td class="h">'+r[0]+'</td><td style="color:'+(r[1]>=3?'var(--green)':r[1]?'var(--blue)':'var(--faint)')+';letter-spacing:2px">'+dotStr(r[1])+'</td><td style="color:'+(r[2]>=3?'var(--green)':r[2]?'var(--blue)':'var(--faint)')+';letter-spacing:2px">'+dotStr(r[2])+'</td></tr>').join('') + '</tbody></table></div>'; }));
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '执行顺序') setTimeout(()=> $('#odRun').click(), 500);
+}
+
+/* 初始化 */
+go(0, true);
+})();
+</script>
+</body>
+</html>

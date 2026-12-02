@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>SnapMirror 复制原理 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+
+.vc.jmp{cursor:pointer}
+.vc .go2{font-size:11.5px;color:var(--blue);font-weight:650;margin-top:8px}
+.res .rt{font-size:19px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ckgrid label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);cursor:pointer}
+.ckgrid input{accent-color:var(--blue)}
+.verdict{font-size:13.2px;border-radius:11px;padding:11px 14px;line-height:1.65}
+.verdict.ok{background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.3);color:#0b7a4e}
+.verdict.warn{background:rgba(213,130,15,.08);border:1px solid rgba(213,130,15,.3);color:#9a5d08}
+.verdict.no{background:rgba(211,58,92,.07);border:1px solid rgba(211,58,92,.28);color:#a3283b}
+.verdict b{font-size:14px}
+.flowp{animation:flow 1.1s linear infinite}
+.rg{grid-template-columns:120px 1fr 96px}
+.btn.sm.dg{background:rgba(211,58,92,.08)}
+</style>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>SnapMirror 复制原理</b><span>TECH 101 · SNAPMIRROR</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">101 · SNAPMIRROR</span></div>
+          <div class="big an" style="--d:.14s">SnapMirror<br>复制原理</div>
+          <div class="sub an" style="--d:.26s">只传变化的块，坏了能切过去，修好能切回来</div>
+          <p class="desc an" style="--d:.34s">SnapMirror 以快照为单位复制：第一次把整个卷传过去，之后只传两个快照之间变化的块，存储效率一路保留。出事时断开关系、目标端直接接管；源站修好后，用反向同步把这段时间的新数据带回去。本页从快照讲起，一步步走完复制、切换、回切，再对比异步、同步和 active sync。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="1">先懂快照</div>
+            <div class="chip" data-jump="2">只传变化</div>
+            <div class="chip" data-jump="6">切换与回切</div>
+            <div class="chip" data-jump="7">异步 vs 同步</div>
+            <div class="chip" data-jump="9">总结</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="源卷快照之间的变化块被传到目标卷">
+            <text x="140" y="40" text-anchor="middle" font-size="15" font-weight="800" fill="#152341">源卷 · 上海</text>
+            <text x="500" y="40" text-anchor="middle" font-size="15" font-weight="800" fill="#152341">目标卷 · 苏州</text>
+            <rect x="30" y="60" width="220" height="300" rx="16" fill="#eaf2fd" stroke="#93b6e4"/>
+            <rect x="390" y="60" width="220" height="300" rx="16" fill="#f5f8fd" stroke="#c9d4e6"/>
+            <g id="cvSrc"></g><g id="cvDst"></g>
+            <path d="M250 210 L390 210" stroke="#0067c5" stroke-width="3" stroke-dasharray="9 7" class="flowp"/>
+            <text x="320" y="196" text-anchor="middle" font-size="12" font-weight="750" fill="#0067c5" class="cv-ok">只传变化的 3 块</text>
+            <text x="320" y="196" text-anchor="middle" font-size="12" font-weight="750" fill="#d33a5c" class="cv-f">源站故障</text>
+            <text x="320" y="232" text-anchor="middle" font-size="11" fill="#5c6a8a" class="cv-ok">快照 9:00 → 10:00</text>
+            <text x="320" y="232" text-anchor="middle" font-size="11" fill="#0e9a62" class="cv-f">目标端接管</text>
+            <rect x="30" y="390" width="580" height="54" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="320" y="414" text-anchor="middle" font-size="13" font-weight="780" fill="#152341" class="cv-ok">基线一次 · 之后每次只传差异 · 存储效率保留</text>
+            <text x="320" y="414" text-anchor="middle" font-size="13" font-weight="780" fill="#0e9a62" class="cv-f">break → 目标可写 · 修好后 reverse resync 回切</text>
+            <text x="320" y="434" text-anchor="middle" font-size="11" fill="#8d97b2">SnapMirror 异步复制</text>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>1 次</b><span>基线全量，之后只传增量</span></div>
+        <div class="kpi g"><b>保留</b><span>去重压缩后的效率随复制保留</span></div>
+        <div class="kpi t"><b>RPO = 0</b><span>同步复制正常运行时</span></div>
+        <div class="kpi v"><b>≤ 10 ms</b><span>同步复制支持的网络时延</span></div>
+        <div class="kpi o"><b>7 + 52</b><span>XDPDefault 默认保留的日快照与周快照</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 快照 ══════════════════ -->
+  <section class="scene" data-sec="先懂快照" data-nav="快照是指针">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>先懂快照 · 01</span></div>
+        <h1>快照不复制数据，<span class="g">只冻结一份「指针表」</span></h1>
+        <p class="lead">ONTAP 写新数据时不覆盖旧块，而是写到新位置、更新指针。打快照就是把当时的指针表冻结下来：旧块被快照引用着就不会释放。按步骤看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="snTake">① 9:00 打快照</button>
+            <button class="btn" id="snWrite">② 修改块 B</button>
+            <button class="btn sm" id="snReset">重置</button>
+          </div>
+          <svg viewBox="0 0 620 230" id="snSvg" style="max-height:290px"></svg>
+          <p class="note" id="snNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>所以</h3>
+            <div class="li ok">打快照几乎瞬间完成，不占额外空间</div>
+            <div class="li ok">之后只有被修改的块才多占空间（旧版本留给快照）</div>
+            <div class="li ok">两个快照的指针表一比，就知道哪些块变了，这正是 SnapMirror 增量的依据</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 增量 ══════════════════ -->
+  <section class="scene" data-sec="复制原理" data-nav="只传变化">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>复制原理 · 01</span></div>
+        <h1>之后每一次：<span class="g">只传两个快照之间变化的块</span></h1>
+        <p class="lead">第一次（基线）把整个卷连同快照传过去，之后每到计划时间，源端打新快照，和上一次的共同快照比较，只把变化的块传过去。点击源卷上的块模拟修改，然后按「更新」。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="icUpd">▶ 更新（snapmirror update）</button>
+            <button class="btn sm" id="icReset">重置</button>
+            <span class="hint" style="margin-left:auto">点击左边的块修改它</span>
+          </div>
+          <svg viewBox="0 0 620 240" id="icSvg" style="max-height:300px"></svg>
+          <div class="stbody" id="icMsg" style="min-height:52px;margin-top:8px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="icTot">—</b><span>累计传输的块</span></div>
+            <div class="kpi g"><b id="icSave">—</b><span>相比每次全量少传</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>要点</h3>
+            <div class="li">同一个块改了多次，只传最后一次的版本</div>
+            <div class="li">只在源端读块级差异，不需要扫描文件</div>
+            <div class="li">目标端保留的快照按策略决定，见「镜像与归档」</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · 计划与 RPO ══════════════════ -->
+  <section class="scene" data-sec="复制原理" data-nav="计划与 RPO">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>复制原理 · 02</span></div>
+        <h1>多久复制一次：<span class="g">决定最多丢多少</span></h1>
+        <p class="lead">异步复制按计划运行。出事时最多丢失的，是从上一次传完到出事之间的数据：最坏情况约等于「间隔 + 一次传输的时间」。拖动滑块看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入</h3>
+          <label class="rg"><span>复制间隔</span><input type="range" id="rpInt" min="0" max="6" step="1" value="3"><b id="rpIntV" class="mono"></b></label>
+          <label class="rg"><span>每小时变化量</span><input type="range" id="rpChg" min="1" max="500" step="1" value="40"><b id="rpChgV" class="mono"></b></label>
+          <label class="rg"><span>复制带宽</span><input type="range" id="rpBw" min="10" max="10000" step="10" value="500"><b id="rpBwV" class="mono"></b></label>
+          <svg viewBox="0 0 560 90" id="rpSvg" style="width:100%;margin-top:6px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="rpXfer">—</b><span>每次传输量</span></div>
+            <div class="kpi v"><b id="rpT">—</b><span>每次传输耗时</span></div>
+            <div class="kpi o"><b id="rpWorst">—</b><span>最坏情况下丢失的时长</span></div>
+          </div>
+          <div class="verdict an" id="rpRes" style="--d:.2s"></div>
+          <p class="note an" style="--d:.22s">示意计算，未计数据缩减与网络压缩；实际以复制监控中的传输量和时长为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 镜像与归档 ══════════════════ -->
+  <section class="scene" data-sec="策略" data-nav="镜像与归档">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>策略 · 01</span></div>
+        <h1>目标端留哪些快照：<span class="g">镜像、归档，还是两者都要</span></h1>
+        <p class="lead">同样是 SnapMirror，策略不同，目标端的用途就不同。切换策略，看目标端保留的快照。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-pol="mir" data-toggle-group="pol">MirrorAllSnapshots · 镜像</button>
+            <button class="btn" data-pol="vault" data-toggle-group="pol">XDPDefault · 归档</button>
+            <button class="btn" data-pol="mv" data-toggle-group="pol">MirrorAndVault</button>
+          </div>
+          <svg viewBox="0 0 620 210" id="polSvg" style="max-height:270px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s"><h3 id="polT"></h3><div id="polB"></div></div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>归档目标放到 SnapLock 上</h3>
+            <div class="li">归档的目标卷建在 SnapLock Compliance 聚合上，就是隔离库，另见「分层备份与磁带归档」专题（即将上线）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 复制不等于备份 ══════════════════ -->
+  <section class="scene" data-sec="策略" data-nav="复制不等于备份">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>策略 · 02</span></div>
+        <h1>最常见的误区：<span class="g">「有复制，就不用备份了」</span></h1>
+        <p class="lead">镜像忠实地复制源端的一切，包括误删和被加密的数据。选一种事故，看只有镜像和镜像加归档的区别。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:13px">
+        <button class="btn on" data-my="del" data-toggle-group="my">误删了一个目录</button>
+        <button class="btn" data-my="rw" data-toggle-group="my">勒索软件加密</button>
+        <button class="btn" data-my="site" data-toggle-group="my">源站点整体故障</button>
+      </div>
+      <div class="g2">
+        <div class="panel an" style="--d:.14s"><h3>只有镜像</h3><div id="myMir"></div></div>
+        <div class="panel tint an" style="--d:.18s"><h3>镜像 + 归档（保留历史快照）</h3><div id="myVault"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 切换与回切 ══════════════════ -->
+  <section class="scene" data-sec="切换与回切" data-nav="切换与回切">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>切换与回切 · 01</span></div>
+        <h1>出事、接管、修好、切回：<span class="g">四个命令走完</span></h1>
+        <p class="lead">按顺序操作。注意最后一步：源站修好后，选「resync」还是「反向同步」，结果完全不同。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn dg" id="foFail">① 源站故障</button>
+            <button class="btn" id="foBreak">② break：目标可写</button>
+            <button class="btn" id="foWrite">③ 目标端继续写入</button>
+          </div>
+          <div class="btnrow" style="margin-bottom:12px">
+            <span class="hint">④ 源站修好后：</span>
+            <button class="btn" id="foResync">直接 resync</button>
+            <button class="btn" id="foRev">反向同步（reverse resync）</button>
+            <button class="btn sm" id="foReset">重置</button>
+          </div>
+          <svg viewBox="0 0 620 210" id="foSvg" style="max-height:260px"></svg>
+          <div class="stbody" id="foMsg" style="min-height:56px;margin-top:8px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>四个命令</h3>
+            <div class="li"><b>update</b>：手动触发一次增量传输</div>
+            <div class="li"><b>break</b>：断开关系，目标卷变为可写，业务切到目标端</div>
+            <div class="li"><b>resync</b>：在目标端执行，重新建立原方向的复制，目标回滚到共同快照</div>
+            <div class="li"><b>反向同步</b>：把方向反过来，目标端变成源，把切换期间的新数据同步回原源站，之后再切回原方向</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>记住一句话</h3>
+            <div class="li warn">break 之后目标端写过新数据，回切前一定先反向同步，否则直接 resync 会把这段数据丢掉</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · 写入确认 ══════════════════ -->
+  <section class="scene" data-sec="异步与同步" data-nav="写入确认的时机">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>异步与同步 · 01</span></div>
+        <h1>异步和同步的区别，<span class="g">只在「什么时候告诉应用写好了」</span></h1>
+        <p class="lead">按「写入」看一次写操作在两种模式下的时间线。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-ack="async" data-toggle-group="ack">异步</button>
+            <button class="btn" data-ack="sync" data-toggle-group="ack">同步</button>
+            <button class="btn" id="ackRun">▶ 写入</button>
+          </div>
+          <svg viewBox="0 0 620 220" id="ackSvg" style="max-height:280px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s"><h3 id="ackT"></h3><div id="ackB"></div></div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>同步复制的前提</h3>
+            <div class="li">网络时延不超过 10 ms，通常是同城或邻近园区</div>
+            <div class="li"><b>链路断了</b>：Sync 模式主站照常写入，暂时不同步；StrictSync 模式主站写入失败，两边始终一致</div>
+            <div class="li">支持 FC、iSCSI、NVMe/TCP、FC-NVMe、SMB 2.0 以上、NFS v4.0 / 4.1 / 4.2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 怎么选 ══════════════════ -->
+  <section class="scene" data-sec="异步与同步" data-nav="怎么选">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>异步与同步 · 03</span></div>
+        <h1>三种复制，<span class="g">按能丢多少、能停多久来选</span></h1>
+        <p class="lead">选一个业务场景，看建议。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <button class="btn on" data-pick="file" data-toggle-group="pick">文件共享、研发数据</button>
+        <button class="btn" data-pick="erp" data-toggle-group="pick">ERP、MES 数据库</button>
+        <button class="btn" data-pick="mes0" data-toggle-group="pick">停不起的核心产线系统</button>
+        <button class="btn" data-pick="far" data-toggle-group="pick">异地（数百公里外）</button>
+      </div>
+      <div class="tw an" style="--d:.14s">
+        <table class="dt pick">
+          <thead><tr><th style="width:150px">方式</th><th>RPO</th><th>RTO</th><th>距离</th><th>适合</th></tr></thead>
+          <tbody>
+            <tr data-k="async"><td class="h">SnapMirror 异步</td><td>按计划间隔</td><td>手动切换</td><td>不限</td><td>大多数数据、异地容灾</td></tr>
+            <tr data-k="sync"><td class="h">SnapMirror 同步</td><td>零（StrictSync 始终为零）</td><td>手动切换，较低</td><td>时延 ≤ 10 ms</td><td>不能丢数据的数据库</td></tr>
+            <tr data-k="as"><td class="h">SnapMirror active sync</td><td>零</td><td>零，自动切换</td><td>同城或邻近</td><td>停不起的关键业务</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel tint an" style="--d:.18s;margin-top:13px"><h3 id="pickT"></h3><p id="pickB" style="font-size:13px;color:var(--dim)"></p></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary · 101</span></div>
+        <h1>SnapMirror：<span class="g">快照为单位，只传变化，切得过去也切得回来</span></h1>
+        <p class="lead">基线一次、之后增量；策略决定目标端是镜像还是带历史的归档；break 接管、反向同步回切；按能丢多少、能停多久在异步、同步与 active sync 之间选择。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">原理</span><div class="t">快照差异</div><div class="d">比较两个快照，只传变化的块，效率保留。</div></div>
+        <div class="vc"><span class="k">策略</span><div class="t">镜像与归档</div><div class="d">镜像用于容灾，归档保留历史；复制不等于备份。</div></div>
+        <div class="vc"><span class="k">切换</span><div class="t">break · 反向同步</div><div class="d">回切前先反向同步，保住切换期间的数据。</div></div>
+        <div class="vc"><span class="k">选择</span><div class="t">异步 · 同步 · active sync</div><div class="d">从按计划到零 RPO、零 RTO。</div></div>
+      </div>
+      <div class="g2 an" style="--d:.18s;margin-top:13px">
+        <div class="panel">
+          <h3>一句话讲给客户</h3>
+          <p style="font-size:14px;color:var(--ink);line-height:1.8">「第一次传全部，之后只传变化的块；出事时备站直接接管，修好后把这段时间的新数据带回去再切回来。」</p>
+        </div>
+        <div class="panel tint">
+          <h3>想深入</h3>
+          <div class="li">零 RPO 零 RTO 的双活，见 <a class="xl" href="../sm-as-nas/" target="_blank" rel="noopener">Bay 07 ↗</a> · <a class="xl" href="../biz-continuity/" target="_blank" rel="noopener">Bay 19 ↗</a></div>
+          <div class="li">用 SnapMirror 做换代迁移，另见「存储换代与数据迁移」专题（即将上线）</div>
+          <p class="note">依据 ONTAP 文档：SnapMirror 灾难恢复与数据传输、归档、重新同步、同步复制基础、active sync 概述。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+const li = (arr, cls)=> arr.map(t=> '<div class="li' + (cls ? ' ' + cls : '') + '">' + t + '</div>').join('');
+const fmtT = s=> s>=3600 ? (s/3600).toFixed(1)+' 小时' : s>=60 ? (s/60).toFixed(s<600?1:0)+' 分钟' : Math.max(1,Math.round(s))+' 秒';
+function bind(ids, fn){ ids.forEach(s=> $(s).addEventListener('input', fn)); fn(); }
+const blk = (x,y,t,fill,stroke,tc)=> '<rect x="'+x+'" y="'+y+'" width="40" height="34" rx="6" fill="'+fill+'" stroke="'+(stroke||'transparent')+'"/><text x="'+(x+20)+'" y="'+(y+22)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+(tc||'#fff')+'">'+t+'</text>';
+
+/* 步骤条 */
+$$('[data-steps]').forEach(box=>{
+  const body = $('#' + box.dataset.steps + 'Body'), sts = $$('.st', box);
+  const show = st=>{ sts.forEach(x=> x.classList.toggle('on', x===st)); const [p,o] = st.dataset.p.split('|');
+    body.innerHTML = '<h4>'+st.dataset.h+'</h4><p>'+p+'</p>'+(o?'<p style="margin-top:6px;color:var(--teal);font-weight:650">'+o+'</p>':''); };
+  sts.forEach(st=> st.addEventListener('click', ()=> show(st))); show(sts[0]);
+});
+
+/* 封面 */
+(function(){
+  let s = '', d = '';
+  const ch = [2,5,9];
+  for(let i=0;i<12;i++){ const x = 50 + (i%4)*48, y = 80 + Math.floor(i/4)*50;
+    s += blk(x,y,String.fromCharCode(65+i), ch.includes(i)?'#d5820f':'#0067c5');
+    d += blk(x+360,y,String.fromCharCode(65+i), ch.includes(i)?'#d5820f':'#5b8fd6'); }
+  s += '<text x="140" y="250" text-anchor="middle" font-size="11.5" fill="#5c6a8a">橙色：9:00 之后变化的块</text>';
+  $('#cvSrc').innerHTML = s; $('#cvDst').innerHTML = d;
+})();
+
+/* 幕 2 · 快照 */
+let sn = 0;
+function drawSn(){
+  let h = '<text x="20" y="22" font-size="12" font-weight="750" fill="#5c6a8a">盘上的块</text>';
+  const blocks = ['A','B','C','D'];
+  blocks.forEach((b,i)=> h += blk(30+i*56, 34, b, '#0067c5'));
+  if(sn>=2) h += blk(30+4*56, 34, "B'", '#d5820f');
+  h += '<rect x="20" y="110" width="250" height="90" rx="12" fill="#eaf2fd" stroke="#93b6e4"/><text x="145" y="165" text-anchor="middle" font-size="12.5" font-weight="780" fill="#123a7a">活动文件系统</text>';
+  blocks.forEach((b,i)=>{ const tx = (sn>=2 && i===1) ? 30+4*56+20 : 30+i*56+20; h += '<path d="M'+(40+i*58)+' 110 L'+tx+' 68" stroke="#0067c5" stroke-width="1.6"/>'; });
+  if(sn>=1){
+    h += '<rect x="330" y="110" width="250" height="90" rx="12" fill="#f3f0fd" stroke="#6a5ad4"/><text x="455" y="165" text-anchor="middle" font-size="12.5" font-weight="780" fill="#6a5ad4">快照 9:00（冻结）</text>';
+    blocks.forEach((b,i)=> h += '<path d="M'+(350+i*58)+' 110 L'+(50+i*56)+' 68" stroke="#6a5ad4" stroke-width="1.4" stroke-dasharray="4 3"/>');
+  }
+  $('#snSvg').innerHTML = h;
+  $('#snNote').textContent = sn===0 ? '活动文件系统的指针指向 A、B、C、D。' : sn===1 ? '快照只是复制了一份指针，指向同样的四个块，没有复制数据。' : "修改 B：新内容写到新块 B'，活动文件系统改指 B'；快照仍指向旧的 B，所以 9:00 的内容还在。";
+}
+$('#snTake').addEventListener('click', ()=>{ sn = 1; drawSn(); });
+$('#snWrite').addEventListener('click', ()=>{ sn = 2; drawSn(); });
+$('#snReset').addEventListener('click', ()=>{ sn = 0; drawSn(); });
+drawSn();
+
+/* 幕 4 · 增量 */
+const NB = 16;
+let ic = {chg:new Set(), ver:Array(NB).fill(1), dst:Array(NB).fill(1), tot:0, ups:0, snap:1};
+function drawIc(flash){
+  let h = '<text x="135" y="18" text-anchor="middle" font-size="12.5" font-weight="780" fill="#123a7a">源卷 · 快照 '+ic.snap+' 之后</text><text x="485" y="18" text-anchor="middle" font-size="12.5" font-weight="780" fill="#152341">目标卷</text>';
+  for(let i=0;i<NB;i++){
+    const x = 30 + (i%4)*52, y = 30 + Math.floor(i/4)*46, c = ic.chg.has(i);
+    h += '<g class="icb" data-i="'+i+'" style="cursor:pointer">'+blk(x,y,'v'+ic.ver[i], c?'#d5820f':'#0067c5')+'</g>';
+    h += blk(x+350,y,'v'+ic.dst[i], flash && flash.includes(i) ? '#0e9a62' : '#5b8fd6');
+  }
+  h += '<path d="M250 120 L370 120" stroke="#0067c5" stroke-width="3" stroke-dasharray="9 7" class="'+(flash?'flowp':'')+'"/>';
+  $('#icSvg').innerHTML = h;
+  $$('#icSvg .icb').forEach(g=> g.addEventListener('click', ()=>{ const i = +g.dataset.i; ic.ver[i]++; ic.chg.add(i); $('#icMsg').innerHTML = '已修改 '+ic.chg.size+' 个块（同一块改多次只算一次）。'; drawIc(); }));
+  $('#icTot').textContent = ic.tot ? ic.tot+' 块' : '—';
+  $('#icSave').textContent = ic.ups ? Math.round((1 - ic.tot/(ic.ups*NB))*100)+'%' : '—';
+}
+$('#icUpd').addEventListener('click', ()=>{
+  const ch = [...ic.chg]; ch.forEach(i=> ic.dst[i] = ic.ver[i]); ic.tot += ch.length; ic.ups++; ic.snap++;
+  $('#icMsg').innerHTML = '打快照 '+ic.snap+'，与快照 '+(ic.snap-1)+' 比较：传输 <b>'+ch.length+'</b> 个变化的块，而不是全部 '+NB+' 个。';
+  ic.chg = new Set(); drawIc(ch); setTimeout(()=> drawIc(), 900);
+});
+$('#icReset').addEventListener('click', ()=>{ ic = {chg:new Set(), ver:Array(NB).fill(1), dst:Array(NB).fill(1), tot:0, ups:0, snap:1}; $('#icMsg').innerHTML = '点击左边的块修改它，然后按「更新」。'; drawIc(); });
+$('#icMsg').innerHTML = '点击左边的块修改它，然后按「更新」。'; drawIc();
+
+/* 幕 5 · RPO */
+const INT = [['5 分钟',5],['15 分钟',15],['30 分钟',30],['1 小时',60],['4 小时',240],['12 小时',720],['24 小时',1440]];
+bind(['#rpInt','#rpChg','#rpBw'], ()=>{
+  const it = INT[+$('#rpInt').value], chg = +$('#rpChg').value, bw = +$('#rpBw').value;
+  $('#rpIntV').textContent = it[0]; $('#rpChgV').textContent = chg+' GB'; $('#rpBwV').textContent = bw>=1000 ? (bw/1000).toFixed(1)+' Gb/s' : bw+' Mb/s';
+  const gb = chg*it[1]/60, sec = gb*8000/bw, worst = it[1]*60 + sec;
+  $('#rpXfer').textContent = gb>=1000 ? (gb/1000).toFixed(1)+' TB' : gb.toFixed(gb<10?1:0)+' GB'; $('#rpT').textContent = fmtT(sec); $('#rpWorst').textContent = fmtT(worst);
+  const r = $('#rpRes');
+  if(sec > it[1]*60){ r.className='verdict no'; r.innerHTML='<b>传不完</b>：一次传输比间隔还长，复制会越积越多。加大带宽或拉长间隔。'; }
+  else if(sec > it[1]*30){ r.className='verdict warn'; r.innerHTML='<b>偏紧</b>：传输占了间隔的一半以上，变化高峰时可能跟不上。'; }
+  else { r.className='verdict ok'; r.innerHTML='<b>跟得上</b>：每次传输在间隔内完成，最坏丢失约 '+fmtT(worst)+'。'; }
+  const W = 520, sc = W/Math.max(worst,1);
+  $('#rpSvg').innerHTML = '<rect x="20" y="20" width="'+(it[1]*60*sc)+'" height="24" rx="5" fill="#93b6e4"/><rect x="'+(20+it[1]*60*sc)+'" y="20" width="'+Math.max(2,sec*sc)+'" height="24" rx="5" fill="#d5820f"/>'
+    + '<text x="20" y="66" font-size="11" fill="#5c6a8a"><tspan fill="#5b8fd6">■</tspan> 等待下次复制　<tspan fill="#d5820f">■</tspan> 传输中　合起来是最坏情况下的数据丢失窗口</text>';
+});
+
+/* 幕 7 · 策略 */
+const POL = {
+  mir:{t:'MirrorAllSnapshots：镜像', b:['目标端是源端的完整镜像，保留的快照与源端一致','用于容灾：出事时 break 接管','源端删掉的快照，目标端也会删掉'], dst:['10:00','09:00','08:00'], hist:false},
+  vault:{t:'XDPDefault：归档', b:['只传带指定标签的快照，目标端按自己的规则保留更久','默认保留 7 个日快照、52 个周快照','更新时不额外创建新快照；用于长期保留，取代旧的 SnapVault'], dst:['周 52','…','周 1','日 7','…','日 1'], hist:true},
+  mv:{t:'MirrorAndVault：一份关系两种用途', b:['既是容灾镜像，又在目标端保留更长的历史快照','少管一套关系，适合大多数场景'], dst:['10:00','09:00','日 7','…','周 52'], hist:true}
+};
+$$('[data-pol]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-pol', b); const d = POL[b.dataset.pol];
+  let h = '<rect x="20" y="30" width="230" height="150" rx="13" fill="#eaf2fd" stroke="#93b6e4"/><text x="135" y="54" text-anchor="middle" font-size="12.5" font-weight="780" fill="#123a7a">源卷 · 保留 3 个快照</text>';
+  ['10:00','09:00','08:00'].forEach((t,i)=> h += '<rect x="40" y="'+(68+i*34)+'" width="190" height="26" rx="6" fill="#fff" stroke="#c9d4e6"/><text x="135" y="'+(86+i*34)+'" text-anchor="middle" font-size="11.5" fill="#152341">快照 '+t+'</text>');
+  h += '<rect x="370" y="30" width="230" height="170" rx="13" fill="'+(d.hist?'#f3f0fd':'#f5f8fd')+'" stroke="'+(d.hist?'#6a5ad4':'#c9d4e6')+'"/><text x="485" y="54" text-anchor="middle" font-size="12.5" font-weight="780" fill="#152341">目标卷 · 保留 '+(d.hist?'更长的历史':'与源相同')+'</text>';
+  d.dst.forEach((t,i)=> h += '<rect x="390" y="'+(64+i*22)+'" width="190" height="18" rx="5" fill="#fff" stroke="#c9d4e6"/><text x="485" y="'+(77+i*22)+'" text-anchor="middle" font-size="10.5" fill="#152341">'+t+'</text>');
+  h += '<path d="M250 105 L370 105" stroke="#0067c5" stroke-width="3" stroke-dasharray="9 7" class="flowp"/>';
+  $('#polSvg').innerHTML = h; $('#polT').textContent = d.t; $('#polB').innerHTML = li(d.b);
+}));
+
+/* 幕 8 · 误区 */
+const MY = {
+  del:[['下次复制时，删除也被复制到目标端','目标端只有最近的快照，删除前的版本可能已经轮换掉'],['从目标端保留的历史快照里找回删除前的版本','保留越久，越能找回很久以前误删的东西']],
+  rw:[['加密后的数据会被复制到目标端','如果发现得晚，目标端的快照可能也都是加密后的'],['从加密发生前的历史快照恢复','再把归档目标放到 SnapLock 上，攻击者删不掉']],
+  site:[['目标端接管业务，这正是镜像的用途','break 后即可提供服务'],['同样可以接管','同时还保留了历史版本']]
+};
+$$('[data-my]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-my', b); const d = MY[b.dataset.my]; const k = b.dataset.my;
+  $('#myMir').innerHTML = li(d[0], k==='site'?'ok':'warn'); $('#myVault').innerHTML = li(d[1],'ok'); }));
+
+/* 幕 9 · 切换与回切 */
+let fo = {fail:false, brk:false, w:false, end:''};
+function drawFo(){
+  const srcDown = fo.fail && !fo.end, dstW = fo.brk && !fo.end;
+  let h = '<rect x="20" y="30" width="220" height="110" rx="13" fill="'+(srcDown?'#fdf0f2':'#eaf2fd')+'" stroke="'+(srcDown?'#e08b98':'#93b6e4')+'"/><text x="130" y="58" text-anchor="middle" font-size="13.5" font-weight="780" fill="#152341">上海 · 原源站</text>'
+    + '<text x="130" y="84" text-anchor="middle" font-size="12" fill="'+(srcDown?'#d33a5c':'#5c6a8a')+'">'+(srcDown?'故障':fo.end==='rev'?'已同步回切换期间的数据，恢复为源':fo.end==='rs'?'恢复为源':'提供服务')+'</text>'
+    + '<rect x="380" y="30" width="220" height="110" rx="13" fill="'+(dstW?'#f0faf5':'#f5f8fd')+'" stroke="'+(dstW?'#0e9a62':'#c9d4e6')+'"/><text x="490" y="58" text-anchor="middle" font-size="13.5" font-weight="780" fill="#152341">苏州 · 目标站</text>'
+    + '<text x="490" y="84" text-anchor="middle" font-size="12" fill="'+(dstW?'#0e9a62':'#5c6a8a')+'">'+(dstW?'可写，接管业务':'只读镜像')+'</text>';
+  if(fo.w && !fo.end) h += '<rect x="430" y="98" width="120" height="26" rx="6" fill="#0e9a62" opacity=".85"/><text x="490" y="116" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">切换期间的新数据</text>';
+  if(fo.end==='rev') h += '<rect x="70" y="98" width="120" height="26" rx="6" fill="#0e9a62" opacity=".85"/><text x="130" y="116" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">切换期间的新数据</text>';
+  const arrow = fo.brk && !fo.end ? '' : fo.end==='rev' ? '<path d="M380 85 L240 85" stroke="#0e9a62" stroke-width="3" stroke-dasharray="9 7" class="flowp"/>' : '<path d="M240 85 L380 85" stroke="'+(srcDown?'#e08b98':'#0067c5')+'" stroke-width="3" stroke-dasharray="9 7" class="'+(srcDown?'':'flowp')+'"/>';
+  h += arrow;
+  if(fo.brk && !fo.end) h += '<text x="310" y="90" text-anchor="middle" font-size="12" font-weight="800" fill="#d5820f">关系已断开</text>';
+  $('#foSvg').innerHTML = h;
+}
+function foMsg(t){ $('#foMsg').innerHTML = t; }
+$('#foFail').addEventListener('click', ()=>{ fo = {fail:true, brk:false, w:false, end:''}; drawFo(); foMsg('源站故障：目标端有截至最后一次传输的数据，但还是只读的。'); });
+$('#foBreak').addEventListener('click', ()=>{ if(!fo.fail){ foMsg('先模拟源站故障。'); return; } fo.brk = true; drawFo(); foMsg('<b>snapmirror break</b>：关系断开，目标卷变为可写，业务切到苏州。'); });
+$('#foWrite').addEventListener('click', ()=>{ if(!fo.brk){ foMsg('先执行 break。'); return; } fo.w = true; drawFo(); foMsg('业务在苏州继续运行，产生了源站没有的新数据。'); });
+$('#foResync').addEventListener('click', ()=>{ if(!fo.brk){ foMsg('先走完前面的步骤。'); return; } const lost = fo.w; fo.end = 'rs'; drawFo();
+  foMsg(lost ? '<b style="color:var(--red)">直接 resync</b>：目标卷回滚到最近的共同快照，切换期间写入的新数据<b>被丢弃</b>，恢复为原方向复制。' : '直接 resync：目标端没有新写入，回滚不丢数据，恢复为原方向复制。'); });
+$('#foRev').addEventListener('click', ()=>{ if(!fo.brk){ foMsg('先走完前面的步骤。'); return; } fo.end = 'rev'; drawFo();
+  foMsg('<b style="color:var(--green)">反向同步</b>：方向反过来，苏州作为源，把切换期间的新数据同步回上海；确认后再切回原方向。数据<b>不丢</b>。'); });
+$('#foReset').addEventListener('click', ()=>{ fo = {fail:false, brk:false, w:false, end:''}; drawFo(); foMsg('按 ① 到 ④ 的顺序操作。'); });
+foMsg('按 ① 到 ④ 的顺序操作。'); drawFo();
+
+/* 幕 11 · 写入确认 */
+let ackMode = 'async', ackT = null;
+function drawAck(step){
+  const sync = ackMode==='sync';
+  let h = '<g font-size="12.5" font-weight="780" fill="#152341"><text x="70" y="24" text-anchor="middle">应用</text><text x="310" y="24" text-anchor="middle">源站</text><text x="550" y="24" text-anchor="middle">目标站</text></g>';
+  [70,310,550].forEach(x=> h += '<path d="M'+x+' 34 L'+x+' 200" stroke="#c9d4e6" stroke-dasharray="4 4"/>');
+  const ev = sync ? [[70,310,'写入','#0067c5'],[310,550,'同步发送','#6a5ad4'],[550,310,'目标确认','#6a5ad4'],[310,70,'确认写好','#0e9a62']]
+                  : [[70,310,'写入','#0067c5'],[310,70,'确认写好','#0e9a62'],[310,550,'按计划稍后复制','#8d97b2']];
+  ev.forEach((e,i)=>{ if(i>=step) return; const y = 54 + i*38; h += '<path d="M'+e[0]+' '+y+' L'+e[1]+' '+y+'" stroke="'+e[3]+'" stroke-width="2.6" marker-end="url(#ah)"/><text x="'+((e[0]+e[1])/2)+'" y="'+(y-6)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="'+e[3]+'">'+e[2]+'</text>'; });
+  h = '<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8d97b2"/></marker></defs>' + h;
+  $('#ackSvg').innerHTML = h;
+}
+$$('[data-ack]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-ack', b); ackMode = b.dataset.ack; clearInterval(ackT); drawAck(9);
+  const sync = ackMode==='sync';
+  $('#ackT').textContent = sync ? '同步：两边都写好才确认' : '异步：源站写好就确认';
+  $('#ackB').innerHTML = li(sync ? ['应用要等目标站也写好才收到确认，每次写入多一个往返','正常运行时 RPO 为零','距离受限：往返时延直接加到每次写入上'] : ['应用写入不受距离影响','数据按计划批量复制，出事时可能丢最近一段','距离不限，适合异地']); }));
+$('#ackRun').addEventListener('click', ()=>{ clearInterval(ackT); let s = 0; drawAck(0); ackT = setInterval(()=>{ s++; drawAck(s); if(s>=4) clearInterval(ackT); }, 600); });
+
+/* 幕 13 · 怎么选 */
+const PK = {
+  file:['async','文件共享、研发数据：异步','能接受丢失最近一段时间的数据，按小时或更短的间隔复制，距离不限，成本最低。'],
+  erp:['sync','ERP、MES 数据库：同步（同城）+ 异步（异地）','同城用同步做到零数据丢失；异地再加一份异步复制，防区域性灾难（两种关系如何组合以官方兼容性说明为准）。'],
+  mes0:['as','停不起的核心产线系统：active sync','零 RPO、零 RTO，自动切换，产线不需要人工介入；需要同城两个站点和 Mediator。'],
+  far:['async','数百公里外的异地：异步','同步复制要求时延不超过 10 ms，远距离只能用异步。']
+};
+$$('[data-pick]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-pick', b); const d = PK[b.dataset.pick];
+  $$('table.pick tbody tr').forEach(r=>{ r.style.background = r.dataset.k===d[0] || (b.dataset.pick==='erp' && r.dataset.k==='async') ? 'rgba(14,154,98,.08)' : ''; r.style.opacity = r.dataset.k===d[0] || (b.dataset.pick==='erp' && r.dataset.k==='async') ? 1 : .45; });
+  $('#pickT').textContent = d[1]; $('#pickB').textContent = d[2]; }));
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '基线传输') setTimeout(()=> $('#blRun').click(), 500);
+}
+
+/* 初始化 */
+go(0, true);
+})();
+</script>
+</body>
+</html>

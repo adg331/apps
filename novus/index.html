@@ -1203,7 +1203,7 @@ var _hmt = _hmt || [];
       <div class="an">
         <div class="secmark" style="--ac:#0c8e86"><i></i><span>交付与选型 · 05</span></div>
         <h1>公开案例：<span class="g">GPU 云与主权 AI 云</span>服务商</h1>
-        <p class="lead">Novus 发布后，已有 GPU 云与欧洲主权 AI 云服务商公开宣布采用或联合介绍。另有一家欧洲服务商选择了基于 ONTAP 的主权 AI 组合。切换查看各案例的分工。</p>
+        <p class="lead">NetApp 在 Q2 FY27 财报中确认了首个 Novus 客户：欧洲主权 AI 云服务商 Nebul；GPU 云服务商 Lambda 曾与 NetApp 联合介绍 Novus 的实际使用。另有欧洲服务商 emma 作为主权云客户，选择了基于 ONTAP 的组合。切换查看各案例的分工。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
 
@@ -1225,10 +1225,11 @@ var _hmt = _hmt || [];
             <table class="dt">
               <thead><tr><th>服务商</th><th>NetApp 方案</th><th style="width:118px">公开状态</th></tr></thead>
               <tbody>
-                <tr><td class="h">Nebul</td><td>Novus</td><td><span class="tag b">宣布采用</span><br><span class="hint">2026-11-10</span></td></tr>
+                <tr><td class="h">Nebul</td><td>Novus</td><td><span class="tag b">首个客户</span><br><span class="hint">NetApp 称 · 2026-12-01</span></td></tr>
                 <tr><td class="h">Lambda</td><td>Novus</td><td><span class="tag b">联合介绍</span><br><span class="hint">2026-09-30</span></td></tr>
-                <tr><td class="h">emma</td><td>ONTAP（文件 + 对象）</td><td><span class="tag n">战略合作</span><br><span class="hint">2026 年 10–11 月</span></td></tr>
-                <tr><td class="h">美国大型 GPU 云（未具名）</td><td>未公开</td><td><span class="tag n">NetApp 财报提及</span></td></tr>
+                <tr><td class="h">emma</td><td>ONTAP（文件 + 对象）</td><td><span class="tag n">主权云客户</span><br><span class="hint">NetApp 称 · 2026-12-01</span></td></tr>
+                <tr><td class="h">Mistral AI、Space42</td><td>未公开</td><td><span class="tag n">主权云客户</span><br><span class="hint">NetApp 称 · 2026-12-01</span></td></tr>
+                <tr><td class="h">美国大型 GPU 云（未具名）</td><td>未公开</td><td><span class="tag n">NetApp 财报提及</span><br><span class="hint">FY26 Q4</span></td></tr>
               </tbody>
             </table>
           </div>
@@ -1240,7 +1241,7 @@ var _hmt = _hmt || [];
         <div class="vc"><span class="k">两种组合</span><div class="t">Novus 或 ONTAP</div><div class="d">万卡级共享命名空间选 Novus；需要文件与对象统一、多租户的主权 AI 平台，也可直接基于 ONTAP 组合。</div></div>
         <div class="vc"><span class="k">评估建议</span><div class="t">以公开状态为准</div><div class="d">上述案例均未公布部署规模、性能数据与上线时间，评估时建议向 NetApp 索取可参考的部署资料。</div></div>
       </div>
-      <p class="note an" style="--d:.3s">依据 NetApp 2026-11-10 Nebul 公告、NetApp 与 emma 合作公告、INSIGHT 2026 主题演讲，以及 ITPro、StorageNewsletter、HPCwire 报道整理；信息时点 2026 年 11 月。</p>
+      <p class="note an" style="--d:.3s">依据 NetApp Q2 FY27 财报材料（2026-12-01）、2026-11-10 Nebul 公告、NetApp 与 emma 合作公告、INSIGHT 2026 主题演讲，以及 ITPro、StorageNewsletter、HPCwire 报道整理；「首个客户」「主权云客户」为 NetApp 口径；信息时点 2026 年 12 月。</p>
     </div>
   </section>
 
@@ -1608,7 +1609,7 @@ function playIo(){
 const TL = [
   ['宣布并完成收购 PEAK:AIO','PEAK:AIO 是一家总部位于英国曼彻斯特的软件定义存储公司，核心技术是面向 pNFS 的横向扩展、解耦式元数据服务。NetApp 于 2026 年 9 月 25 日宣布收购，11 月 2 日完成，财务条款未披露。其元数据与并行文件技术将并入基于 ONTAP 的数据架构，用于强化 Novus；具体集成形态与时间尚未公布。'],
   ['Novus 发布并开放订购','Novus 于 2026 年 9 月 29 日在 NetApp INSIGHT 2026（9 月 29 日至 10 月 1 日，拉斯维加斯）发布，发布时即可订购。首发配置：Novus Data Director 运行在合格的 Supermicro 服务器上，数据层为运行 ONTAP 的 AFF A90。首发阶段的配置与规模需与 NetApp 共同确认。'],
-  ['正式 GA 与首批客户部署','NetApp 于 2026 年 11 月宣布 Novus 正式可用（GA），软件可从 NetApp 支持站下载，产品文档见 docs.netapp.com/us-en/novus。GA 版本即首发配置：Novus Data Director 运行在符合 NetApp 规格的 x86 服务器上（11 月 10 日 Nebul 新闻稿写明首发采用 Supermicro 硬件），数据层为 AFF A90 for NetApp Novus。这一时间与发布时行业媒体报道的「首批客户在发布后一到两个月内获得系统」一致，更大范围的供货在其后数月展开。11 月 10 日，欧洲主权 AI 云服务商 Nebul 宣布采用 Novus（见「公开案例」一幕）。'],
+  ['正式 GA 与首批客户部署','NetApp 于 2026 年 11 月宣布 Novus 正式可用（GA），软件可从 NetApp 支持站下载，产品文档见 docs.netapp.com/us-en/novus。GA 版本即首发配置：Novus Data Director 运行在符合 NetApp 规格的 x86 服务器上（11 月 10 日 Nebul 新闻稿写明首发采用 Supermicro 硬件），数据层为 AFF A90 for NetApp Novus。这一时间与发布时行业媒体报道的「首批客户在发布后一到两个月内获得系统」一致，更大范围的供货在其后数月展开。11 月 10 日，欧洲主权 AI 云服务商 Nebul 宣布采用 Novus；12 月 1 日的 Q2 FY27 财报中，NetApp 称其为首个 Novus 客户（见「公开案例」一幕）。'],
   ['NCP 认证与软件定义形态','NVIDIA Cloud Partner（NCP）认证目标 Q4 CY26 – Q1 CY27，认证对象是 Data Director 元数据服务器（AFF A90 已获 NCP 认证）。第二种交付形态以运行在第三方 x86 服务器上的 ONTAP SDS 作为数据节点，GA 目标 Q1 CY27，配套云控制服务负责存储供给、可观测性、IAM 与机群管理。ONTAP 与 Data Director 的统一管理，以及对象访问、传输加密、分层等能力仍为方向性规划。以上均为目标时间，可能调整。']
 ];
 function setTl(k){
@@ -1775,13 +1776,13 @@ toggleGroup('data-peak', drawPeak);
 /* ── 公开案例：三家服务商与 NetApp 的分工 ── */
 const CASES = {
   nebul: {
-    state: '宣布采用 Novus · 2026-11-10',
+    state: '首个 Novus 客户 · NetApp 2026-12-01',
     who: ['Nebul', '欧洲 AI 云服务商 · 荷兰莱顿 · 2022 年成立'],
     svc: ['Intelligent Cloud 主权 AI 平台', '加速计算 + 企业数据服务 + 生产级 AI 能力'],
     na:  ['NetApp Novus', '基于 ONTAP 的 AI 工厂存储'],
     tags: ['Data Director 元数据', 'ONTAP 数据节点', '现有数据延伸至主权云'],
     users: '面向受监管行业的欧洲企业',
-    note: 'Novus 将支撑 Intelligent Cloud 的扩展。Novus 基于 ONTAP，已在使用 NetApp 的企业可以把现有数据延伸进主权云环境；双方还在探索加快主权 AI 落地的更多方式。部署规模与上线时间未公布。'
+    note: 'Nebul 于 2026 年 11 月 10 日宣布采用 Novus；NetApp 在 12 月 1 日的 Q2 FY27 财报中称其为首个 Novus 客户，并表示还有更多项目在洽谈。Novus 将支撑 Intelligent Cloud 的扩展。Novus 基于 ONTAP，已在使用 NetApp 的企业可以把现有数据延伸进主权云环境；双方还在探索加快主权 AI 落地的更多方式。部署规模与上线时间未公布。'
   },
   lambda: {
     state: '联合介绍 · INSIGHT 2026',
@@ -1793,13 +1794,13 @@ const CASES = {
     note: 'INSIGHT 2026 第二天主题演讲中，Lambda 云服务总裁 David Ward 与 NetApp 首席平台与技术官 Arindam Banerjee 联合介绍 Novus 的实际使用：双方合作为一套 1 万卡以上的 GPU 集群提供存储。尚无独立公告，部署状态未公开。'
   },
   emma: {
-    state: '战略合作 · ONTAP 组合',
+    state: '主权云客户 · ONTAP 组合',
     who: ['emma（Emma Technologies）', '云中立平台 · 卢森堡'],
     svc: ['自有欧洲机房 GPU 算力 + 云运营平台', '负载可运行在公有云、emma 机房或自建环境'],
     na:  ['NetApp ONTAP', '同一架构提供文件与对象存储'],
     tags: ['文件 + 对象统一', '多租户 AI 环境', '欧洲主权 AI 联合方案'],
     users: '面向欧洲企业',
-    note: '这是基于 ONTAP 的主权 AI 联合方案，不使用 Novus：NetApp 提供数据层，emma 提供 GPU 算力与分布式基础设施的云运营平台。公告未说明上市时间。'
+    note: 'NetApp 在 Q2 FY27 财报中把 emma 列为本季新增的主权云客户之一。这是基于 ONTAP 的主权 AI 联合方案，不使用 Novus：NetApp 提供数据层，emma 提供 GPU 算力与分布式基础设施的云运营平台。公告未说明上市时间。'
   }
 };
 function drawCase(k){

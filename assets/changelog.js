@@ -3,6 +3,10 @@
    kind：new = 新增展位，update = 内容更新。text 面向客户，只写内容变化。
    改完同步把 index.html 里 changelog.js?v= 改成新值（当天日期；同一天再改加 .2、.3），否则浏览器会沿用旧缓存、弹层看不到新记录。 */
 window.DEMOBAY_CHANGELOG = [
+  { date: '2026-12-02', bay: '02', kind: 'update', text: '「公开案例」一幕按 NetApp Q2 FY27 财报更新：Nebul 为首个 Novus 客户，emma 列为主权云客户，新增 Mistral AI、Space42 两家主权云客户；讲解视频同步更新' },
+  { date: '2026-12-01', bay: '32', kind: 'new', text: '新增 Bay 32「去重与压缩」（技术入门 101）：指纹与逐字节核对、共享块的引用与删除、压缩原理与压缩合并、零块去重 → 压缩 → 去重 → 合并的执行顺序、哪些数据省得多及加密的影响，共 10 幕' },
+  { date: '2026-12-01', bay: '31', kind: 'new', text: '新增 Bay 31「SnapMirror 复制原理」（技术入门 101）：快照、只传变化块的增量更新、复制间隔与数据丢失估算，镜像与归档策略，break、resync 与反向同步的切换回切演练，异步、同步与 active sync 的选择，共 10 幕' },
+  { date: '2026-12-01', bay: '30', kind: 'new', text: '新增「技术入门 101」分组与 Bay 30「RAID-DP 原理与 RAID 1 对比」：从异或讲到行校验与对角线校验，可一步步演示任意两块坏盘的恢复；WAFL 整条带写入；容量与容错和 RAID 1 对比，含随机坏盘模拟，共 10 幕' },
   { date: '2026-11-30', bay: '23', kind: 'update', text: '新增约 7 分钟讲解视频：从存储供给、日常运维、应用保护与容灾，到 AI 智能体平台、混合云与制造业场景' },
   { date: '2026-11-30', bay: '23', kind: 'new', text: '新增 Bay 23「容器与 AI 智能体数据底座」：Trident 驱动选型、服务等级、COSI 对象桶、快照克隆与自动扩容、多租户安全，Trident Protect 执行钩子、备份恢复迁移与 AppMirror 容灾；AI 智能体一章含一家制造企业 OpenShift 智能体平台的数据层案例（已脱敏）、RAG 知识链路、模型与数据集版本和研发智能体沙箱；以及本地与三大公有云的一致用法，共 23 幕' },
   { date: '2026-11-30', bay: '12', kind: 'update', text: '「全局去重与分层」一幕补充：ONTAP 9.20.1 起 AFX 完整支持 FabricPool' },

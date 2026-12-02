@@ -757,6 +757,56 @@ var _hmt = _hmt || [];
     </div>
   </section>
 
+  <section class="grp closed" id="g-101" aria-labelledby="g-101-t">
+    <div class="sec-head">
+      <h2 id="g-101-t"><button class="grp-btn" type="button" aria-expanded="false" aria-controls="g-101-list">技术入门 101<span class="cnt">3</span></button></h2>
+      <span class="mono">TECH 101 · FUNDAMENTALS</span>
+    </div>
+    <div class="bay" id="g-101-list">
+      <article class="slot" id="bay30">
+        <div class="addr mono"><b>Bay 30</b><span class="tag">101 · RAID</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/raid-dp-101-preview.svg" alt="RAID 1 镜像与 RAID-DP 行校验加对角线校验的对比示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>RAID-DP 原理与 RAID 1 对比</h3>
+          <p>10 幕：从 RAID 1 镜像讲起，用异或演示一块盘的恢复，再用行校验与对角线校验的可运算示例，一步步把任意两块坏盘算回来；WAFL 整条带写入为什么没有写惩罚；容量与容错（含随机坏盘模拟）和 RAID 1 对比。</p>
+          <div class="acts">
+            <a class="act demo" href="./raid-dp-101/" target="_blank" rel="noopener" aria-label="交互演示：RAID-DP 原理与 RAID 1 对比（在新标签页打开）">交互演示</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="slot" id="bay31">
+        <div class="addr mono"><b>Bay 31</b><span class="tag">101 · SnapMirror</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/snapmirror-101-preview.svg" alt="源卷变化的块复制到目标卷，以及反向同步回切的示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>SnapMirror 复制原理</h3>
+          <p>10 幕：从快照是冻结的指针讲起，只传变化块的增量更新（可点击修改块后更新），复制间隔与最坏数据丢失估算；镜像与归档、复制不等于备份；break、resync 与反向同步的切换回切演练；异步、同步与 active sync 怎么选。</p>
+          <div class="acts">
+            <a class="act demo" href="./snapmirror-101/" target="_blank" rel="noopener" aria-label="交互演示：SnapMirror 复制原理（在新标签页打开）">交互演示</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="slot" id="bay32">
+        <div class="addr mono"><b>Bay 32</b><span class="tag">101 · 去重压缩</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/dedupe-101-preview.svg" alt="三台虚拟机的重复块去重后只存一份的示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>去重与压缩</h3>
+          <p>10 幕：重复数据从哪来，去重怎么用指纹找候选、为什么必须逐字节核对，共享块被删除时空间何时释放；压缩原理与压缩合并（可拖动看块数变化），零块去重、压缩、去重、合并的执行顺序，哪些数据省得多以及加密的影响。</p>
+          <div class="acts">
+            <a class="act demo" href="./dedupe-101/" target="_blank" rel="noopener" aria-label="交互演示：去重与压缩（在新标签页打开）">交互演示</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <section class="grp closed sec-tools" id="g-tools" aria-labelledby="g-tools-t">
     <div class="sec-head">
       <h2 id="g-tools-t"><button class="grp-btn" type="button" aria-expanded="false" aria-controls="g-tools-list">内部工具<span class="cnt">3</span></button></h2>
@@ -1065,7 +1115,7 @@ if (renderer) {
   <header><h2 id="wnTitle">更新记录<small>WHAT'S NEW</small></h2><span class="legend" aria-hidden="true"><span class="lg"><i class="update"></i>更新</span><span class="lg"><i class="new"></i>新增</span></span><button class="x" type="button" aria-label="关闭更新记录">✕</button></header>
   <div class="wlist" id="wnList"></div>
 </dialog>
-<script src="./assets/changelog.js?v=2026-11-30.5"></script>
+<script src="./assets/changelog.js?v=2026-12-02"></script>
 <script>
 /* ══ 头图右侧统计：数字取自页面本身与更新记录，不用手工维护 ══ */
 (() => {

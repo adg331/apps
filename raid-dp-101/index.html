@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>RAID-DP 原理与 RAID 1 对比 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+
+.vc.jmp{cursor:pointer}
+.vc .go2{font-size:11.5px;color:var(--blue);font-weight:650;margin-top:8px}
+.res .rt{font-size:19px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ckgrid label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);cursor:pointer}
+.ckgrid input{accent-color:var(--blue)}
+.verdict{font-size:13.2px;border-radius:11px;padding:11px 14px;line-height:1.65}
+.verdict.ok{background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.3);color:#0b7a4e}
+.verdict.warn{background:rgba(213,130,15,.08);border:1px solid rgba(213,130,15,.3);color:#9a5d08}
+.verdict.no{background:rgba(211,58,92,.07);border:1px solid rgba(211,58,92,.28);color:#a3283b}
+.verdict b{font-size:14px}
+.flowp{animation:flow 1.1s linear infinite}
+.rg{grid-template-columns:150px 1fr 96px}
+.btn.sm.dg{background:rgba(211,58,92,.08)}
+</style>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>RAID-DP 原理与 RAID 1 对比</b><span>TECH 101 · RAID</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">101 · RAID-DP vs RAID 1</span></div>
+          <div class="big an" style="--d:.14s">RAID-DP 原理<br>与 RAID 1 对比</div>
+          <div class="sub an" style="--d:.26s">同样能扛住坏盘，冗余开销差了好几倍</div>
+          <p class="desc an" style="--d:.34s">RAID 1 把每块盘复制一份，简单直接，但一半容量用来存副本。RAID-DP 用两块校验盘保护一整组盘：任意两块同时坏都能恢复，校验开销只有一成左右；配合 WAFL 整条带写入，也没有传统校验 RAID 的写惩罚。本页从「异或」讲起，一步步看两块盘坏了以后数据是怎么算回来的。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="1">RAID 1 怎么做</div>
+            <div class="chip" data-jump="2">校验入门</div>
+            <div class="chip" data-jump="5">两块盘坏了怎么恢复</div>
+            <div class="chip" data-jump="7">和 RAID 1 对比</div>
+            <div class="chip" data-jump="9">总结</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="RAID 1 与 RAID-DP 的盘布局对比">
+            <text x="150" y="40" text-anchor="middle" font-size="15" font-weight="800" fill="#152341">RAID 1 · 镜像</text>
+            <g id="cvR1"></g>
+            <text x="150" y="420" text-anchor="middle" font-size="13" font-weight="750" fill="#d5820f">8 块盘 → 4 块的容量</text>
+            <text x="470" y="40" text-anchor="middle" font-size="15" font-weight="800" fill="#152341">RAID-DP · 双校验</text>
+            <g id="cvDp"></g>
+            <text x="470" y="420" text-anchor="middle" font-size="13" font-weight="750" fill="#0e9a62">8 块盘 → 6 块的容量</text>
+            <text x="150" y="450" text-anchor="middle" font-size="12" fill="#5c6a8a" class="cv-ok">任意 1 块坏：没问题</text>
+            <text x="150" y="450" text-anchor="middle" font-size="12" fill="#d33a5c" class="cv-f">同一对 2 块坏：数据丢失</text>
+            <text x="470" y="450" text-anchor="middle" font-size="12" fill="#5c6a8a" class="cv-ok">任意 1 块坏：没问题</text>
+            <text x="470" y="450" text-anchor="middle" font-size="12" fill="#0e9a62" class="cv-f">任意 2 块坏：照样恢复</text>
+            <path d="M310 70 L310 400" stroke="#dce3ef" stroke-dasharray="4 4"/>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>2 块</b><span>RAID-DP 每组的校验盘</span></div>
+        <div class="kpi g"><b>任意 2 块</b><span>同一组内同时坏也能恢复</span></div>
+        <div class="kpi t"><b>20–28</b><span>SSD 建议的 RAID 组大小</span></div>
+        <div class="kpi v"><b>3 块</b><span>RAID-TEC 校验，6 TB 以上 HDD 默认</span></div>
+        <div class="kpi o"><b>50%</b><span>RAID 1 的容量开销</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · RAID 1 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="RAID 1">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 02</span></div>
+        <h1>RAID 1：<span class="g">每份数据写两遍</span></h1>
+        <p class="lead">最直观的保护：两块盘互为镜像，内容完全一样。多块盘时两两成对，再做条带，称为 RAID 10。按按钮看写入、坏盘和重建。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="r1Write">写入 A</button>
+            <button class="btn dg" id="r1Fail">盘 1 坏了</button>
+            <button class="btn" id="r1Rebuild">换备用盘重建</button>
+            <button class="btn sm" id="r1Reset">重置</button>
+          </div>
+          <svg viewBox="0 0 620 220" id="r1Svg" style="max-height:280px"></svg>
+          <p class="note" id="r1Note"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>优点</h3>
+            <div class="li ok">原理简单，坏一块盘时直接读另一块，不需要计算</div>
+            <div class="li ok">重建只需要从镜像盘复制，只读一块盘</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>代价</h3>
+            <div class="li warn">一半容量用来存副本，容量效率固定 50%</div>
+            <div class="li warn">同一对的两块盘都坏，这一对的数据就没了</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 异或 ══════════════════ -->
+  <section class="scene" data-sec="校验入门" data-nav="异或">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>校验入门 · 01</span></div>
+        <h1>异或（XOR）：<span class="g">一个数学小技巧，省下一半的盘</span></h1>
+        <p class="lead">把几块数据盘的内容做异或，得到一份校验。任何一块数据丢了，用剩下的数据和校验再做一次异或就能算回来。点击任意一块盘让它「坏掉」，看怎么恢复。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" id="xNew">换一组数据</button>
+            <span class="hint" style="margin-left:auto">点击下面的盘让它坏掉</span>
+          </div>
+          <svg viewBox="0 0 620 230" id="xSvg" style="max-height:290px"></svg>
+          <div class="code" id="xCode" style="min-height:80px;margin-top:8px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>异或的规则</h3>
+            <div class="li">相同为 0，不同为 1：0⊕0=0，1⊕1=0，0⊕1=1</div>
+            <div class="li">任何数和自己异或等于 0，所以 A⊕B⊕C⊕D⊕P = 0</div>
+            <div class="li">已知其中任意四个，就能算出第五个</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>省在哪里</h3>
+            <div class="li ok">4 块数据只要 1 块校验，而 RAID 1 要 4 块副本</div>
+            <div class="li warn">但一份校验只能救回一块盘，见下一幕</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · 一份校验不够 ══════════════════ -->
+  <section class="scene" data-sec="校验入门" data-nav="一份校验不够">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>校验入门 · 02</span></div>
+        <h1>一份校验只能救一块盘：<span class="g">重建途中再出事就完了</span></h1>
+        <p class="lead">盘一定会坏，而且盘越大、重建越久。单校验（如 RAID 5）坏一块盘后，重建要把组内其他盘全部读一遍。这期间再坏一块，或者读到一个坏扇区，那一部分数据就算不回来。按步骤看这个过程。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="sp">
+          <div class="st on" data-h="正常运行" data-p="4 块数据盘加 1 块校验盘，任何一块坏都能恢复。|保护：1 份冗余"><div class="n">01</div><div class="l">正常</div></div>
+          <div class="st" data-h="一块盘坏了" data-p="系统还能用剩下的盘加校验实时算出丢失的数据，业务不中断，但此时已经没有冗余。|保护：0 份冗余"><div class="n">02</div><div class="l">坏一块</div></div>
+          <div class="st" data-h="开始重建" data-p="换上备用盘，把其余每块盘从头到尾读一遍来计算丢失的数据。盘越大，这一步越久。|风险窗口：整个重建期间"><div class="n">03</div><div class="l">重建中</div></div>
+          <div class="st" data-h="重建中又出事" data-p="另一块盘也坏了，或者读到一个不可恢复的坏扇区：这一位置有两个未知数，只有一个方程，算不出来，数据丢失。|单校验：无法恢复"><div class="n">04</div><div class="l">再出事</div></div>
+          <div class="st" data-h="双校验的做法" data-p="再加一份独立的校验，相当于多一个方程。两个未知数、两个方程，就能算回来。RAID-DP 的第二份校验就是对角线校验。|RAID-DP：仍可恢复"><div class="n">05</div><div class="l">双校验</div></div>
+        </div>
+        <div class="stbody" id="spBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · 行与对角线 ══════════════════ -->
+  <section class="scene" data-sec="RAID-DP" data-nav="行与对角线">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>RAID-DP · 01</span></div>
+        <h1>两份校验：<span class="g">横着算一份，斜着算一份</span></h1>
+        <p class="lead">行校验盘（P）存每一行的异或，和 RAID 4 一样。对角线校验盘（Q）存每一条「对角线」的异或，对角线跨越数据盘和行校验盘。点击按钮切换高亮，看每个方块属于哪一行、哪一条对角线。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-hl="row" data-toggle-group="hl">按行看</button>
+            <button class="btn on" data-hl="diag" data-toggle-group="hl">按对角线看</button>
+          </div>
+          <svg viewBox="0 0 620 250" id="gSvg" style="max-height:310px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>看图要点</h3>
+            <div class="li"><b>行</b>：同一行的 D0–D3 与 P 异或为 0</div>
+            <div class="li"><b>对角线</b>：同一颜色的方块（包括 P 盘上的）与 Q 中对应的方块异或为 0</div>
+            <div class="li"><b>缺一条</b>：有一条对角线（灰色）不存校验，这是有意设计的，恢复时用不到它</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>出处</h3>
+            <div class="li">这种排布叫行-对角线校验（Row-Diagonal Parity），由 NetApp 在 USENIX FAST 2004 发表；示例为 4 块数据盘的简化版本</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 两块盘坏了 ══════════════════ -->
+  <section class="scene" data-sec="RAID-DP" data-nav="两块盘坏了">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>RAID-DP · 02</span></div>
+        <h1>任意两块盘坏了：<span class="g">行和对角线轮流解题</span></h1>
+        <p class="lead">点击列标题选两块坏盘，然后一步步恢复。每一步找一行或一条对角线，只要它上面只剩一个未知块，就用异或算出来；算出来的块又让别的行或对角线只剩一个未知，就这样链式推进。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:10px">
+            <button class="btn on" id="rcStep">▶ 下一步</button>
+            <button class="btn" id="rcAuto">自动恢复</button>
+            <button class="btn sm" id="rcReset">重新选盘</button>
+            <span class="hint" style="margin-left:auto" id="rcSel"></span>
+          </div>
+          <svg viewBox="0 0 620 250" id="rcSvg" style="max-height:300px"></svg>
+          <div class="stbody" id="rcMsg" style="min-height:58px;margin-top:8px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>试试这些组合</h3>
+            <div class="li">两块数据盘：行与对角线交替，链式恢复</div>
+            <div class="li">一块数据盘 + 行校验盘：先用对角线，再补回 P</div>
+            <div class="li">包含对角线校验盘 Q：先用行校验恢复数据，再重算 Q</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>真实系统里</h3>
+            <div class="li">ONTAP 把坏盘替换成备用盘，用校验把数据算回来写进去，业务不停</div>
+            <div class="li">只坏一块数据盘时，用行校验就能恢复</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 写入不慢 ══════════════════ -->
+  <section class="scene" data-sec="RAID-DP" data-nav="写入为什么不慢">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>RAID-DP · 03</span></div>
+        <h1>传统双校验 RAID 写一块要动 6 次盘，<span class="g">ONTAP 为什么不会</span></h1>
+        <p class="lead">传统做法改一个块，要先读旧数据和旧校验、算新校验，再写回去，这叫「读-改-写」。ONTAP 的 WAFL 把写入先汇集在内存里，凑满一整条带后连同校验一起写下去，不需要读旧数据。拖动数据盘数量对比每次写入平均要动几次盘。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <label class="rg"><span>每条带数据盘数</span><input type="range" id="wpN" min="3" max="26" step="1" value="18"><b id="wpNV" class="mono"></b></label>
+          <svg viewBox="0 0 620 190" id="wpSvg" style="max-height:230px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>三种写法</h3>
+            <div class="li"><b>RAID 1</b>：写两份，每次 2 次盘操作</div>
+            <div class="li"><b>传统双校验，改一个块</b>：读旧数据、读两份旧校验，写新数据、写两份新校验，共 6 次</div>
+            <div class="li"><b>ONTAP 整条带写</b>：N 个数据块加 2 个校验块一起写，没有读，平均每块 (N+2)/N 次</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>为什么能整条带写</h3>
+            <div class="li">WAFL 不在原位覆盖旧数据，新数据总是写到新位置，所以可以先在内存里攒满一整条带，在写下去之前就把校验算好</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · 容量 ══════════════════ -->
+  <section class="scene" data-sec="对比" data-nav="容量">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>对比 · 01</span></div>
+        <h1>同样的盘，<span class="g">能用多少</span></h1>
+        <p class="lead">拖动盘数和 RAID 组大小，对比 RAID 10、RAID-DP、RAID-TEC 扣掉冗余后能用的容量。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <label class="rg"><span>盘数（不含备用盘）</span><input type="range" id="cpN" min="8" max="96" step="1" value="24"><b id="cpNV" class="mono"></b></label>
+          <label class="rg"><span>RAID 组大小</span><input type="range" id="cpG" min="7" max="28" step="1" value="24"><b id="cpGV" class="mono"></b></label>
+          <svg viewBox="0 0 620 170" id="cpSvg" style="max-height:210px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>口径</h3>
+            <div class="li">只扣冗余盘（镜像或校验），未计备用盘、文件系统与格式化开销</div>
+            <div class="li">盘数不是组大小的整数倍时，最后一组按剩余盘数计算</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>放到采购上</h3>
+            <div class="li ok">要 100 TB 可用，RAID 10 要买约 200 TB 的盘；RAID-DP 大组只要约 110 TB 左右</div>
+            <p class="note">示意比较；实际配置以配置工具结果为准。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · 容错 ══════════════════ -->
+  <section class="scene" data-sec="对比" data-nav="容错">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>对比 · 02</span></div>
+        <h1>随机坏两块：<span class="g">谁的数据还在</span></h1>
+        <p class="lead">同样 12 块盘，左边 RAID 10（6 对镜像），右边一个 RAID-DP 组。按「随机坏两块」多试几次，看结果统计。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn dg" id="ftTwo">随机坏两块</button>
+            <button class="btn" id="ftMany">连续模拟 1,000 次</button>
+            <button class="btn sm" id="ftReset">清零</button>
+          </div>
+          <svg viewBox="0 0 620 200" id="ftSvg" style="max-height:250px"></svg>
+          <div class="kpis" style="margin-top:8px">
+            <div class="kpi o"><b id="ftR10">—</b><span>RAID 10 丢数据的次数</span></div>
+            <div class="kpi g"><b id="ftDp">—</b><span>RAID-DP 丢数据的次数</span></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>算一下</h3>
+            <div class="li">RAID 10：第一块坏后，第二块正好是它的镜像盘的概率是 1/(N−1)，12 块盘时约 9%</div>
+            <div class="li">RAID-DP：同一组内任意两块，都能恢复</div>
+            <div class="li">三块同时坏：RAID-DP 也不行了，这时用 RAID-TEC</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>但要公平地说</h3>
+            <div class="li">RAID 10 运气好时可以扛住更多块坏盘（只要不在同一对里），RAID-DP 的承诺是「任意两块」，确定性更强</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary · 101</span></div>
+        <h1>RAID-DP：<span class="g">任意两块盘坏都不丢，只多花两块盘</span></h1>
+        <p class="lead">行校验解决一块，对角线校验再解决一块；WAFL 整条带写入让双校验不拖慢写入。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">原理</span><div class="t">行 + 对角线</div><div class="d">两份独立校验，两个方程解两个未知数。</div></div>
+        <div class="vc"><span class="k">容量</span><div class="t">每组只多 2 块</div><div class="d">24 块一组约 92% 可用，RAID 1 固定 50%。</div></div>
+        <div class="vc"><span class="k">性能</span><div class="t">整条带写入</div><div class="d">没有读-改-写的写惩罚。</div></div>
+        <div class="vc"><span class="k">容错</span><div class="t">任意两块</div><div class="d">RAID 10 同一对都坏就丢数据。</div></div>
+      </div>
+      <div class="g2 an" style="--d:.18s;margin-top:13px">
+        <div class="panel">
+          <h3>还需要知道的</h3>
+          <div class="li">RAID 组建议大小：SSD 20–28 块，HDD 12–20 块；RAID-DP 最少 5 块</div>
+          <div class="li">6 TB 及以上容量型 HDD 默认用 RAID-TEC（三校验）</div>
+          <div class="li">坏盘自动换备用盘重建，业务不停</div>
+          <div class="li">ONTAP 不提供 RAID 1 组类型；要防整个盘柜或站点丢失，用 SyncMirror 在 RAID-DP 之上再镜像</div>
+        </div>
+        <div class="panel tint">
+          <h3>一句话讲给客户</h3>
+          <p style="font-size:14px;color:var(--ink);line-height:1.8">「一组二十多块盘只拿两块做校验，任意两块同时坏都不丢数据，写入也不会变慢。」</p>
+          <p class="note">依据 ONTAP 文档（RAID 组与聚合、RAID 保护级别、默认 RAID 策略、镜像聚合）与 Corbett 等 USENIX FAST 2004 论文；示例为 4 块数据盘的简化版本。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+const li = (arr, cls)=> arr.map(t=> '<div class="li' + (cls ? ' ' + cls : '') + '">' + t + '</div>').join('');
+const hex = v=> v.toString(16).toUpperCase();
+const rnd = ()=> Math.floor(Math.random()*16);
+function bind(ids, fn){ ids.forEach(s=> $(s).addEventListener('input', fn)); fn(); }
+const DC = ['#3b82f6','#f59e0b','#10b981','#a855f7','#c3cad8']; // 对角线 0–3 有校验，4 为缺失
+
+/* 步骤条 */
+$$('[data-steps]').forEach(box=>{
+  const body = $('#' + box.dataset.steps + 'Body'), sts = $$('.st', box);
+  const show = st=>{ sts.forEach(x=> x.classList.toggle('on', x===st)); const [p,o] = st.dataset.p.split('|');
+    body.innerHTML = '<h4>'+st.dataset.h+'</h4><p>'+p+'</p>'+(o?'<p style="margin-top:6px;color:var(--teal);font-weight:650">'+o+'</p>':''); };
+  sts.forEach(st=> st.addEventListener('click', ()=> show(st))); show(sts[0]);
+});
+
+/* 封面 */
+(function(){
+  let a = '', b = '';
+  for(let i=0;i<8;i++){ const x = 40 + (i%2)*110, y = 60 + Math.floor(i/2)*84;
+    a += '<rect x="'+x+'" y="'+y+'" width="90" height="66" rx="9" fill="'+(i%2?'#f5e3c7':'#eaf2fd')+'" stroke="'+(i%2?'#e0b070':'#93b6e4')+'"/><text x="'+(x+45)+'" y="'+(y+38)+'" text-anchor="middle" font-size="12" font-weight="750" fill="#152341">'+(i%2?'副本 ':'数据 ')+(Math.floor(i/2)+1)+'</text>'; }
+  for(let i=0;i<8;i++){ const x = 360 + (i%4)*58, y = 120 + Math.floor(i/4)*140, par = i>=6;
+    b += '<rect x="'+x+'" y="'+y+'" width="48" height="110" rx="9" fill="'+(par?(i===6?'#fff4e5':'#f3f0fd'):'#eaf2fd')+'" stroke="'+(par?(i===6?'#d5820f':'#6a5ad4'):'#93b6e4')+'"/><text x="'+(x+24)+'" y="'+(y+60)+'" text-anchor="middle" font-size="12" font-weight="750" fill="#152341">'+(par?(i===6?'P':'Q'):'D'+i)+'</text>'; }
+  $('#cvR1').innerHTML = a; $('#cvDp').innerHTML = b;
+})();
+
+/* 幕 3 · RAID 1 */
+let r1 = {w:false, fail:false, reb:false};
+function drawR1(){
+  const disk = (x,label,state,has)=> '<rect x="'+x+'" y="40" width="150" height="110" rx="12" fill="'+(state==='fail'?'#fdf0f2':state==='new'?'#f0faf5':'#fff')+'" stroke="'+(state==='fail'?'#e08b98':state==='new'?'#0e9a62':'#c9d4e6')+'"/>'
+    + '<text x="'+(x+75)+'" y="66" text-anchor="middle" font-size="13" font-weight="780" fill="#152341">'+label+'</text>'
+    + (state==='fail' ? '<text x="'+(x+75)+'" y="112" text-anchor="middle" font-size="30" font-weight="800" fill="#d33a5c">✕</text>' : has ? '<rect x="'+(x+35)+'" y="84" width="80" height="40" rx="8" fill="#0067c5" opacity=".8"/><text x="'+(x+75)+'" y="110" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">A</text>' : '');
+  let h = disk(60,'盘 1', r1.fail&&!r1.reb ? 'fail' : r1.reb ? 'new' : 'ok', r1.w) + disk(410,'盘 2（镜像）','ok', r1.w);
+  if(r1.reb) h = h.replace('盘 1','备用盘 → 盘 1');
+  h += '<rect x="250" y="70" width="120" height="50" rx="10" fill="#f5f8fd" stroke="#c9d4e6"/><text x="310" y="100" text-anchor="middle" font-size="12.5" font-weight="750" fill="#152341">控制器</text>';
+  if(r1.w && !r1.fail){ h += '<path d="M250 95 L210 95" stroke="#0067c5" stroke-width="2.6"/><path d="M370 95 L410 95" stroke="#0067c5" stroke-width="2.6"/>'; }
+  if(r1.fail && !r1.reb){ h += '<path d="M410 95 L370 95" stroke="#0e9a62" stroke-width="2.6"/>'; }
+  if(r1.reb){ h += '<path d="M410 175 C330 205 290 205 210 175" stroke="#0e9a62" stroke-width="2.6" fill="none" stroke-dasharray="8 6" class="flowp"/><text x="310" y="214" text-anchor="middle" font-size="11.5" fill="#0e9a62">从镜像盘复制</text>'; }
+  $('#r1Svg').innerHTML = h;
+  $('#r1Note').textContent = r1.reb ? '重建只读镜像盘一块，把数据复制到备用盘。' : r1.fail ? '盘 1 坏了：直接从镜像盘读，不需要计算。但此时这一对已经没有冗余。' : r1.w ? '每次写入同时写到两块盘。' : '两块盘互为镜像。';
+}
+$('#r1Write').addEventListener('click', ()=>{ r1 = {w:true, fail:false, reb:false}; drawR1(); });
+$('#r1Fail').addEventListener('click', ()=>{ r1.w = true; r1.fail = true; r1.reb = false; drawR1(); });
+$('#r1Rebuild').addEventListener('click', ()=>{ if(!r1.fail){ r1 = {w:true, fail:true, reb:false}; } r1.reb = true; drawR1(); });
+$('#r1Reset').addEventListener('click', ()=>{ r1 = {w:false, fail:false, reb:false}; drawR1(); });
+drawR1();
+
+/* 幕 4 · 异或 */
+let xd = [], xf = -1;
+function newX(){ xd = [rnd(),rnd(),rnd(),rnd()]; xd.push(xd[0]^xd[1]^xd[2]^xd[3]); xf = -1; drawX(); }
+const bits = v=> v.toString(2).padStart(4,'0');
+function drawX(){
+  const names = ['D0','D1','D2','D3','P'];
+  let h = '';
+  names.forEach((n,i)=>{
+    const x = 20 + i*120, f = i===xf, par = i===4;
+    h += '<g class="xd" data-i="'+i+'" style="cursor:pointer"><rect x="'+x+'" y="20" width="100" height="150" rx="12" fill="'+(f?'#fdf0f2':par?'#fff4e5':'#eaf2fd')+'" stroke="'+(f?'#e08b98':par?'#d5820f':'#93b6e4')+'"/>'
+      + '<text x="'+(x+50)+'" y="48" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">'+n+'</text>'
+      + (f ? '<text x="'+(x+50)+'" y="110" text-anchor="middle" font-size="34" font-weight="800" fill="#d33a5c">?</text>'
+           : '<text x="'+(x+50)+'" y="106" text-anchor="middle" font-size="26" font-weight="800" fill="'+(par?'#d5820f':'#0067c5')+'" font-family="monospace">'+bits(xd[i])+'</text>')
+      + '<text x="'+(x+50)+'" y="150" text-anchor="middle" font-size="11" fill="#8d97b2">'+(par?'校验':'数据')+'</text></g>';
+  });
+  h += '<text x="310" y="210" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5c6a8a">P = D0 ⊕ D1 ⊕ D2 ⊕ D3</text>';
+  $('#xSvg').innerHTML = h;
+  $$('#xSvg .xd').forEach(g=> g.addEventListener('click', ()=>{ xf = +g.dataset.i; drawX(); }));
+  if(xf<0){ $('#xCode').innerHTML = '<span class="c"># 点击任意一块盘</span>\n'+bits(xd[0])+' ⊕ '+bits(xd[1])+' ⊕ '+bits(xd[2])+' ⊕ '+bits(xd[3])+' = <span class="p">'+bits(xd[4])+'</span>  (P)'; return; }
+  const others = [0,1,2,3,4].filter(i=> i!==xf);
+  const v = others.reduce((a,i)=> a^xd[i], 0);
+  $('#xCode').innerHTML = '<span class="c"># '+names[xf]+' 坏了：把其余四块异或</span>\n' + others.map(i=> bits(xd[i])).join(' ⊕ ') + ' = <span class="s">'+bits(v)+'</span>  → 恢复出 '+names[xf]+(v===xd[xf]?'  <span class="s">✓ 与原值一致</span>':'');
+}
+$('#xNew').addEventListener('click', newX); newX();
+
+/* ═══════════ RDP 网格（p = 5：4 数据 + P + Q，4 行） ═══════════ */
+const P = 5, ROWS = 4, COLS = ['D0','D1','D2','D3','P','Q'];
+let grid = [];
+function newGrid(){
+  grid = [];
+  for(let r=0;r<ROWS;r++){ const row = [rnd(),rnd(),rnd(),rnd()]; row.push(row[0]^row[1]^row[2]^row[3]); grid.push(row); }
+  for(let r=0;r<ROWS;r++){ let q = 0; for(let rr=0;rr<ROWS;rr++) for(let c=0;c<5;c++) if((rr+c)%P===r) q ^= grid[rr][c]; grid[r].push(q); }
+}
+const diagOf = (r,c)=> c===5 ? r : (r+c)%P;
+function cellsSvg(opt){
+  const X0 = 60, CW = 88, Y0 = 44, RH = 46;
+  let h = '';
+  COLS.forEach((n,c)=>{
+    const failed = opt.failed && opt.failed.includes(c);
+    h += '<g class="'+(opt.pick?'colh':'')+'" data-c="'+c+'" style="cursor:'+(opt.pick?'pointer':'default')+'"><rect x="'+(X0+c*CW+4)+'" y="6" width="'+(CW-8)+'" height="28" rx="7" fill="'+(failed?'#fdf0f2':c===4?'#fff4e5':c===5?'#f3f0fd':'#f5f8fd')+'" stroke="'+(failed?'#d33a5c':'#c9d4e6')+'"/>'
+      + '<text x="'+(X0+c*CW+CW/2)+'" y="25" text-anchor="middle" font-size="12.5" font-weight="800" fill="'+(failed?'#d33a5c':'#152341')+'">'+n+(failed?' ✕':'')+'</text></g>';
+  });
+  for(let r=0;r<ROWS;r++){
+    h += '<text x="30" y="'+(Y0+r*RH+28)+'" text-anchor="middle" font-size="11" fill="#8d97b2">行 '+r+'</text>';
+    for(let c=0;c<6;c++){
+      const d = diagOf(r,c), x = X0+c*CW+4, y = Y0+r*RH;
+      let fill = '#fff', stroke = '#dce3ef', txt = hex(grid[r][c]), tc = '#152341';
+      if(opt.mode==='diag'){ fill = DC[d]; fill = c===5 ? DC[r] : fill; tc = '#fff'; stroke = 'transparent'; }
+      if(opt.mode==='row'){ fill = r%2 ? '#eaf2fd' : '#f5f8fd'; }
+      const unk = opt.unknown && opt.unknown.has(r+','+c);
+      if(unk){ fill = '#fdf0f2'; stroke = '#e08b98'; txt = '?'; tc = '#d33a5c'; }
+      const just = opt.just && opt.just===r+','+c;
+      if(just){ stroke = '#0e9a62'; }
+      const op = opt.mode==='diag' && c<5 && d===4 ? .55 : 1;
+      h += '<rect x="'+x+'" y="'+y+'" width="'+(CW-8)+'" height="'+(RH-6)+'" rx="7" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(just?3:1)+'" opacity="'+op+'"/>'
+         + '<text x="'+(x+(CW-8)/2)+'" y="'+(y+26)+'" text-anchor="middle" font-size="15" font-weight="800" font-family="monospace" fill="'+tc+'">'+txt+'</text>';
+      if(opt.mode==='diag' && !unk) h += '<text x="'+(x+CW-16)+'" y="'+(y+13)+'" text-anchor="end" font-size="9" fill="#fff" opacity=".9">'+(c===5?'Q'+r:'d'+d)+'</text>';
+    }
+  }
+  return h;
+}
+
+/* 幕 6 · 行与对角线 */
+newGrid();
+$$('[data-hl]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-hl', b); const m = b.dataset.hl;
+  let h = cellsSvg({mode:m});
+  if(m==='diag') h += '<text x="310" y="242" text-anchor="middle" font-size="11.5" fill="#5c6a8a">同色为同一条对角线；Q 的第 r 块存对角线 r 的异或；灰色的对角线 4 不存校验</text>';
+  else h += '<text x="310" y="242" text-anchor="middle" font-size="11.5" fill="#5c6a8a">每一行：D0 ⊕ D1 ⊕ D2 ⊕ D3 = P</text>';
+  $('#gSvg').innerHTML = h;
+}));
+
+/* 幕 7 · 两块盘坏了 */
+let rcFail = [], rcUnk = new Set(), rcLog = [], rcJust = null, rcT = null;
+function rcDraw(){
+  $('#rcSvg').innerHTML = cellsSvg({mode:'diag', pick: rcFail.length<2, failed: rcFail, unknown: rcUnk, just: rcJust});
+  $$('#rcSvg .colh').forEach(g=> g.addEventListener('click', ()=>{
+    const c = +g.dataset.c; if(rcFail.includes(c) || rcFail.length>=2) return;
+    rcFail.push(c); if(rcFail.length===2){ rcUnk = new Set(); rcFail.forEach(f=>{ for(let r=0;r<ROWS;r++) rcUnk.add(r+','+f); }); rcMsg('两块盘坏了，共 '+rcUnk.size+' 个未知块。按「下一步」开始恢复。'); }
+    else rcMsg('已选 '+COLS[c]+'，再选一块。');
+    rcDraw();
+  }));
+  $('#rcSel').textContent = rcFail.length ? '坏盘：' + rcFail.map(c=> COLS[c]).join(' + ') : '点击列标题选两块坏盘';
+}
+function rcMsg(t){ $('#rcMsg').innerHTML = t; }
+function rcStep(){
+  if(rcFail.length<2){ rcMsg('先点击列标题选两块坏盘。'); return false; }
+  if(!rcUnk.size){ rcMsg('<b style="color:var(--green)">全部恢复完成</b>，与原始数据一致。'); return false; }
+  const known = (r,c)=> !rcUnk.has(r+','+c);
+  for(let r=0;r<ROWS;r++){
+    const u = [0,1,2,3,4].filter(c=> !known(r,c));
+    if(u.length===1){ const c = u[0]; const v = [0,1,2,3,4].filter(x=> x!==c).reduce((a,x)=> a^grid[r][x], 0);
+      rcUnk.delete(r+','+c); rcJust = r+','+c; rcMsg('<b>行 '+r+'</b> 只剩 '+COLS[c]+' 未知：用行校验异或算出 <b class="mono">'+hex(v)+'</b>'+(v===grid[r][c]?' ✓':'')); rcDraw(); return true; }
+  }
+  for(let d=0;d<4;d++){
+    if(!known(d,5)) continue;
+    const cells = []; for(let r=0;r<ROWS;r++) for(let c=0;c<5;c++) if((r+c)%P===d) cells.push([r,c]);
+    const u = cells.filter(([r,c])=> !known(r,c));
+    if(u.length===1){ const [ur,uc] = u[0]; const v = cells.filter(([r,c])=> !(r===ur&&c===uc)).reduce((a,[r,c])=> a^grid[r][c], grid[d][5]);
+      rcUnk.delete(ur+','+uc); rcJust = ur+','+uc; rcMsg('<b>对角线 '+d+'</b> 只剩 '+COLS[uc]+'（行 '+ur+'）未知：用对角线校验 Q'+d+' 算出 <b class="mono">'+hex(v)+'</b>'+(v===grid[ur][uc]?' ✓':'')); rcDraw(); return true; }
+  }
+  for(let d=0;d<4;d++){
+    if(known(d,5)) continue;
+    const cells = []; for(let r=0;r<ROWS;r++) for(let c=0;c<5;c++) if((r+c)%P===d) cells.push([r,c]);
+    if(cells.every(([r,c])=> known(r,c))){ const v = cells.reduce((a,[r,c])=> a^grid[r][c], 0);
+      rcUnk.delete(d+',5'); rcJust = d+',5'; rcMsg('<b>重算 Q'+d+'</b>：对角线 '+d+' 的块都已知，异或得到 <b class="mono">'+hex(v)+'</b>'); rcDraw(); return true; }
+  }
+  rcMsg('无法继续（不应出现）。'); return false;
+}
+$('#rcStep').addEventListener('click', ()=>{ clearInterval(rcT); rcStep(); });
+$('#rcAuto').addEventListener('click', ()=>{ clearInterval(rcT); if(rcFail.length<2){ rcFail = [1,3]; rcUnk = new Set(); rcFail.forEach(f=>{ for(let r=0;r<ROWS;r++) rcUnk.add(r+','+f); }); rcDraw(); } rcT = setInterval(()=>{ if(!rcStep()) clearInterval(rcT); }, 700); });
+$('#rcReset').addEventListener('click', ()=>{ clearInterval(rcT); newGrid(); rcFail = []; rcUnk = new Set(); rcJust = null; rcMsg('点击两个列标题，模拟这两块盘同时坏掉。'); rcDraw(); });
+rcMsg('点击两个列标题，模拟这两块盘同时坏掉。'); rcDraw();
+
+/* 幕 8 · 写入 */
+bind(['#wpN'], ()=>{
+  const n = +$('#wpN').value; $('#wpNV').textContent = n+' 块';
+  const rows = [['RAID 1',2,'#d5820f'],['传统双校验（改一个块）',6,'#d33a5c'],['ONTAP 整条带写',(n+2)/n,'#0e9a62']];
+  const W = 380;
+  $('#wpSvg').innerHTML = rows.map((r,i)=> '<text x="10" y="'+(40+i*54)+'" font-size="12.5" font-weight="700" fill="#152341">'+r[0]+'</text>'
+    + '<rect x="200" y="'+(24+i*54)+'" width="'+Math.max(4,W*r[1]/6)+'" height="26" rx="6" fill="'+r[2]+'" opacity=".8"/>'
+    + '<text x="'+(210+W*r[1]/6)+'" y="'+(42+i*54)+'" font-size="13" font-weight="800" font-family="monospace" fill="'+r[2]+'">'+(Number.isInteger(r[1])?r[1]:r[1].toFixed(2))+' 次</text>').join('')
+    + '<text x="10" y="182" font-size="11" fill="#8d97b2">每写一个数据块平均需要的盘操作次数（读 + 写）</text>';
+});
+
+/* 幕 10 · 容量 */
+bind(['#cpN','#cpG'], ()=>{
+  const n = +$('#cpN').value, g = +$('#cpG').value; $('#cpNV').textContent = n+' 块'; $('#cpGV').textContent = g+' 块';
+  const groups = Math.ceil(n/g);
+  const dp = n - 2*groups, tec = n - 3*groups, r10 = Math.floor(n/2);
+  const rows = [['RAID 10',r10,'#d5820f'],['RAID-DP',dp,'#0067c5'],['RAID-TEC',tec,'#6a5ad4']];
+  const W = 380;
+  $('#cpSvg').innerHTML = rows.map((r,i)=> '<text x="10" y="'+(34+i*48)+'" font-size="12.5" font-weight="750" fill="#152341">'+r[0]+'</text>'
+    + '<rect x="110" y="'+(18+i*48)+'" width="'+W+'" height="24" rx="6" fill="#f5f8fd" stroke="#dce3ef"/>'
+    + '<rect x="110" y="'+(18+i*48)+'" width="'+Math.max(0,W*r[1]/n)+'" height="24" rx="6" fill="'+r[2]+'" opacity=".8"/>'
+    + '<text x="500" y="'+(35+i*48)+'" font-size="12.5" font-weight="800" fill="'+r[2]+'">'+r[1]+' 块 · '+Math.round(r[1]/n*100)+'%</text>').join('')
+    + '<text x="10" y="160" font-size="11" fill="#8d97b2">RAID-DP 与 RAID-TEC 共 '+groups+' 个 RAID 组</text>';
+});
+
+/* 幕 11 · 容错模拟 */
+let ft = {n:0, r10:0, dp:0, last:null};
+function drawFt(){
+  const f = ft.last || [];
+  let h = '<text x="150" y="18" text-anchor="middle" font-size="12.5" font-weight="780" fill="#152341">RAID 10 · 6 对</text><text x="470" y="18" text-anchor="middle" font-size="12.5" font-weight="780" fill="#152341">RAID-DP · 1 组 12 块</text>';
+  for(let i=0;i<12;i++){
+    const pr = Math.floor(i/2), x = 20 + pr*44 + (i%2)*0, y = 34 + (i%2)*56;
+    const bad = f.includes(i);
+    h += '<rect x="'+(20+pr*44)+'" y="'+y+'" width="36" height="48" rx="6" fill="'+(bad?'#fdf0f2':'#eaf2fd')+'" stroke="'+(bad?'#d33a5c':'#93b6e4')+'"/>'+(bad?'<text x="'+(38+pr*44)+'" y="'+(y+31)+'" text-anchor="middle" font-size="18" font-weight="800" fill="#d33a5c">✕</text>':'');
+    if(i%2===0) h += '<path d="M'+(38+pr*44)+' 82 L'+(38+pr*44)+' 90" stroke="#c9d4e6"/>';
+    const x2 = 340 + (i%6)*46, y2 = 34 + Math.floor(i/6)*56;
+    h += '<rect x="'+x2+'" y="'+y2+'" width="38" height="48" rx="6" fill="'+(bad?'#fdf0f2':i>=10?'#fff4e5':'#eaf2fd')+'" stroke="'+(bad?'#d33a5c':i>=10?'#d5820f':'#93b6e4')+'"/>'+(bad?'<text x="'+(x2+19)+'" y="'+(y2+31)+'" text-anchor="middle" font-size="18" font-weight="800" fill="#d33a5c">✕</text>':'');
+  }
+  if(ft.last){ const lost = Math.floor(f[0]/2)===Math.floor(f[1]/2);
+    h += '<text x="150" y="180" text-anchor="middle" font-size="13" font-weight="800" fill="'+(lost?'#d33a5c':'#0e9a62')+'">'+(lost?'同一对都坏：数据丢失':'不在同一对：数据还在')+'</text>'
+       + '<text x="470" y="180" text-anchor="middle" font-size="13" font-weight="800" fill="#0e9a62">任意两块：可以恢复</text>'; }
+  $('#ftSvg').innerHTML = h;
+  $('#ftR10').textContent = ft.n ? ft.r10+' / '+ft.n+'（'+(ft.r10/ft.n*100).toFixed(1)+'%）' : '—';
+  $('#ftDp').textContent = ft.n ? ft.dp+' / '+ft.n : '—';
+}
+function ftOnce(){ const a = Math.floor(Math.random()*12); let b; do{ b = Math.floor(Math.random()*12); }while(b===a); ft.last = [a,b]; ft.n++; if(Math.floor(a/2)===Math.floor(b/2)) ft.r10++; }
+$('#ftTwo').addEventListener('click', ()=>{ ftOnce(); drawFt(); });
+$('#ftMany').addEventListener('click', ()=>{ for(let i=0;i<1000;i++) ftOnce(); drawFt(); });
+$('#ftReset').addEventListener('click', ()=>{ ft = {n:0, r10:0, dp:0, last:null}; drawFt(); });
+drawFt();
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '两块盘坏了') {}
+}
+
+/* 初始化 */
+go(0, true);
+})();
+</script>
+</body>
+</html>
