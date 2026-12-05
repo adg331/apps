@@ -446,7 +446,7 @@ var _hmt = _hmt || [];
       <div class="an">
         <div class="secmark" style="--ac:#0e9a62"><i></i><span>ONTAP 9.19.1 · 01</span></div>
         <h1>去重与分层：<span class="g">两件事同时做</span></h1>
-        <p class="lead">9.19.1 把去重范围从单个卷扩大到整个存储可用区，并在 9.19.1 P3 起提供原生分层，9.20.1 起完整支持 FabricPool。讲者口径：AFX 是同时支持去重与分层的 AI 存储。切换查看去重域。</p>
+        <p class="lead">9.19.1 把去重范围从单个卷扩大到整个存储可用区，并在 9.19.1 P3 起提供原生分层，9.20.1 起完整支持 FabricPool。由此，AFX 同时支持去重与分层。切换查看去重域。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="g23">
@@ -742,7 +742,7 @@ var _hmt = _hmt || [];
           </div>
           <div class="panel tint an" style="--d:.24s">
             <h3>KV cache：读多、对延迟敏感</h3>
-            <div class="li">小块、高频、延迟敏感，更接近 OLTP 而不是顺序吞吐。讲者口径：ONTAP 有三十年 OLTP 积累，AFX 并非勉强适配推理。</div>
+            <div class="li">小块、高频、延迟敏感，更接近 OLTP 而不是顺序吞吐。NetApp 的判断是：ONTAP 在 OLTP 类负载上积累了三十年，这类访问模式正在它的擅长范围内。</div>
             <div class="li ok">NetApp 实测（vLLM + LMCache）：系统整体处理速度最高 +201%（对比纯 GPU 显存）。完整数据与测试条件见 <a href="../kv-cache/index.html" style="color:var(--blue);font-weight:700">Bay 04 KV Cache 演示</a>。</div>
           </div>
         </div>
@@ -762,7 +762,7 @@ var _hmt = _hmt || [];
       <div class="g3 an" style="--d:.12s">
         <div class="vc"><span class="k">01 · 架构</span><div class="t">解耦带来的速度与规模</div><div class="d">控制器与容量独立扩展，同时保留 ONTAP 的兼容性与企业级韧性；已在关键行业落地。</div></div>
         <div class="vc"><span class="k">02 · 硬件</span><div class="t">AFX 2K 面向未来优化</div><div class="d">网络、NVRAM 与 CPU 合计带来约 70% 的写性能提升；9.20.1 目标单节点写 17.2–17.3 GB/s。</div></div>
-        <div class="vc"><span class="k">03 · 软件</span><div class="t">联邦而非无限变大的集群</div><div class="d">讲者口径：面向检查点写入的改进随 9.20.1 交付，是这条路线的第一步。</div></div>
+        <div class="vc"><span class="k">03 · 软件</span><div class="t">联邦而非无限变大的集群</div><div class="d">按 NetApp 的规划，面向检查点写入的改进随 9.20.1 交付，是这条路线的第一步。</div></div>
         <div class="vc"><span class="k">04 · 配置</span><div class="t">配置决定能否发挥架构优势</div><div class="d">NFSv4.1、pNFS、会话中继、FlexGroup 可按需求调优；测试时先对齐配置口径。</div></div>
         <div class="vc"><span class="k">05 · 负载</span><div class="t">为多样性而建</div><div class="d">AI 负载变化很快，从训练到推理、KV cache、智能体与分析，平台要为未来的能力留出空间。</div></div>
         <div class="vc"><span class="k">相关演示</span><div class="t">继续看</div><div class="d"><a href="../kv-cache/index.html" style="color:var(--blue)">Bay 04 KV Cache</a> · <a href="../eda/index.html" style="color:var(--blue)">Bay 10 EDA</a> · <a href="../ontap-9201/index.html" style="color:var(--blue)">Bay 11 ONTAP 9.20.1</a> · <a href="../novus/index.html" style="color:var(--blue)">Bay 02 Novus</a></div></div>
@@ -1122,7 +1122,7 @@ $$('[data-nb]').forEach(b=> b.addEventListener('click', ()=>{
 const CS = [
   ['SK Telecom：虚拟化 GPU 云上的 AFX POC', ['<div class="li">在 SK Telecom 的 AI 云上验证：裸金属性能最高但多租户复杂、缺乏弹性；虚拟化在 AFX 上兼顾弹性、效率与安全多租户。</div>','<div class="kpis" style="margin-top:8px"><div class="kpi g"><b>99%+</b><span>虚拟化环境达到的裸金属性能（借助 GDS）</span></div><div class="kpi"><b>40–50%</b><span>GDS 减少的 CPU 消耗</span></div><div class="kpi v"><b>−36%</b><span>KV cache 扩展到 AFX 后的 TTFT</span></div></div>']],
   ['国际 GPU 即服务：24 节点 / 20 PB', ['<div class="li"><b>负载</b>：AI 工厂即服务。</div>','<div class="li ok">为 GPU 即服务提供高性能存储。</div>','<div class="li ok">安全多租户，适合服务提供商模式。</div>']],
-  ['EDA：32 节点 / 6 PB', ['<div class="li"><b>负载</b>：芯片验证与回归测试的高性能文件存储。</div>','<div class="li ok">讲者口径：NetApp 过去 10 年以上零停机的记录。</div>','<div class="li">EDA 数据流、元数据瓶颈与 POC 方法见 <a href="../eda/index.html" style="color:var(--blue);font-weight:700">Bay 10 EDA 演示</a>。</div>']],
+  ['EDA：32 节点 / 6 PB', ['<div class="li"><b>负载</b>：芯片验证与回归测试的高性能文件存储。</div>','<div class="li ok">据 NetApp 介绍：该客户保持了 10 年以上零停机的记录。</div>','<div class="li">EDA 数据流、元数据瓶颈与 POC 方法见 <a href="../eda/index.html" style="color:var(--blue);font-weight:700">Bay 10 EDA 演示</a>。</div>']],
   ['量化交易 8 节点 / 2 PB · ADAS 12 节点', ['<div class="li"><b>量化交易</b>：分析、量化与仿真；关键研究负载由网络韧性能力保护。</div>','<div class="li"><b>ADAS</b>：模型训练；同时用上存储效率与分层。</div>']]
 ];
 function csPick(i){

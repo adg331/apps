@@ -450,7 +450,7 @@ var _hmt = _hmt || [];
         <g id="agStack"></g>
         <text x="560" y="236" text-anchor="middle" font-size="10.5" fill="#8b94b3">需要保留的容量 ↑</text>
       </svg>
-      <div class="note">※ 示意图依据 INSIGHT 2026 场次 BKO1025 讲者材料重绘；柱高仅表示随轮次累积的趋势，不代表具体容量。</div>
+      <div class="note">※ 示意图依据 INSIGHT 2026 BKO1025 场次资料重绘；柱高仅表示随轮次累积的趋势，不代表具体容量。</div>
     </div>
     <div class="bkSide">
       <div class="panel">
@@ -580,7 +580,7 @@ var _hmt = _hmt || [];
         <span><span class="sw" style="background:#0067c5"></span>会话 1</span><span><span class="sw" style="background:#6f5bd6"></span>会话 2</span>
         <span><span class="sw" style="background:#d97b16"></span>会话 3</span><span><span class="sw" style="background:#0d8f80"></span>会话 4</span>
       </div>
-      <div class="note">※ 依据 BKO1025 讲者材料（NVIDIA 提供）重绘，路由器以 NVIDIA Dynamo 为例。</div>
+      <div class="note">※ 依据 BKO1025 场次资料（NVIDIA 提供）重绘，路由器以 NVIDIA Dynamo 为例。</div>
     </div>
     <div class="bkSide">
       <div class="panel">
@@ -736,7 +736,7 @@ var _hmt = _hmt || [];
       <div class="liS"><b>成本</b>：以 $/Gbps 与 TB/GPU 衡量，控制带宽和容量的投入。</div>
     </div>
   </div>
-  <div class="note">※ 指标定义依据 INSIGHT 2026 场次 BKO1025 讲者材料。</div>
+  <div class="note">※ 指标定义依据 INSIGHT 2026 BKO1025 场次资料。</div>
 </section>
 
 <!-- ═══════ 幕6 · NetApp 实测：共享存储层 ═══════ -->
@@ -782,7 +782,7 @@ var _hmt = _hmt || [];
         <span><span class="sw" style="background:#6f5bd6"></span>GPU + CPU + ONTAP 共享存储</span>
       </div>
       <table class="res" id="cvTable"></table>
-      <div class="note">曲线数值由讲者材料第 11、12 页图表读取，为近似值。短提示（≤ 11K）三条线几乎重合；仅 GPU 从 16K 起被容量击穿，GPU + CPU 撑到 21K；加入共享层后拐点最晚、斜率最缓。</div>
+      <div class="note">曲线数值由 BKO1025 场次资料第 11、12 页图表读取，为近似值。短提示（≤ 11K）三条线几乎重合；仅 GPU 从 16K 起被容量击穿，GPU + CPU 撑到 21K；加入共享层后拐点最晚、斜率最缓。</div>
     </div>
   </div>
   <div class="note">资料来源：NetApp INSIGHT 2026 场次 BKO1025《Boost LLM throughput 157% with shared KV cache》（2026-09-29）；测试记录见 NetApp 社区博文 "KV cache offloading with vLLM, LMCache and ONTAP pNFS"。本幕数字为观测值，与第 1–4 幕的示意模型不可直接比较。</div>
@@ -862,7 +862,7 @@ var _hmt = _hmt || [];
       <thead><tr><th style="width:90px">推理引擎</th><th style="width:210px">KV Cache 管理器</th><th style="width:150px">存储后端</th><th>已验证平台</th><th style="width:96px">说明</th></tr></thead>
       <tbody></tbody>
     </table>
-    <div class="note">验证矩阵依据讲者材料第 15 页。"横比推荐"依据 NetApp 2026 年 8 月社区博文中的多方案对比；LMCache 多进程模式当时因不支持抢占恢复而暂不推荐，上游已于 v0.5.6 补上，NetApp 尚未发布重测结果。</div>
+    <div class="note">验证矩阵依据 BKO1025 场次资料第 15 页。"横比推荐"依据 NetApp 2026 年 8 月社区博文中的多方案对比；LMCache 多进程模式当时因不支持抢占恢复而暂不推荐，上游已于 v0.5.6 补上，NetApp 尚未发布重测结果。</div>
   </div>
   <div class="grid2" style="margin-top:14px">
     <div class="panel">
@@ -879,9 +879,9 @@ var _hmt = _hmt || [];
       <div class="dt"><span class="bar"></span>展望：CMX、STX 与 NetApp</div>
       <div class="liS"><b>CMX 是什么</b>：介于本地盘（G3）与网络存储（G4）之间的高带宽、可共享 KV Cache 层，按可扩展单元（SU）共享，可多租户、可在不触碰 GPU 节点的情况下维护。</div>
       <div class="liS"><b>CMX 与 STX</b>：STX 是 NVIDIA 以 BlueField-4 为核心的 AI 原生存储模块化参考架构；CMX 是基于 STX 的第一个机架级实现，专门承载 KV Cache（首发时名为 ICMS）。NVIDIA 口径为合作伙伴于 2026 年下半年提供。</div>
-      <div class="liS"><b>NetApp 的位置</b>：讲者材料标注 NVIDIA 与 NetApp 正在联合设计与研发上下文内存存储，尚未公布产品名称与上市时间。</div>
+      <div class="liS"><b>NetApp 的位置</b>：NetApp 已宣布与 NVIDIA 联合设计与研发上下文内存存储，尚未公布产品名称与上市时间。</div>
       <div class="liS"><b>现在能做什么</b>：先在现有推理框架上用 G4 共享层（ONTAP / AFX、Novus）验证收益，再评估引入 G3.5 的时机。</div>
-      <div class="note" style="margin-top:4px">层级与属性依据讲者材料第 17 页（NVIDIA 提供）；STX 说明依据 NVIDIA 公开资料。属方向性信息，以 NVIDIA 与 NetApp 正式发布为准。</div>
+      <div class="note" style="margin-top:4px">层级与属性依据 BKO1025 场次资料第 17 页（NVIDIA 提供）；STX 说明依据 NVIDIA 公开资料。属方向性信息，以 NVIDIA 与 NetApp 正式发布为准。</div>
     </div>
   </div>
 </section>
