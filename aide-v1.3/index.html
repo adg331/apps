@@ -95,6 +95,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:13.5px}
 .dt tr.pick td{background:rgba(63,81,216,.06)}
 .dt tr.click{cursor:pointer}
 .dt tr.click:hover td{background:#fbfaf7}
+.dt.tight td{padding-top:6px;padding-bottom:6px}   /* 部署模型一幕的连接表：10 行，原行距下 1600×950 高出约 50px */
 
 /* cover */
 .cover{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:10px 0}
@@ -311,7 +312,7 @@ var _hmt = _hmt || [];
     </div>
     <div class="card pad">
       <div class="row"><span class="lab">网络连接与外部依赖 · 点击查看</span></div>
-      <table class="dt"><thead><tr><th>连接</th><th>端口</th><th>用途</th></tr></thead><tbody id="netBody"></tbody></table>
+      <table class="dt tight"><thead><tr><th>连接</th><th>端口</th><th>用途</th></tr></thead><tbody id="netBody"></tbody></table>
       <div class="callout mt2" style="--c:var(--am)"><b>最常卡住的三处</b>：到各存储的协议端口、到 AD 的 LDAP、出站到 Console 与镜像仓库的 HTTPS。</div>
     </div>
   </div>
