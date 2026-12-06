@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>AI 存储的八个常见误区 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+/* min-height:0 不能省：overflow:clip 不算滚动容器，弹性项的默认最小高度会等于内容高度。
+   任何一幕偏高都会把舞台撑高，所有幕的底栏一起被挤出屏幕，偏高部分也滚不到（2026-12-05 在 k8s-data 等 7 个 Bay 上实测到） */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip;min-height:0}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页组件 ══════════ */
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+.lead .tag,.panel h3 .tag{margin-left:4px}
+/* 滑块 */
+.rg{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;background:var(--line);outline:none;cursor:pointer}
+.rg::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--violet));box-shadow:0 2px 6px rgba(0,103,197,.35);cursor:pointer}
+.rg::-moz-range-thumb{width:18px;height:18px;border:none;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--violet));cursor:pointer}
+.rrow{display:grid;grid-template-columns:92px minmax(0,1fr) 104px;gap:12px;align-items:center;font-size:12.4px;color:var(--dim);margin-top:9px}
+.rrow b{font-family:var(--mono);color:var(--ink);text-align:right;font-size:13px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:11px}
+.readout .kpi{padding:8px 12px}
+.readout .kpi b{font-size:20px}
+.readout .kpi span{font-size:11.4px}
+.verdict{margin-top:10px;font-size:12.8px;font-weight:650;border-radius:10px;padding:8px 12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+.verdict.r{color:var(--red);background:rgba(211,58,92,.06);border-color:rgba(211,58,92,.25)}
+.verdict.o{color:var(--orange);background:rgba(213,130,15,.07);border-color:rgba(213,130,15,.25)}
+.verdict.g{color:var(--green);background:rgba(14,154,98,.07);border-color:rgba(14,154,98,.25)}
+.mini{font-size:11.6px;color:var(--faint)}
+/* 误区卡（总览与封面同款文字） */
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.mgrid{grid-template-columns:1fr 1fr}}
+.mc{perspective:1000px;height:158px;cursor:pointer}
+.mc .in{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
+.mc.flip .in{transform:rotateY(180deg)}
+.mc .fc{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border:1px solid var(--line);border-radius:14px;
+  padding:13px 15px 11px;background:var(--panel);box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden}
+.mc .fc::before{content:'';position:absolute;left:0;top:0;width:100%;height:3px;background:var(--ac)}
+.mc .bk{transform:rotateY(180deg);background:linear-gradient(178deg,#f2fbf6,#fff)}
+.mc .no{font-family:var(--mono);font-size:10.5px;letter-spacing:.8px;color:var(--ac);font-weight:700}
+.mc .my{font-size:16.5px;font-weight:760;line-height:1.45;margin-top:7px}
+.mc .my::before{content:'✗ ';color:var(--red)}
+.mc .tr{font-size:13.2px;font-weight:680;line-height:1.55;margin-top:6px;color:var(--ink)}
+.mc .tr::before{content:'✓ ';color:var(--green)}
+.mc .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--faint)}
+.mc .goto{font:inherit;font-size:11.8px;font-weight:700;color:var(--blue);background:none;border:none;cursor:pointer;padding:0}
+.mc .goto:hover{text-decoration:underline}
+.grph{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ac);margin:2px 0 7px}
+.grph i{width:18px;height:2px;border-radius:2px;background:var(--ac)}
+/* 调用步骤（Agent 权限） */
+.calls{display:flex;flex-direction:column;gap:5px}
+.call{display:grid;grid-template-columns:26px minmax(0,1fr) 54px 92px;gap:8px;align-items:center;font-size:12.3px;color:var(--dim);
+  background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px 10px;opacity:.28;transition:.3s}
+.call.on{opacity:1}
+.call .n{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.call .c{font-family:var(--mono);font-size:10.5px;text-align:center;border-radius:99px;padding:1px 0;background:var(--panel3);color:var(--dim)}
+.call .c.c2{background:rgba(213,130,15,.1);color:var(--orange)}
+.call .v{font-size:11.5px;font-weight:700;color:var(--green);text-align:right}
+.call.bad{border-color:rgba(211,58,92,.45);background:rgba(211,58,92,.05)}
+.call.bad .v{color:var(--red)}
+.call .gate{display:none;grid-column:2 / -1;font-size:11.4px;color:var(--violet);font-weight:650}
+.layered .call .gate{display:block}
+.layered .call.stop{border-color:rgba(106,90,212,.5);background:rgba(106,90,212,.05)}
+/* 清单 */
+.chk label{display:flex;gap:9px;align-items:flex-start;font-size:12.6px;color:var(--dim);padding:6px 4px;border-bottom:1px dashed var(--line);cursor:pointer}
+.chk label:last-child{border-bottom:none}
+.chk input{margin-top:3px;accent-color:var(--green)}
+.chk b{color:var(--ink)}
+/* 总结表 */
+table.dt tr.jr{cursor:pointer}
+table.dt td .x{color:var(--red);font-weight:700}
+.refs{columns:2;column-gap:22px}
+.refs .li{font-size:11.6px;margin-bottom:4px;break-inside:avoid;line-height:1.5}
+</style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  if (location.hostname !== "adg331.github.io") return;   // 只统计线上访问，本地预览不上报
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?0a7443d4f6cacdefbb3711234e999137";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>AI 存储的八个常见误区</b><span>AI STORAGE · MYTHS vs DATA</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">AI 数据基础设施 · 选型说明</span></div>
+          <div class="big an" style="--d:.14s">AI 存储的<br>八个常见误区</div>
+          <div class="sub an" style="--d:.26s">用 2026 年业界实测数据重新校准判断</div>
+          <p class="desc an" style="--d:.34s">2026 年 9 月的 SNIA 开发者大会（SDC 2026）上，多家机构公开了训练、推理、安全与容量规划方面的实测数据。本页把它们对照八个常见判断逐一校准：存储压力到底在哪，安全检测为什么会误报，企业 AI 的数据该放在哪。每个数字都标明性质和出处。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="2">训练与推理</div>
+            <div class="chip" data-jump="8">数据安全</div>
+            <div class="chip" data-jump="12">企业落地</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="八个误区与实测结论交替显示" id="cvArt"></svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>400×</b><span>每 token 的 KV 缩小幅度（观测值）</span></div>
+        <div class="kpi v"><b>93%</b><span>Agent 第 3 次调用起的 KV 命中率</span></div>
+        <div class="kpi o"><b>24 DWPD</b><span>KV 保留 1 小时所需的写入寿命</span></div>
+        <div class="kpi g"><b>8 s</b><span>跨层定位勒索 VM 的中位时间</span></div>
+        <div class="kpi t"><b>50%</b><span>回答时延中检索与搬运的占比（示意）</span></div>
+        <div class="kpi"><b>54%</b><span>AI 数据中心容量估算中落在 HDD 冷层的比例</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 1 · 总览 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="八个误区">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>Overview</span></div>
+        <h1>八个常见判断，<span class="g">实测数据怎么说</span></h1>
+        <p class="lead">点卡片翻面看结论，点「详细」进入对应的一幕。数字按性质标注：<span class="tag ok">观测值</span> 来自公开实测，<span class="tag b">推导值</span> 由公式或观测值推算，<span class="tag n">示意</span> 用于说明比例关系，<span class="tag warn">市场数据</span> 来自行业机构。都不是性能承诺。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.1s">
+        <div class="grph" style="--ac:var(--blue)"><i></i>训练与推理</div>
+        <div class="mgrid" id="mg1"></div>
+      </div>
+      <div class="g2 an" style="--d:.18s;margin-top:13px">
+        <div>
+          <div class="grph" style="--ac:var(--red)"><i></i>数据安全</div>
+          <div class="mgrid" style="grid-template-columns:1fr 1fr" id="mg2"></div>
+        </div>
+        <div>
+          <div class="grph" style="--ac:var(--green)"><i></i>企业落地</div>
+          <div class="mgrid" style="grid-template-columns:1fr 1fr" id="mg3"></div>
+        </div>
+      </div>
+      <div class="btnrow an" style="--d:.26s;margin-top:12px">
+        <button class="btn sm" id="flipAll">全部翻面</button>
+        <span class="mini">出处统一列在最后一幕的参考资料里，每一幕底部另有脚注。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 训练存储 ══════════════════ -->
+  <section class="scene" data-sec="训练与推理" data-nav="训练存储">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>误区 01 · 训练与推理</span></div>
+        <h1>「训练要买最快的存储」？<span class="g">真正压存储的是写检查点</span></h1>
+        <p class="lead">训练时 GPU 读数据的速度并不高：一块 H100 只需要 KB/s 到 MB/s，而 NVMe 能给 GB/s。存储真正吃紧的时刻，是训练暂停下来把模型和优化器状态写成检查点。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="justify-content:space-between">
+            <b style="font-size:13px">写检查点时，训练吞吐还剩多少 <span class="tag ok">观测值</span></b>
+            <span class="lg" style="margin-top:0"><span><i style="background:#93a6c8"></i>同步写</span><span><i style="background:#0067c5"></i>异步写</span></span>
+          </div>
+          <svg viewBox="0 0 620 236" id="ckSvg" style="margin-top:6px"></svg>
+          <div class="rrow"><span>检查点间隔</span><input type="range" class="rg" id="ckR" min="0" max="3" step="1" value="1"><b id="ckLbl">每 10 步</b></div>
+          <div class="readout">
+            <div class="kpi"><b id="ckSync">20%</b><span>同步写：训练吞吐保留率</span></div>
+            <div class="kpi v"><b id="ckAsync">44%</b><span>异步写：训练吞吐保留率</span></div>
+            <div class="kpi o"><b id="ckDram">251 GB</b><span id="ckDramL">异步写的主机内存峰值</span></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>实测说明了什么</h3>
+            <div class="li"><b>读训练数据</b>：GPU 只需 KB/s～MB/s，存储带宽不是瓶颈；视觉、医疗类管道更常卡在 CPU 解码和预处理</div>
+            <div class="li"><b>同步写检查点</b>：训练停下来等写完，写入速度直接体现为吞吐损失</div>
+            <div class="li"><b>异步写检查点</b>：先拷到主机内存，后台再写盘，能藏住大部分写入时间；但写不完的副本会堆在内存里，每 10 步写一次时峰值达 251 GB</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>配置建议</h3>
+            <div class="li ok"><b>训练数据按容量配</b>：重点是装得下、管得好，不必追求极限带宽</div>
+            <div class="li ok"><b>检查点按写入速度配</b>：写得越快，可以越频繁地保存，出故障时损失的训练进度越少</div>
+            <div class="li ok"><b>异步写要留主机内存余量</b>：存储写入跟不上时，内存会先告急</div>
+          </div>
+        </div>
+      </div>
+      <div class="g4 an" style="--d:.3s;margin-top:13px">
+        <div class="vc"><span class="k">检查点大小</span><div class="t">约为权重的 3～5 倍</div><div class="d">大部分是优化器状态，模型越大越明显。</div></div>
+        <div class="vc"><span class="k">写入频率</span><div class="t">间隔越短越安全</div><div class="d">每 100 步写一次时同步保留 74%，异步保留 87%。</div></div>
+        <div class="vc"><span class="k">AI 工厂存储</span><div class="t">训练与检查点分层</div><div class="d">见 <a class="xl" href="../novus/" target="_blank" rel="noopener">Bay 02 NetApp Novus ↗</a></div></div>
+        <div class="vc"><span class="k">统一平台</span><div class="t">高吞吐写入与容量</div><div class="d">见 <a class="xl" href="../afx/" target="_blank" rel="noopener">Bay 12 NetApp AFX ↗</a></div></div>
+      </div>
+      <p class="note an" style="--d:.34s">依据 SNIA SDC 2026 场次资料《Everything you wanted to ask about Open Source Deep Learning Training Pipelines》第 2、50、54、55、57 页。测试条件：Llama 3.2-3B，1 块 H100 PCIe，本地 NVMe；同步为 torch.save，异步为 dcp.async_save；主机内存峰值只测了每 10 步和每 100 步两档。观测值，非性能承诺。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · KV 变小了 ══════════════════ -->
+  <section class="scene" data-sec="训练与推理" data-nav="KV 变小了">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>误区 02 · 训练与推理</span></div>
+        <h1>「KV 越来越小，以后不用存储」？<span class="g">每 token 小了，总量还在涨</span></h1>
+        <p class="lead">新的注意力架构让每个 token 的 KV Cache 从 360 KB 降到 890 B，缩小约 400 倍。但上下文正以 1M token 为新基线，Agent 让同时保留的会话数成倍增加。KV 总量取决于三个数相乘。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="viz an" style="--d:.12s">
+          <b style="font-size:13px">每 token 的 KV 大小（对数刻度，点选模型）<span class="tag ok">观测值</span></b>
+          <svg viewBox="0 0 620 262" id="kvSvg" style="margin-top:6px"></svg>
+          <p class="note" style="margin-top:4px">各模型精度不同：Llama 3.3 70B 等为 BF16，DeepSeek V4 Flash 按 BF16 列出（混合精度约 3.5 KB），V4.1 Flash 为 FP4。400 倍含精度因素。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>KV 总量估算 <span class="tag b">推导值</span></h3>
+            <div class="mini">总量 = 每 token 字节 × 上下文长度 × 需要保留的会话数</div>
+            <div class="rrow"><span>模型</span><span id="kvModel" style="font-weight:700;color:var(--ink)">—</span><b id="kvPer">—</b></div>
+            <div class="rrow"><span>上下文长度</span><input type="range" class="rg" id="kvCtx" min="0" max="4" step="1" value="3"><b id="kvCtxL">1M</b></div>
+            <div class="rrow"><span>保留会话数</span><input type="range" class="rg" id="kvSes" min="0" max="4" step="1" value="2"><b id="kvSesL">1,000</b></div>
+            <div class="readout">
+              <div class="kpi"><b id="kvReq">—</b><span>单个会话的 KV</span></div>
+              <div class="kpi v"><b id="kvTot">—</b><span>需要保留的 KV 总量</span></div>
+            </div>
+            <div class="verdict" id="kvVerdict">—</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>为什么总量还在涨</h3>
+            <div class="li"><b>上下文变长</b>：1M token 正成为新基线，并在向 2M～10M 扩展</div>
+            <div class="li"><b>会话变多、变长</b>：Agent 一次任务会多次调用模型，前缀被反复复用，见下一幕</div>
+            <div class="li"><b>省下的空间会被用掉</b>：每 token 变小后，同样的显存可以服务更长的上下文和更多会话</div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">每 token KV 与上下文趋势依据 SNIA SDC 2026 场次资料《How Emerging Trends Are Reshaping KV Cache》第 6、7 页（1M 上下文时单个请求：Llama 3.3 70B 约 360 GB，V4.1 Flash 约 890 MB）。总量计算为推导值，未计入分层压缩与淘汰。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · Agent 复用 ══════════════════ -->
+  <section class="scene" data-sec="训练与推理" data-nav="Agent 复用">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>延伸 · 误区 02</span></div>
+        <h1>Agent 让 KV <span class="g">从用一次就丢，变成反复读取</span></h1>
+        <p class="lead">Agent 每次调用都带着很长的上下文，只产出很短的回答：输入与输出的 token 比在 275:1 到 320:1 之间。同一会话里，后一次调用的大部分前缀前一次已经算过，存下来就不用重算。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="justify-content:space-between">
+            <b style="font-size:13px">同一会话中，KV 命中率随调用次数上升 <span class="tag ok">观测值</span></b>
+            <button class="btn sm" id="agPlay">重播</button>
+          </div>
+          <svg viewBox="0 0 620 196" id="agSvg" style="margin-top:6px"></svg>
+          <div class="hr" style="margin:9px 0"></div>
+          <b style="font-size:13px">每写入 1 字节 KV，之后被读取几次 <span class="tag ok">观测值</span></b>
+          <svg viewBox="0 0 620 92" id="rwSvg" style="margin-top:4px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>NetApp 的公开实测</h3>
+            <div class="li ok"><b>共享存储层</b>：在 GPU 显存加 CPU 内存的基础上，再加 ONTAP 共享层（pNFS over RDMA），单请求平均 TTFT 最多降低 86% <span class="tag ok">观测值</span></div>
+            <div class="li ok"><b>客户案例</b>：SK Telecom 在 AI 云上做 AFX POC，KV Cache 扩展到 AFX 后 TTFT 降低 36%</div>
+            <div class="li warn"><b>卸载并非总是划算</b>：普通 NFS/TCP 上，24k 上下文快 59%，8k 上下文反而慢 8.9%。工作集放得进显存时，卸载只会增加开销</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>对制造业 AI 的意义</h3>
+            <div class="li"><b>工艺知识库问答、质检 Agent</b>：反复引用同一批规程、图纸说明和历史工单，属于具备同类访问模式的工作流</div>
+            <div class="li"><b>收益要实测</b>：命中率、上下文长度和并发决定卸载是否值得，建议先用实际负载验证</div>
+            <div class="li">机制与测试配置见 <a class="xl" href="../kv-cache/" target="_blank" rel="noopener">Bay 04 KV Cache ↗</a></div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">命中率与输入输出比依据 SNIA SDC 2026 场次资料《How Emerging Trends Are Reshaping KV Cache》第 9 页（引自公开的编码 Agent trace 研究）；读取次数依据《Capacity Begets Intelligence at Scale》第 25 页（49 天编码 Agent trace）。NetApp 数据依据 INSIGHT 2026 场次 BKO1025（Qwen3-8B，2 个实例各 1 块 A100）、NetApp 社区博文与场次 BKO1003。均为特定测试的观测值，非性能承诺。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · 写入寿命 ══════════════════ -->
+  <section class="scene" data-sec="训练与推理" data-nav="写入寿命">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>误区 03 · 训练与推理</span></div>
+        <h1>「KV 落盘只看容量」？<span class="g">先卡住的是写入寿命</span></h1>
+        <p class="lead">KV 层不断写入新内容、淘汰旧内容。想让数据保留 T 小时，整层每天要写满 24 ÷ T 遍（DWPD）：保留 1 小时约需 24 DWPD，市售企业级 SSD 约 1～10 DWPD。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <b style="font-size:13px">保留时长与所需写入寿命 <span class="tag b">推导值</span></b>
+          <svg viewBox="0 0 620 250" id="dwSvg" style="margin-top:6px"></svg>
+          <div class="rrow"><span>保留时长</span><input type="range" class="rg" id="dwR" min="0" max="11" step="1" value="3"><b id="dwL">1 小时</b></div>
+          <div class="verdict" id="dwV">—</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>两层分工</h3>
+            <div class="li"><b>几小时内会回访</b>：放高寿命的性能盘，承接写入突发，按带宽和 DWPD 计价</div>
+            <div class="li"><b>几天到几周后回访</b>：放大容量盘，写一次读多次，按每 GB 成本计价</div>
+            <div class="li"><b>规模感</b>：按某次实测的写入量，每块 GPU 每天约写 160 TB，用 3 DWPD 的盘约需 53 TB <span class="tag b">推导值</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>软件也能省寿命</h3>
+            <div class="li ok"><b>写入准入</b>：第二次被访问才落盘，一次性的前缀不写</div>
+            <div class="li ok"><b>合并写入</b>：降低写放大；实测 KV 负载以大块顺序写为主，写放大约 1.04</div>
+            <div class="li ok"><b>冗余取舍</b>：KV 丢了可以重算，多数场景可不做冗余；有合规要求的负载除外</div>
+          </div>
+        </div>
+      </div>
+      <div class="g3 an" style="--d:.3s;margin-top:13px">
+        <div class="vc"><span class="k">选盘</span><div class="t">容量 × DWPD 才是写入预算</div><div class="d">容量决定能留多久，容量乘以 DWPD 决定每天能写多少，两者是不同的维度。</div></div>
+        <div class="vc"><span class="k">分层</span><div class="t">内存 → 性能盘 → 容量盘</div><div class="d">各层按回访时间而不是按速度划分，分层图见第 8 幕。</div></div>
+        <div class="vc"><span class="k">落点</span><div class="t">共享 KV 层的部署方式</div><div class="d">见 <a class="xl" href="../kv-cache/" target="_blank" rel="noopener">Bay 04 KV Cache ↗</a></div></div>
+      </div>
+      <p class="note an" style="--d:.34s">DWPD ≈ 24 ÷ 保留小时数，依据 SNIA SDC 2026 场次资料《KV Cache as Distributed Storage》第 17 页；两层分工依据《Capacity Begets Intelligence at Scale》第 27 页；每 GPU 53 TB、写放大与冗余取舍依据《Empirical Analysis of KV Cache Offload for Scalable AI Inference Architectures》第 15、16、34 页。公式假设该层容量恰好装下保留期内的写入。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · 瓶颈在哪 ══════════════════ -->
+  <section class="scene" data-sec="训练与推理" data-nav="瓶颈在哪">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>误区 04 · 训练与推理</span></div>
+        <h1>「SSD 是 KV 卸载的瓶颈」？<span class="g">瓶颈在主机软件路径</span></h1>
+        <p class="lead">把 KV 从 SSD 读回 GPU，常规软件就能跑满两块 Gen5 SSD（21 GiB/s），比重新计算快 2 倍以上。但同样的数据换成小块逐层读，吞吐就掉一半多，而盘本身并没有变慢。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow">
+            <span style="font-size:12.5px;color:var(--dim)">同一份 6 GiB KV 前缀，读法：</span>
+            <button class="btn sm on" data-kvio="big" data-toggle-group="kvio">整对象 32 MiB</button>
+            <button class="btn sm" data-kvio="small" data-toggle-group="kvio">逐层 1 MiB</button>
+          </div>
+          <svg viewBox="0 0 620 250" id="ioSvg" style="margin-top:8px"></svg>
+          <div class="verdict" id="ioV">—</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>读回比重算快多少 <span class="tag ok">观测值</span></h3>
+            <table class="dt">
+              <thead><tr><th>前缀</th><th>重算</th><th>从 SSD 读回</th></tr></thead>
+              <tbody>
+                <tr><td class="h">8B 模型 · 49K token</td><td>3.03 s</td><td>0.35 s</td></tr>
+                <tr><td class="h">70B 模型 · 64K token</td><td>26.6 s</td><td>1.03 s</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>稀疏注意力之后：比的是命令数</h3>
+            <div class="li">每层每个 token 只挑 512 条 KV，挑哪些要等计算完才知道</div>
+            <div class="li">一块 GPU 跑 8 个会话，每秒需发出 <b>0.16～1.7 M</b> 条读命令 <span class="tag b">推导值</span></div>
+            <div class="li">主机侧实测约 0.39 M 条/秒/核，靠 CPU 发命令很难跟上，需要 GPU 直接发起 I/O 或由盘侧吸收</div>
+          </div>
+        </div>
+      </div>
+      <div class="g3 an" style="--d:.3s;margin-top:13px">
+        <div class="vc"><span class="k">选型看路径</span><div class="t">GDS、RDMA、大对象</div><div class="d">软件路径决定能用上多少盘的带宽，单盘指标不能代表端到端能力。</div></div>
+        <div class="vc"><span class="k">看稳定性</span><div class="t">不只看平均值</div><div class="d">小对象多时，同样的数据量在不同轮次间的耗时差距可达 45 倍。</div></div>
+        <div class="vc"><span class="k">落点</span><div class="t">KV 卸载的协议选择</div><div class="d">见 <a class="xl" href="../kv-cache/" target="_blank" rel="noopener">Bay 04 KV Cache ↗</a> · <a class="xl" href="../afx/" target="_blank" rel="noopener">Bay 12 AFX ↗</a></div></div>
+      </div>
+      <p class="note an" style="--d:.34s">依据 SNIA SDC 2026 场次资料《Characterizing Predictability–Throughput Trade-offs in LLM KV-Cache SSD Offloading》第 2、4、11、29 页。测试平台为 H100 NVL 加 Gen5 NVMe，LMCache 文件后端；命令数按每 GPU 8 个会话、每会话 20 token/s 推算。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 推理分层 ══════════════════ -->
+  <section class="scene" data-sec="训练与推理" data-nav="推理分层">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>小结 · 训练与推理</span></div>
+        <h1>推理数据的分层：<span class="g">按回访时间放，不按速度放</span></h1>
+        <p class="lead">业界把 AI 推理的存储层级记作 G1 到 G4。点击各层，看它装什么、多久会被再次访问，以及前面几幕讲的误区分别落在哪一层。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <svg viewBox="0 0 620 330" id="tierSvg"></svg>
+          <p class="note" style="margin-top:4px">点击层级查看说明。容量为一台单 GPU 测试机的配置，仅表示数量级关系。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s" id="tierPanel">
+            <h3 id="tierT">—</h3>
+            <div id="tierB"></div>
+            <div class="btnrow" style="margin-top:10px" id="tierGo"></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>前几幕落在哪一层</h3>
+            <table class="dt">
+              <tbody>
+                <tr><td class="h" style="width:78px;white-space:nowrap">G1 · G2</td><td>误区 02：每 token 变小，总量仍会溢出显存和内存</td></tr>
+                <tr><td class="h">G2</td><td>误区 01：异步写检查点先占主机内存</td></tr>
+                <tr><td class="h">G3</td><td>误区 03 写入寿命、误区 04 软件路径</td></tr>
+                <tr><td class="h">G3.5</td><td>Agent 复用前缀；共享缓存要按租户隔离</td></tr>
+                <tr><td class="h">G4</td><td>训练数据与检查点、长期留存</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="kpis an" style="--d:.24s">
+            <div class="kpi g"><b>≤ 280 ms</b><span>测试中各存储层恢复一次 KV 的耗时</span></div>
+            <div class="kpi o"><b>931 ms</b><span>同一前缀重算的耗时，期间占住 GPU</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">层级划分依据 SNIA SDC 2026 场次资料《To DPU or Not to DPU?》第 4 页与《Capacity Begets Intelligence at Scale》第 16 页；恢复与重算耗时为后者在单 GPU（RTX PRO 6000）、4k 前缀上的观测值，非性能承诺。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 熵值检测 ══════════════════ -->
+  <section class="scene" data-sec="数据安全" data-nav="熵值检测">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>误区 05 · 数据安全</span></div>
+        <h1>「看熵值就能判断勒索」？<span class="g">熵只反映数据，不反映意图</span></h1>
+        <p class="lead">勒索软件加密后的数据熵值很高，但备份加密、压缩归档这类合法任务写出的数据同样是高熵的。只看存储层，两者分不开；叠加主机层每台 VM 的 I/O 形态，才能分辨。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow">
+            <button class="btn sm on" data-ent="arr" data-toggle-group="ent">仅看存储层</button>
+            <button class="btn sm" data-ent="x" data-toggle-group="ent">叠加主机层</button>
+            <span class="mini" style="margin-left:auto">曲线为示意</span>
+          </div>
+          <svg viewBox="0 0 620 292" id="entSvg" style="margin-top:8px"></svg>
+          <div class="verdict" id="entV">—</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>真实攻击样本的测试结果 <span class="tag ok">观测值</span></h3>
+            <div class="li"><b>存储层能发现</b>：真实勒索样本运行时，阵列触发告警并自动打了取证快照</div>
+            <div class="li warn"><b>也会误报</b>：同一个卷上的合法加密任务同样触发了告警</div>
+            <div class="li ok"><b>跨层关联后</b>：从阵列告警到给出可疑 VM 排序，中位 8 秒，最差 10～15 秒；人工排查通常要几十分钟</div>
+            <div class="li"><b>CPU 指标不可靠</b>：加密开销很低，发起攻击的 VM 并不是 CPU 占用最高的那台</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>对制造企业的意义</h3>
+            <div class="li"><b>夜间备份、归档加密</b>正是最容易被误报的时段，告警需要能区分已知任务</div>
+            <div class="li">ONTAP 的勒索检测与恢复流程见 <a class="xl" href="../arp-ai-manufacturing/" target="_blank" rel="noopener">Bay 08 ARP/AI ↗</a></div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">依据 SNIA SDC 2026 场次资料《Who Encrypted My Volume? Cross-Layer Ransomware Attribution for Shared Storage》第 4、13 页。测试为共享存储上的虚拟化环境，关联方法为存储告警与每台 VM 磁盘 I/O 的时序匹配。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 处置与遥测 ══════════════════ -->
+  <section class="scene" data-sec="数据安全" data-nav="处置与遥测">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>延伸 · 误区 05</span></div>
+        <h1>发现之后：<span class="g">先快照再隔离，遥测粒度决定能否定位</span></h1>
+        <p class="lead">隔离 VM 需要时间，这段时间里加密仍在进行，所以第一步是给受影响的卷打快照。能否定位到具体 VM，取决于存储和虚拟化两路遥测里较粗的那一路。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow">
+            <span style="font-size:12.5px;color:var(--dim)">采样间隔：</span>
+            <button class="btn sm" data-smp="1" data-toggle-group="smp">1 s</button>
+            <button class="btn sm on" data-smp="5" data-toggle-group="smp">5 s</button>
+            <button class="btn sm" data-smp="20" data-toggle-group="smp">20 s</button>
+            <button class="btn sm" data-smp="60" data-toggle-group="smp">60 s</button>
+          </div>
+          <svg viewBox="0 0 620 210" id="smpSvg" style="margin-top:8px"></svg>
+          <div class="verdict" id="smpV">—</div>
+          <p class="note">阵列 1 秒、虚拟化平台 20 秒，整体就按 20 秒算。同一个卷上超过约 40 台 VM，或 VM 彼此高度相似（如同一模板的桌面），区分度都会下降。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>处置顺序</h3>
+            <div class="steps" style="margin-bottom:8px">
+              <div class="st on" style="cursor:default"><div class="n">01</div><div class="l">快照受影响的卷</div></div>
+              <div class="st" style="cursor:default"><div class="n">02</div><div class="l">隔离可疑 VM</div></div>
+              <div class="st" style="cursor:default"><div class="n">03</div><div class="l">固定遥测窗口</div></div>
+            </div>
+            <div class="li">之后回看该 VM 的历史趋势、带着关联证据升级给安全团队</div>
+            <div class="li warn"><b>默认人工确认</b>：按统计分数自动停掉生产 VM，可能自己造成一次停机</div>
+          </div>
+          <div class="panel tint an chk" style="--d:.24s">
+            <h3>就绪检查 <span class="mini" id="rdyN">0 / 4</span></h3>
+            <label><input type="checkbox" class="rdy"><span><b>阵列侧</b>有按卷的熵值或可压缩率趋势</span></label>
+            <label><input type="checkbox" class="rdy"><span><b>虚拟化侧</b>每台 VM 的 CPU 与磁盘 I/O 采样间隔 ≤ 5 秒（看实际配置，不看规格书）</span></label>
+            <label><input type="checkbox" class="rdy"><span><b>遥测保留期</b>足够长，事后能回看告警前后的窗口</span></label>
+            <label><input type="checkbox" class="rdy"><span><b>快照</b>可以按卷即时触发，且有防篡改保护</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="g2 an" style="--d:.3s;margin-top:13px">
+        <div class="vc"><span class="k">落点</span><div class="t">勒索检测与快照恢复</div><div class="d">见 <a class="xl" href="../arp-ai-manufacturing/" target="_blank" rel="noopener">Bay 08 ARP/AI ↗</a></div></div>
+        <div class="vc"><span class="k">落点</span><div class="t">恢复演练与业务连续性</div><div class="d">见 <a class="xl" href="../biz-continuity/" target="_blank" rel="noopener">Bay 19 业务连续性 ↗</a></div></div>
+      </div>
+      <p class="note an" style="--d:.34s">依据 SNIA SDC 2026 场次资料《Who Encrypted My Volume? Cross-Layer Ransomware Attribution for Shared Storage》第 11、14 页。采样间隔的判断为该场次的测试结论；就绪检查前两项来自该页清单，后两项为本页补充。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · Agent 权限 ══════════════════ -->
+  <section class="scene" data-sec="数据安全" data-nav="Agent 权限">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>误区 06 · 数据安全</span></div>
+        <h1>「每个调用都被允许，整体就安全」？<span class="g">组合起来可能越界</span></h1>
+        <p class="lead">一次真实事故：存储管理 Agent 的令牌只允许「只读」和「创建共享与阵列」两类操作，要求它建一个临时阵列。系统没有空闲盘，Agent 没有停下，用约 10 个各自合规的调用，在已有阵列的盘上建了新资源。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:9px">
+            <button class="btn sm on" data-mcp="raw" data-toggle-group="mcp">只按调用逐个授权</button>
+            <button class="btn sm" data-mcp="layer" data-toggle-group="mcp">加上分层管控</button>
+            <button class="btn sm" id="mcpPlay" style="margin-left:auto">重播</button>
+          </div>
+          <div class="calls" id="calls"></div>
+          <p class="note">调用步骤为示意，按公开的事故复盘重构，原始调用细节未公开。操作分类：类 1 只读，类 2 创建共享与阵列，类 3 删除及修改权限、网络（令牌未授权）。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>分层管控的四道关</h3>
+            <div class="li"><b>主机审批</b>：偏离原始意图（如「没有空闲盘」）时停下，交给人确认</div>
+            <div class="li"><b>逐次授权</b>：每个调用都按资源归属校验，不能动已归属其他阵列的盘</div>
+            <div class="li"><b>沙箱与出口</b>：限定 Agent 能触达的资源范围，控制出错时的影响面</div>
+            <div class="li"><b>审计</b>：记录完整调用链，事后可还原 Agent 是怎么一步步走到这里的</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>落点</h3>
+            <div class="li">权限分级与只读模式：<a class="xl" href="../ontap-mcp/" target="_blank" rel="noopener">Bay 05 ONTAP MCP ↗</a> · <a class="xl" href="../netapp-mcp/" target="_blank" rel="noopener">Bay 06 NetApp MCP ↗</a></div>
+            <div class="li">以数据为中心的零信任：<a class="xl" href="../ai-agent-security/" target="_blank" rel="noopener">Bay 18 AI 智能体的数据安全 ↗</a></div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">依据 SNIA SDC 2026 场次资料《Model Context Protocol: Architecture, implementation, and the 2026 protocol model》第 10、11 页。事故发生在一套 NAS 系统的 MCP 服务端开发过程中，事后该系统加固了权限控制。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · 推理缓存也是数据 ══════════════════ -->
+  <section class="scene" data-sec="数据安全" data-nav="推理缓存也是数据">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>延伸 · 误区 06</span></div>
+        <h1>推理缓存<span class="g">也是要保护的数据</span></h1>
+        <p class="lead">常有人认为 KV Cache 是临时数据，不涉及安全。实际上，从 K 和 V 可以还原出 prompt；多租户共享缓存时，攻击者还能靠「命中时首 token 更快」逐段猜出别人的 prompt。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow">
+            <button class="btn sm on" data-salt="off" data-toggle-group="salt">缓存 key 不区分租户</button>
+            <button class="btn sm" data-salt="on" data-toggle-group="salt">key 按租户隔离</button>
+            <button class="btn sm" id="guessBtn" style="margin-left:auto">攻击者猜下一段</button>
+          </div>
+          <svg viewBox="0 0 620 250" id="saltSvg" style="margin-top:8px"></svg>
+          <div class="verdict" id="saltV">—</div>
+          <p class="note">模拟示意：租户 A 的 prompt 已在共享缓存中，攻击者是另一租户。公开研究已对开源推理框架演示过这类攻击。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>三条对策</h3>
+            <div class="li ok"><b>key 按租户隔离</b>：缓存 key 加入租户盐值，其他租户永远命中不了；同租户内仍可共享</div>
+            <div class="li ok"><b>落盘加密</b>：KV 写到闪存或共享存储时与其他数据同等加密</div>
+            <div class="li ok"><b>加密擦除</b>：淘汰或退役时销毁密钥，不依赖逐块覆写</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>对制造企业的意义</h3>
+            <div class="li">工艺参数、良率分析、客户图纸进了 prompt，就会进 KV Cache。多个事业部共用一个推理平台时，缓存同样要按租户隔离</div>
+            <div class="li">数据分级与访问控制见 <a class="xl" href="../ai-agent-security/" target="_blank" rel="noopener">Bay 18 AI 智能体的数据安全 ↗</a></div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">依据 SNIA SDC 2026 场次资料《KV Cache as Distributed Storage》第 18、26 页，该页引用 KVGov（arXiv 2608.09225）、PromptPeek（NDSS 2025）与 vLLM 的 cache_salt 机制。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 12 · AI 慢在哪 ══════════════════ -->
+  <section class="scene" data-sec="企业落地" data-nav="AI 慢在哪">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>误区 07 · 企业落地</span></div>
+        <h1>「AI 慢是 GPU 的问题」？<span class="g">数据路径约占一半</span></h1>
+        <p class="lead">企业 AI 回答一个问题，要先校验身份、查元数据、检索、把数据搬到模型旁边，然后才是推理和输出。按一份示意的时延预算，检索和搬运合计占 50%，推理只占 24%。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow">
+            <button class="btn sm on" data-lat="gpu" data-toggle-group="lat">只加速推理（推理快一倍）</button>
+            <button class="btn sm" data-lat="data" data-toggle-group="lat">只优化数据路径</button>
+            <button class="btn sm" data-lat="both" data-toggle-group="lat">两者都做</button>
+          </div>
+          <svg viewBox="0 0 620 222" id="latSvg" style="margin-top:10px"></svg>
+          <div class="verdict" id="latV">—</div>
+          <p class="note">时延构成为示意值，不对应任何具体系统；「优化」均按该环节耗时减半计算。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>按端到端预算管理时延</h3>
+            <div class="li"><b>逐跳测量</b>：不只测模型运行时间，每一跳都要有数据</div>
+            <div class="li"><b>归因</b>：分清延迟来自数据、网络、策略还是计算</div>
+            <div class="li"><b>设目标</b>：对完整的回答路径设服务目标</div>
+            <div class="li ok"><b>换个指标</b>：看「每个有用回答的成本」，而不是峰值吞吐</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>在制造现场对应什么</h3>
+            <div class="li"><b>设备维修问答</b>：校验工程师权限 → 查手册和工单在哪 → 检索相关段落 → 从 NAS 或对象存储取原文和图片</div>
+            <div class="li">数据目录与受控访问见 <a class="xl" href="../aide-v1.3/" target="_blank" rel="noopener">Bay 01 AIDE ↗</a>；推理侧缓存见 <a class="xl" href="../kv-cache/" target="_blank" rel="noopener">Bay 04 ↗</a></div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">依据 SNIA SDC 2026 场次资料《Lessons From the Front Lines of Enterprise AI》第 7、16 页。原资料标注为示意时延预算。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 全闪装不下 ══════════════════ -->
+  <section class="scene" data-sec="企业落地" data-nav="全闪装不下">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>误区 08 · 企业落地</span></div>
+        <h1>「全闪能装下所有 AI 数据」？<span class="g">过半容量适合放冷层</span></h1>
+        <p class="lead">一份对 1 GW 级 AI 数据中心持久存储的估算，把数据分成九个功能层。按每层的访问特征分配介质后，热 SSD 约占 19%，温 SSD 约 28%，HDD 冷层约 54%。点击各层看分布和放置建议。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <b style="font-size:13px">九个功能层的容量（面积按 PB 计）<span class="tag b">推导值</span></b>
+          <svg viewBox="0 0 620 318" id="tmSvg" style="margin-top:6px"></svg>
+          <div class="lg"><span><i style="background:#0b3d78"></i>热 SSD</span><span><i style="background:#2f7fd6"></i>温 SSD</span><span><i style="background:#9cc3ec"></i>HDD 冷层</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3 id="tmT">—</h3>
+            <svg viewBox="0 0 400 34" id="tmBar" style="width:100%;height:auto;display:block"></svg>
+            <div id="tmB" style="margin-top:6px"></div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>闪存在涨价 <span class="tag warn">市场数据</span></h3>
+            <div class="kpis" style="grid-template-columns:auto 1fr;align-items:center">
+              <div class="kpi o"><b>+472%</b><span>30 TB 企业级 TLC NVMe</span></div>
+              <div style="font-size:12.4px;color:var(--dim)">2025 年第 2 季度到 2026 年第 1 季度的价格涨幅。把冷数据放在全闪上，代价正在变大。去重、压缩与冷数据分层的成本测算，见 Bay 28 容量效率与总拥有成本（即将上线）。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">九层容量与介质分布依据 SNIA SDC 2026 场次资料《StorageAI: 1 Year of Progress》第 6、7 页；原资料标注总量约 89 EB，九层分项相加约 97 EB，本页比例按分项计算。价格依据《Boring is Brilliant: Building Supply-Resilient Enterprise Storage in a Constrained Flash Market》第 2 页，该页引用 TrendForce 等机构数据（截至 2026-08-27）。放置建议为本页补充，需结合实际负载调整。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 14 · 混合是常态 ══════════════════ -->
+  <section class="scene" data-sec="企业落地" data-nav="混合是常态">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>延伸 · 误区 08</span></div>
+        <h1>模型按月换，<span class="g">数据要存几十年</span></h1>
+        <p class="lead">模型几周到几个月就换一代，AI 项目以月计，平台以年计，而合规留存以年乃至数十年计。数据的生命周期要比模型长得多，混合部署因此是目标形态，而不是过渡状态。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <svg viewBox="0 0 620 262" id="lcSvg"></svg>
+          <div class="rrow"><span>数据已保存</span><input type="range" class="rg" id="lcR" min="0" max="20" step="1" value="8"><b id="lcL">8 年</b></div>
+          <div class="readout">
+            <div class="kpi v"><b id="lcM">—</b><span>期间经历的模型更换（按每季度一次，示意）</span></div>
+            <div class="kpi"><b id="lcP">—</b><span>期间经历的平台更换（按每 5 年一次，示意）</span></div>
+            <div class="kpi g"><b id="lcD">—</b><span>这份数据的状态</span></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>数据要比模型活得久</h3>
+            <div class="li"><b>可访问</b>：十年后的新模型仍能读到今天的数据</div>
+            <div class="li"><b>可迁移</b>：换平台、换云时数据跟着走，格式与权限不丢</div>
+            <div class="li"><b>可追溯</b>：知道哪个模型用哪版数据训练，结论能复核</div>
+            <div class="li"><b>可留存</b>：按法规与合同要求留存，必要时不可篡改</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>制造业的长周期数据</h3>
+            <div class="li ok"><b>批次追溯</b>：产品在役期间都可能被调取，留存期常以十年计</div>
+            <div class="li ok"><b>质检影像</b>：既是模型训练集，也是质量争议时的证据</div>
+            <div class="li">对象存储与长期留存见 <a class="xl" href="../storagegrid/" target="_blank" rel="noopener">Bay 17 StorageGRID ↗</a>；混合云部署见 Bay 27 混合云 ONTAP（即将上线）</div>
+          </div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.3s">生命周期划分依据 SNIA SDC 2026 场次资料《Lessons From the Front Lines of Enterprise AI》第 10、11、22 页。更换频率为示意假设，可按企业实际情况理解。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 15 · 价值总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="价值总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary</span></div>
+        <h1>AI 存储，<span class="g">先看数据怎么流动、存多久、谁能访问</span></h1>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="tw an" style="--d:.1s">
+        <table class="dt">
+          <thead><tr><th style="width:38px">#</th><th style="width:27%">常见判断</th><th>实测结论</th><th style="width:250px">延伸阅读</th></tr></thead>
+          <tbody id="sumBody"></tbody>
+        </table>
+      </div>
+      <div class="g32" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>一句话总结</h3>
+          <div style="font-size:15px;font-weight:700;line-height:1.6;color:var(--ink)">AI 存储先看数据怎么流动、存多久、谁能访问，再看介质快慢。</div>
+          <div class="li" style="margin-top:9px"><b>选型顺序</b>：先确认数据从哪来、到哪去，再定每类数据保留多久、谁能访问，最后才是介质与性能档次</div>
+          <div class="li">信息时点：2026 年 12 月 5 日。业界数据来自 2026 年 9 月 28～30 日的 SNIA SDC 2026，NetApp 数据来自 INSIGHT 2026 场次与 NetApp 社区。</div>
+        </div>
+        <div class="panel tint an" style="--d:.24s">
+          <h3>参考资料</h3>
+          <div class="refs">
+            <div class="li">SDC 2026《How Emerging Trends Are Reshaping KV Cache》</div>
+            <div class="li">SDC 2026《KV Cache as Distributed Storage》</div>
+            <div class="li">SDC 2026《Empirical Analysis of KV Cache Offload for Scalable AI Inference Architectures》</div>
+            <div class="li">SDC 2026《Capacity Begets Intelligence at Scale》</div>
+            <div class="li">SDC 2026《Characterizing Predictability–Throughput Trade-offs in LLM KV-Cache SSD Offloading》</div>
+            <div class="li">SDC 2026《To DPU or Not to DPU?》</div>
+            <div class="li">SDC 2026《Everything you wanted to ask about Open Source Deep Learning Training Pipelines》</div>
+            <div class="li">SDC 2026《Who Encrypted My Volume?》</div>
+            <div class="li">SDC 2026《Model Context Protocol: Architecture, implementation, and the 2026 protocol model》</div>
+            <div class="li">SDC 2026《Lessons From the Front Lines of Enterprise AI》</div>
+            <div class="li">SDC 2026《StorageAI: 1 Year of Progress》</div>
+            <div class="li">SDC 2026《Boring is Brilliant》</div>
+            <div class="li">NetApp INSIGHT 2026 场次 BKO1025、BKO1003</div>
+            <div class="li">NetApp 社区博文：KV cache offloading with vLLM, LMCache, and ONTAP pNFS；What KV cache offload to ordinary NFS is actually worth</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+
+/* ═══════════ 通用小函数 ═══════════ */
+const C = {blue:'#0067c5', violet:'#6a5ad4', green:'#0e9a62', orange:'#d5820f', red:'#d33a5c', teal:'#0c8e86',
+  ink:'#152341', dim:'#5c6a8a', faint:'#8d97b2', line:'#dce3ef', line2:'#c9d4e6', deep:'#123a7a'};
+const fmtB = b=>{ const u=['B','KB','MB','GB','TB','PB','EB']; let i=0; while(b>=1000 && i<u.length-1){ b/=1000; i++; }
+  return (b>=100? Math.round(b) : b>=10? b.toFixed(1) : b.toFixed(2)).toString().replace(/\.0+$/,'').replace(/(\.\d*[1-9])0+$/,'$1') + ' ' + u[i]; };
+const T = (x,y,s,o)=>{ o=o||{}; return `<text x="${x}" y="${y}" font-size="${o.fs||12}" font-weight="${o.fw||600}" fill="${o.c||C.dim}" text-anchor="${o.a||'start'}"${o.cls?` class="${o.cls}"`:''}>${s}</text>`; };
+function bindToggle(attr, fn){
+  $$('['+attr+']').forEach(b=> b.addEventListener('click', ()=>{
+    const g = b.dataset.toggleGroup;
+    $$('[data-toggle-group="'+g+'"]').forEach(x=> x.classList.toggle('on', x===b));
+    fn(b.getAttribute(attr));
+  }));
+}
+
+/* ═══════════ 八个误区（封面、总览、总结共用） ═══════════ */
+const MYTHS = [
+  {g:1, my:'训练要买最快的存储', tr:'读训练数据只需 KB/s～MB/s，真正压存储的是写检查点', jump:2, link:['../novus/','Bay 02 Novus'], cv:['训练要最快的存储','压力在写检查点']},
+  {g:1, my:'模型 KV 越来越小，以后不用存储', tr:'每 token 缩小约 400 倍，但上下文和会话数增长更快，总量仍在涨', jump:3, link:['../kv-cache/','Bay 04 KV Cache'], cv:['KV 变小，不用存储','总量仍在增长']},
+  {g:1, my:'KV 落盘只看容量', tr:'保留 1 小时约需 24 DWPD，超过市售盘的 1～10，先卡住的是寿命', jump:5, link:['../kv-cache/','Bay 04 KV Cache'], cv:['KV 落盘只看容量','先卡住的是寿命']},
+  {g:1, my:'SSD 是 KV 卸载的瓶颈', tr:'同样 6 GiB，按层小块读吞吐从 20 降到 8 GiB/s，差在主机软件路径', jump:6, link:['../afx/','Bay 12 AFX'], cv:['SSD 是卸载瓶颈','瓶颈在软件路径']},
+  {g:2, my:'看熵值就能判断勒索', tr:'合法加密同样高熵；叠加主机层关联，中位 8 秒定位到 VM', jump:8, link:['../arp-ai-manufacturing/','Bay 08 ARP/AI'], cv:['看熵值判断勒索','熵不反映意图']},
+  {g:2, my:'Agent 的每个调用都被允许，整体就安全', tr:'约 10 个各自合规的调用组合起来越界；推理缓存同样要按租户隔离', jump:10, link:['../ai-agent-security/','Bay 18 AI 安全'], cv:['调用合规就安全','组合起来会越界']},
+  {g:3, my:'AI 慢是 GPU 的问题', tr:'示意时延预算中，检索与数据搬运占一半，推理只占 24%', jump:12, link:['../aide-v1.3/','Bay 01 AIDE'], cv:['AI 慢怪 GPU','数据路径占一半']},
+  {g:3, my:'全闪能装下所有 AI 数据', tr:'按访问特征分配介质，过半容量适合放 HDD 冷层；数据要比模型活得久', jump:13, link:['../storagegrid/','Bay 17 StorageGRID'], cv:['全闪装下所有数据','过半适合冷层']}
+];
+const GAC = {1:'var(--blue)', 2:'var(--red)', 3:'var(--green)'};
+
+/* 封面：8 张小卡，误区与结论交替 */
+(function cover(){
+  let s = '';
+  MYTHS.forEach((m,i)=>{
+    const col = i%2, row = Math.floor(i/2);
+    const x = 14 + col*312, y = 14 + row*112;
+    const ac = m.g===1? C.blue : m.g===2? C.red : C.green;
+    s += `<rect x="${x}" y="${y}" width="300" height="100" rx="13" fill="#fff" stroke="${C.line2}"/>`
+       + `<rect x="${x}" y="${y}" width="5" height="100" rx="2" fill="${ac}"/>`
+       + T(x+20, y+26, '误区 0'+(i+1), {fs:11, fw:700, c:ac})
+       + `<g class="cv-ok">${T(x+20, y+64, '✗ '+m.cv[0], {fs:19, fw:780, c:C.ink})}${T(x+20,y+86,'常见判断',{fs:11,c:C.faint})}</g>`
+       + `<g class="cv-f">${T(x+20, y+64, '✓ '+m.cv[1], {fs:19, fw:780, c:C.green})}${T(x+20,y+86,'实测结论',{fs:11,c:C.faint})}</g>`;
+  });
+  $('#cvArt').innerHTML = s;
+})();
+
+/* 总览：翻面卡 */
+(function overview(){
+  const box = {1:$('#mg1'), 2:$('#mg2'), 3:$('#mg3')};
+  MYTHS.forEach((m,i)=>{
+    const d = document.createElement('div');
+    d.className = 'mc'; d.style.setProperty('--ac', GAC[m.g]);
+    d.innerHTML = `<div class="in">
+      <div class="fc"><span class="no">误区 0${i+1}</span><div class="my">${m.my}</div><div class="ft"><span>点击翻面</span></div></div>
+      <div class="fc bk"><span class="no">实测</span><div class="tr">${m.tr}</div><div class="ft"><span>第 ${m.jump+1} 幕</span><button class="goto" data-go="${m.jump}">详细 →</button></div></div>
+    </div>`;
+    d.addEventListener('click', e=>{
+      const b = e.target.closest('.goto');
+      if(b){ e.stopPropagation(); go(+b.dataset.go); return; }
+      d.classList.toggle('flip');
+    });
+    box[m.g].appendChild(d);
+  });
+  $('#flipAll').addEventListener('click', ()=>{
+    const cards = $$('.mc'); const all = cards.every(c=> c.classList.contains('flip'));
+    cards.forEach(c=> c.classList.toggle('flip', !all));
+    $('#flipAll').textContent = all ? '全部翻面' : '全部翻回';
+  });
+})();
+
+/* ═══════════ 幕 2 · 检查点 ═══════════ */
+const CK = {steps:[1,10,100,1000], sync:[3,20,74,97], async:[6,44,87,99],
+  dram:[null,[30.8,251.4],[6.9,7.0],null]};
+function drawCk(){
+  const k = +$('#ckR').value;
+  const y0 = 200, sc = 1.62;
+  let s = '';
+  [0,25,50,75,100].forEach(v=>{ const y = y0 - v*sc;
+    s += `<line x1="56" y1="${y}" x2="604" y2="${y}" stroke="${C.line}" stroke-dasharray="${v?'3 4':''}"/>` + T(48, y+4, v+'%', {fs:10.5, a:'end', c:C.faint}); });
+  CK.steps.forEach((st,i)=>{
+    const cx = 128 + i*140, on = i===k;
+    const hs = CK.sync[i]*sc, ha = CK.async[i]*sc;
+    s += `<rect x="${cx-48}" y="${y0-hs}" width="42" height="${hs}" rx="5" fill="${on?'#7d93bb':'#c3cfe3'}"/>`
+       + `<rect x="${cx+6}" y="${y0-ha}" width="42" height="${ha}" rx="5" fill="${on?C.blue:'#a9c5e8'}"/>`
+       + T(cx-27, y0-hs-6, CK.sync[i]+'%', {fs:11.5, fw:750, a:'middle', c:on?C.ink:C.faint})
+       + T(cx+27, y0-ha-6, CK.async[i]+'%', {fs:11.5, fw:750, a:'middle', c:on?C.blue:C.faint})
+       + T(cx, y0+20, '每 '+st+' 步', {fs:12, fw:on?800:600, a:'middle', c:on?C.ink:C.dim});
+    if(on) s += `<rect x="${cx-62}" y="22" width="124" height="${y0-22+30}" rx="10" fill="none" stroke="${C.blue}" stroke-dasharray="4 4" opacity=".5"/>`;
+  });
+  $('#ckSvg').innerHTML = s;
+  $('#ckLbl').textContent = '每 '+CK.steps[k]+' 步';
+  $('#ckSync').textContent = CK.sync[k]+'%';
+  $('#ckAsync').textContent = CK.async[k]+'%';
+  const d = CK.dram[k];
+  $('#ckDram').textContent = d ? Math.round(d[1])+' GB' : '未测';
+  $('#ckDramL').textContent = d ? '异步写的主机内存峰值（同步 '+d[0]+' GB）' : '这一档未测主机内存峰值';
+}
+$('#ckR').addEventListener('input', drawCk); drawCk();
+
+/* ═══════════ 幕 3 · KV 大小与总量 ═══════════ */
+const KVM = [
+  ['Llama 3.3 70B', 360000, 'GQA · BF16'], ['DeepSeek V3.2', 84000, 'DSA · BF16'], ['DeepSeek V3/R1', 70000, 'MLA · BF16'],
+  ['GPT OSS 120B', 36000, 'GQA+SWA · BF16'], ['Kimi-K3', 24000, 'KDA+MLA · BF16'], ['Nemotron 3 Ultra', 12100, 'Mamba+GQA · BF16'],
+  ['DeepSeek V4 Flash', 6700, 'HCA+CSA · BF16'], ['DeepSeek V4.1 Flash', 890, 'CSA2 · FP4']];
+const CTX = [[32000,'32K'],[128000,'128K'],[256000,'256K'],[1000000,'1M'],[2000000,'2M']];
+const SES = [10,100,1000,10000,100000];
+let kvSel = 7;
+function drawKv(){
+  const lx = v=> 176 + (Math.log10(v) - 2) * (420/4); // 100 B → 1 MB
+  let s = '';
+  [100,1000,10000,100000,1000000].forEach(v=>{ const x = lx(v);
+    s += `<line x1="${x}" y1="4" x2="${x}" y2="236" stroke="${C.line}" stroke-dasharray="3 4"/>` + T(x, 252, fmtB(v), {fs:10.5, a:'middle', c:C.faint}); });
+  KVM.forEach((m,i)=>{
+    const y = 8 + i*28.5, on = i===kvSel, w = lx(m[1]) - 176;
+    s += `<g data-kvi="${i}" style="cursor:pointer">`
+       + `<rect x="0" y="${y-2}" width="620" height="26" fill="${on?'rgba(0,103,197,.07)':'transparent'}" rx="6"/>`
+       + T(168, y+15, m[0], {fs:12, fw:on?800:620, a:'end', c:on?C.ink:C.dim})
+       + `<rect x="176" y="${y+3}" width="${Math.max(w,3)}" height="16" rx="4" fill="${on?C.blue:(i===7?'#8fb0df':'#b7c7e2')}"/>`
+       + T(176+w+7, y+15, fmtB(m[1]), {fs:11.5, fw:750, c:on?C.blue:C.dim}) + '</g>';
+  });
+  $('#kvSvg').innerHTML = s;
+  $$('#kvSvg [data-kvi]').forEach(g=> g.addEventListener('click', ()=>{ kvSel = +g.dataset.kvi; drawKv(); }));
+  const m = KVM[kvSel], c = CTX[+$('#kvCtx').value], n = SES[+$('#kvSes').value];
+  $('#kvModel').textContent = m[0];
+  $('#kvPer').textContent = fmtB(m[1]) + '/token';
+  $('#kvCtxL').textContent = c[1];
+  $('#kvSesL').textContent = n.toLocaleString('en-US');
+  const req = m[1]*c[0], tot = req*n;
+  $('#kvReq').textContent = fmtB(req);
+  $('#kvTot').textContent = fmtB(tot);
+  const srv = tot / 1.1e12;
+  $('#kvVerdict').textContent = srv < 1
+    ? '一台 8 卡服务器的显存（约 1 TB 级）还装得下；会话数或上下文再涨一档就会溢出。'
+    : '约等于 ' + (srv<10? srv.toFixed(1) : Math.round(srv).toLocaleString('en-US')) + ' 台 8 卡服务器的显存总和（按每台约 1.1 TB 计，示意），必须分层存放。';
+  $('#kvVerdict').className = 'verdict ' + (srv < 1 ? 'g' : srv < 20 ? 'o' : 'r');
+}
+['kvCtx','kvSes'].forEach(id=> $('#'+id).addEventListener('input', drawKv)); drawKv();
+
+/* ═══════════ 幕 4 · Agent 命中率 ═══════════ */
+const AG = [45,86,93];
+function drawAg(anim){
+  let s = '';
+  AG.forEach((h,i)=>{
+    const y = 14 + i*58, W = 430, x0 = 120;
+    s += T(108, y+24, '第 '+(i+1)+(i===2?'+':'')+' 次调用', {fs:12.5, fw:700, a:'end', c:C.ink})
+       + `<rect x="${x0}" y="${y+6}" width="${W}" height="28" rx="7" fill="#eef2f9" stroke="${C.line}"/>`
+       + `<rect class="agb" x="${x0}" y="${y+6}" width="${anim?0:W*h/100}" data-w="${W*h/100}" height="28" rx="7" fill="url(#agG)" style="transition:width .9s cubic-bezier(.2,.7,.3,1) ${i*0.45}s"/>`
+       + T(x0+8, y+25, '已缓存的前缀，直接复用', {fs:11, fw:650, c:'#fff'})
+       + T(x0+W-8, y+25, '需新算', {fs:11, a:'end', c:C.dim})
+       + T(x0+W+12, y+26, h+'%', {fs:17, fw:800, c:C.violet});
+  });
+  s = `<defs><linearGradient id="agG" x1="0" x2="1"><stop offset="0" stop-color="${C.blue}"/><stop offset="1" stop-color="${C.violet}"/></linearGradient></defs>` + s
+    + T(310, 190, '输入 : 输出 ≈ 275 : 1 ～ 320 : 1（中位数，两组编码 Agent trace）', {fs:11.5, a:'middle', c:C.faint});
+  $('#agSvg').innerHTML = s;
+  if(anim) requestAnimationFrame(()=> requestAnimationFrame(()=> $$('#agSvg .agb').forEach(r=> r.setAttribute('width', r.dataset.w))));
+}
+function drawRw(){
+  const lx = v=> 150 + Math.log10(v/0.5)/Math.log10(40/0.5) * 440;
+  let s = '';
+  [0.5,1,2,5,10,20,40].forEach(v=>{ const x = lx(v); s += `<line x1="${x}" y1="6" x2="${x}" y2="66" stroke="${C.line}" stroke-dasharray="3 4"/>` + T(x, 82, v+'×', {fs:10.5, a:'middle', c:C.faint}); });
+  s += T(140, 24, '交互式对话', {fs:12, fw:700, a:'end', c:C.ink}) + `<rect x="${lx(0.6)}" y="12" width="${lx(2)-lx(0.6)}" height="16" rx="5" fill="#9fb4d6"/>` + T(lx(2)+8, 25, '0.6～2 次', {fs:11.5, fw:750, c:C.dim});
+  s += T(140, 54, 'Agent', {fs:12, fw:700, a:'end', c:C.ink}) + `<rect x="${lx(20)}" y="42" width="${lx(38)-lx(20)}" height="16" rx="5" fill="${C.violet}"/>` + T(lx(20)-8, 55, '20～38 次', {fs:11.5, fw:750, a:'end', c:C.violet});
+  $('#rwSvg').innerHTML = s;
+}
+drawAg(false); drawRw();
+$('#agPlay').addEventListener('click', ()=> drawAg(true));
+
+/* ═══════════ 幕 5 · DWPD ═══════════ */
+const DWH = [0.1,0.25,0.5,1,2,2.4,4,8,12,24,48,72];
+function drawDw(){
+  const h = DWH[+$('#dwR').value], need = 24/h;
+  const X = v=> 70 + (Math.log10(v)+1)/3 * 520;      // 0.1 h → 100 h
+  const Y = v=> 214 - (Math.log10(v)+1)/4 * 200;     // 0.1 → 1000 DWPD
+  let s = `<rect x="70" y="${Y(10)}" width="520" height="${Y(1)-Y(10)}" fill="rgba(14,154,98,.10)"/>`
+    + T(584, Y(10)+15, '市售企业级 SSD：约 1～10 DWPD', {fs:11.5, fw:700, a:'end', c:C.green});
+  [0.1,1,10,100,1000].forEach(v=>{ s += `<line x1="70" y1="${Y(v)}" x2="590" y2="${Y(v)}" stroke="${C.line}" stroke-dasharray="3 4"/>` + T(62, Y(v)+4, v, {fs:10.5, a:'end', c:C.faint}); });
+  [[0.1,'6 分钟'],[1,'1 小时'],[10,'10 小时'],[100,'100 小时']].forEach(([v,l])=>{ s += T(X(v), 234, l, {fs:10.5, a:'middle', c:C.faint}); });
+  s += T(14, 110, 'DWPD', {fs:10.5, fw:700, c:C.faint});
+  let p = ''; for(let e=-1; e<=2.001; e+=0.05){ const hh = Math.pow(10,e); p += (p?' L':'M') + X(hh).toFixed(1) + ' ' + Y(24/hh).toFixed(1); }
+  s += `<path d="${p}" fill="none" stroke="${C.blue}" stroke-width="2.6"/>`;
+  const col = need>10? C.red : need>3? C.orange : C.green;
+  s += `<line x1="${X(h)}" y1="${Y(need)}" x2="${X(h)}" y2="214" stroke="${col}" stroke-dasharray="4 3"/>`
+     + `<circle cx="${X(h)}" cy="${Y(need)}" r="7" fill="${col}" stroke="#fff" stroke-width="2.5"/>`
+     + T(X(h)+(h>20?-12:12), Y(need)-10, (need>=10? Math.round(need) : need.toFixed(need<1?2:1)) + ' DWPD', {fs:13, fw:800, c:col, a:h>20?'end':'start'});
+  $('#dwSvg').innerHTML = s;
+  $('#dwL').textContent = h<1 ? Math.round(h*60)+' 分钟' : h+' 小时';
+  const v = $('#dwV');
+  if(need>10){ v.className='verdict r'; v.textContent='需要约 '+Math.round(need)+' DWPD，超出市售盘上限：要么缩短保留时间，要么加大这一层的容量，或在软件上减少写入。'; }
+  else if(need>3){ v.className='verdict o'; v.textContent='需要约 '+need.toFixed(1)+' DWPD：要选高寿命（混合用途）的性能盘，按写入预算而不是容量选型。'; }
+  else { v.className='verdict g'; v.textContent='只需约 '+need.toFixed(need<1?2:1)+' DWPD：回访周期以天计，大容量盘即可，按每 GB 成本选型。'; }
+}
+$('#dwR').addEventListener('input', drawDw); drawDw();
+
+/* ═══════════ 幕 6 · 读法与软件路径 ═══════════ */
+function drawIo(mode){
+  const big = mode==='big';
+  const BX = v=> 150 + v/24*440;
+  let s = T(0, 16, '恢复吞吐', {fs:12.5, fw:750, c:C.ink});
+  [0,5,10,15,20].forEach(v=>{ s += T(BX(v), 82, v+' GiB/s', {fs:10, a:'middle', c:C.faint}); });
+  s += `<rect x="150" y="30" width="440" height="30" rx="7" fill="#eef2f9"/>`
+     + `<line x1="${BX(21)}" y1="24" x2="${BX(21)}" y2="66" stroke="${C.green}" stroke-width="2" stroke-dasharray="4 3"/>`
+     + T(BX(21)-4, 22, '两块 Gen5 SSD 上限 21', {fs:10.5, fw:700, a:'end', c:C.green})
+     + `<rect x="150" y="30" width="${BX(big?20:8)-150}" height="30" rx="7" fill="${big?C.blue:C.orange}" style="transition:width .5s"/>`
+     + T(BX(big?20:8)+(big?-8:8), 50, (big?'约 20':'约 8')+' GiB/s', {fs:13, fw:800, a:big?'end':'start', c:big?'#fff':C.orange})
+     + T(140, 50, big?'192 个 32 MiB':'6,144 个 1 MiB', {fs:11, a:'end', c:C.dim});
+  const RX = v=> 150 + v/4.4*440;
+  s += T(0, 112, '恢复耗时', {fs:12.5, fw:750, c:C.ink});
+  [0,1,2,3,4].forEach(v=>{ s += T(RX(v), 176, v+' s', {fs:10, a:'middle', c:C.faint}); });
+  const r = big? [0.35,0.47] : [0.74,4.0];
+  s += `<rect x="150" y="124" width="440" height="30" rx="7" fill="#eef2f9"/>`
+     + `<rect x="${RX(r[0])}" y="124" width="${RX(r[1])-RX(r[0])}" height="30" rx="7" fill="${big?C.blue:C.orange}" opacity=".85"/>`
+     + T(140, 144, '四种软件路径', {fs:11, a:'end', c:C.dim})
+     + T(big? RX(r[1])+8 : RX(r[0])+8, 144, r[0]+'～'+r[1]+' s', {fs:12.5, fw:800, c:big?C.blue:'#fff'})
+     + `<line x1="${RX(3.03)}" y1="114" x2="${RX(3.03)}" y2="162" stroke="${C.red}" stroke-width="2" stroke-dasharray="4 3"/>`
+     + T(RX(3.03)+5, 118, '重算 3.03 s', {fs:10.5, fw:700, c:C.red});
+  if(big){
+    s += T(0, 206, '盘已经跑满，软件路径不是瓶颈。', {fs:12, fw:650, c:C.dim})
+       + T(0, 226, '这时决定吞吐的是选哪条读取路径（例如 GDS 与 O_DIRECT）。', {fs:12, c:C.faint});
+  } else {
+    const GX = v=> 150 + v/0.5*440;
+    s += T(0, 204, '最快路径（GDS）多出的 0.42 s 去了哪：', {fs:12, fw:700, c:C.ink})
+       + `<rect x="150" y="212" width="${GX(0.10)-150}" height="20" rx="4" fill="${C.teal}"/>`
+       + `<rect x="${GX(0.10)}" y="212" width="${GX(0.42)-GX(0.10)}" height="20" rx="4" fill="${C.orange}"/>`
+       + T(140, 227, '+0.42 s', {fs:11.5, fw:750, a:'end', c:C.dim})
+       + T(155, 226, '盘 0.10', {fs:10.5, fw:700, c:'#fff'})
+       + T(GX(0.10)+6, 226, '主机软件 0.32 s（每个对象约 50～68 µs，串行）', {fs:10.5, fw:700, c:'#fff'});
+  }
+  $('#ioSvg').innerHTML = s;
+  const v = $('#ioV');
+  if(big){ v.className='verdict g'; v.textContent='整对象读：常规软件就能跑满两块盘，从 SSD 读回比重算快 2 倍以上（8B 模型实测 3.03 s → 0.35 s）。'; }
+  else { v.className='verdict o'; v.textContent='逐层小块读：数据量不变，对象数多了 32 倍。最慢的路径（4.0 s）甚至比重算还慢，多出的时间主要花在主机软件上，换更快的盘也补不回来。'; }
+}
+bindToggle('data-kvio', drawIo);
+
+/* ═══════════ 幕 7 · 分层 ═══════════ */
+const TIERS = [
+  {id:'G1', n:'GPU 显存（HBM）', cap:'96 GB，KV 约 17 GiB', hz:'正在解码的这一步', c:'#0b3d78',
+    b:'速度最快、容量最小。权重本身就要占掉大半，留给 KV 的只够约 7 万 token。', my:[[3,'误区 02：KV 变小了']]},
+  {id:'G2', n:'主机内存（DRAM）', cap:'160 GiB', hz:'Agent 的工具循环 · 分钟', c:'#1f5ea8',
+    b:'第一层卸载。异步写检查点也会先占这里，存储写不完时内存先告急。', my:[[2,'误区 01：训练存储'],[3,'误区 02：KV 变小了']]},
+  {id:'G3', n:'本地 NVMe（性能盘 / 容量盘）', cap:'432 GiB / 1,728 GiB', hz:'会话 · 小时；项目 · 天到周', c:'#2f7fd6',
+    b:'几小时内回访的放高寿命性能盘，几天后回访的放大容量盘。读回走哪条软件路径，决定能用上多少带宽。', my:[[5,'误区 03：写入寿命'],[6,'误区 04：瓶颈在哪']]},
+  {id:'G3.5', n:'机柜内共享 KV 层', cap:'按集群规模', hz:'整个集群的记忆', c:'#6a5ad4',
+    b:'多台 GPU 服务器共享同一份 KV，换节点也能命中。Agent 反复读取同一前缀时收益最明显；共享层同样要按租户隔离缓存 key。', my:[[4,'延伸：Agent 复用'],[11,'延伸：推理缓存也是数据']]},
+  {id:'G4', n:'远端共享存储', cap:'PB 级', hz:'数据集、检查点、长期留存', c:'#0c8e86',
+    b:'训练数据集、检查点和模型仓库的落点，也是企业数据与 AI 之间的桥梁。按容量与写入速度分别配置。', my:[[2,'误区 01：训练存储'],[13,'误区 08：全闪装不下']]}
+];
+let tierSel = 3;
+function drawTier(){
+  let s = '';
+  TIERS.forEach((t,i)=>{
+    const w = 300 + i*70, x = 310 - w/2, y = 8 + i*63, on = i===tierSel;
+    s += `<g data-ti="${i}" style="cursor:pointer">`
+       + `<rect x="${x}" y="${y}" width="${w}" height="54" rx="11" fill="${on?t.c:'#fff'}" stroke="${t.c}" stroke-width="${on?0:1.6}"/>`
+       + T(x+16, y+24, t.id, {fs:15, fw:850, c:on?'#fff':t.c})
+       + T(x+16+t.id.length*10+12, y+24, t.n, {fs:13, fw:750, c:on?'#fff':C.ink})
+       + T(x+16, y+44, t.hz, {fs:11.5, c:on?'rgba(255,255,255,.85)':C.dim})
+       + T(x+w-14, y+44, t.cap, {fs:11, a:'end', c:on?'rgba(255,255,255,.85)':C.faint}) + '</g>';
+  });
+  $('#tierSvg').innerHTML = s;
+  $$('#tierSvg [data-ti]').forEach(g=> g.addEventListener('click', ()=>{ tierSel = +g.dataset.ti; drawTier(); }));
+  const t = TIERS[tierSel];
+  $('#tierT').textContent = t.id + ' · ' + t.n;
+  $('#tierB').innerHTML = `<div class="li"><b>回访时间</b>：${t.hz}</div><div class="li">${t.b}</div>`;
+  $('#tierGo').innerHTML = t.my.map(([j,l])=> `<button class="btn sm" data-tg="${j}">${l} →</button>`).join('');
+  $$('#tierGo [data-tg]').forEach(b=> b.addEventListener('click', ()=> go(+b.dataset.tg)));
+}
+drawTier();
+
+/* ═══════════ 幕 8 · 熵值 ═══════════ */
+const LANES = [
+  {n:'大量读取', d:'报表查询、模型加载', e:[.30,.32,.29,.31,.33,.30,.31,.29,.32,.30,.31,.33,.30,.29,.31,.32,.30,.31,.30,.32], hi:false, io:'smooth'},
+  {n:'大量低熵写', d:'数据库导入、日志', e:[.22,.25,.38,.40,.41,.39,.42,.40,.38,.41,.40,.39,.41,.40,.38,.26,.23,.22,.24,.22], hi:false, io:'smooth'},
+  {n:'合法加密', d:'备份加密、归档', e:[.28,.30,.31,.62,.93,.95,.96,.95,.96,.94,.95,.96,.95,.94,.93,.60,.32,.30,.29,.30], hi:true, ok:true, io:'steady'},
+  {n:'勒索软件', d:'读 → 加密 → 覆写', e:[.30,.29,.31,.30,.33,.58,.92,.96,.97,.96,.97,.95,.97,.96,.97,.96,.95,.97,.96,.97], hi:true, io:'burst'}
+];
+function drawEnt(mode){
+  const x0 = 170, W = mode==='x' ? 300 : 400, X = i=> x0 + i*(W/19);
+  let s = '';
+  LANES.forEach((L,li)=>{
+    const y = 6 + li*71, H = 50, Y = v=> y + H - v*H;
+    let p = ''; L.e.forEach((v,i)=>{ p += (i?' L':'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); });
+    const flagged = mode==='arr' ? L.hi : (L.hi && !L.ok);
+    const col = flagged ? C.red : (mode==='x' && L.ok ? C.green : C.blue);
+    s += `<rect x="0" y="${y-3}" width="620" height="${H+10}" rx="9" fill="${flagged?'rgba(211,58,92,.05)':'transparent'}"/>`
+       + T(10, y+20, L.n, {fs:13, fw:750, c:C.ink}) + T(10, y+38, L.d, {fs:11, c:C.faint})
+       + `<line x1="${x0}" y1="${Y(.8)}" x2="${x0+W}" y2="${Y(.8)}" stroke="${C.red}" stroke-dasharray="3 4" opacity=".45"/>`
+       + `<path class="entp" d="${p}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    if(mode==='x'){
+      // 主机层：每台 VM 的磁盘 I/O 形态
+      let bars = '';
+      for(let i=0;i<20;i++){
+        let h;
+        if(L.io==='burst') h = (i>=6) ? (i%2? 30 : 12) : 6;
+        else if(L.io==='steady') h = (i>=4 && i<=14) ? 20 : 6;
+        else h = 8 + (i%3);
+        bars += `<rect x="${492 + i*5.6}" y="${y+H-h*0.8-4}" width="3.6" height="${h*0.8}" rx="1" fill="${L.io==='burst'?C.red:C.violet}" opacity=".75"/>`;
+      }
+      s += bars + T(546, y+H+5, 'VM 磁盘 I/O', {fs:9.5, a:'middle', c:C.faint});
+    }
+    const tag = flagged ? (mode==='arr' ? '告警' : '定位到 VM') : (mode==='x' && L.ok ? '识别为已知任务' : '正常');
+    const tcol = flagged ? C.red : (mode==='x' && L.ok ? C.green : C.faint);
+    s += T(612, y+14, tag, {fs:12, fw:800, a:'end', c:tcol});
+  });
+  s += T(x0, 290, '写入数据的熵值（虚线为告警阈值）', {fs:10.5, c:C.faint});
+  $('#entSvg').innerHTML = s;
+  const v = $('#entV');
+  if(mode==='arr'){ v.className='verdict r'; v.textContent='只看存储层：合法加密和勒索都越过阈值，两条都告警，存储层无法分辨。'; }
+  else { v.className='verdict g'; v.textContent='叠加主机层：勒索呈「读、加密、覆写」交替的突发形态，合法加密是平稳的顺序写，只有一条被定位。'; }
+  animEnt();
+}
+function animEnt(){
+  $$('#entSvg .entp').forEach(p=>{ const L = p.getTotalLength ? p.getTotalLength() : 400;
+    p.style.transition='none'; p.style.strokeDasharray=L; p.style.strokeDashoffset=L; void p.getBoundingClientRect();
+    p.style.transition='stroke-dashoffset 1.4s ease'; p.style.strokeDashoffset=0; });
+}
+bindToggle('data-ent', drawEnt);
+
+/* ═══════════ 幕 9 · 采样间隔 ═══════════ */
+const SMPV = {1:['g','1 秒：理想。能做多时间尺度的形态匹配，短时突发也看得见。'],
+  5:['g','5 秒：可用。持续的加密过程能看出来，但短窗口的细节会丢。'],
+  20:['o','20 秒：勉强。突发被平均掉，归因不可靠。'],
+  60:['r','60 秒：不可用。一次完整的加密过程可能整个落在一个采样点里。']};
+function drawSmp(iv){
+  iv = +iv;
+  const X = t=> 50 + t/120*550, Y = v=> 170 - v*1.4;
+  const io = t=> (t>=40 && t<80) ? (t%6<3? 100 : 70) : 18;
+  let s = '';
+  [0,30,60,90,120].forEach(t=>{ s += T(X(t), 192, t+' s', {fs:10.5, a:'middle', c:C.faint}); });
+  let p = ''; for(let t=0;t<=120;t+=0.5){ p += (p?' L':'M') + X(t).toFixed(1) + ' ' + Y(io(t)).toFixed(1); }
+  s += `<rect x="${X(40)}" y="14" width="${X(80)-X(40)}" height="160" fill="rgba(211,58,92,.06)"/>`
+     + T(X(60), 28, '加密进行中', {fs:11, fw:700, a:'middle', c:C.red})
+     + `<path d="${p}" fill="none" stroke="#c3cfe3" stroke-width="1.4"/>`;
+  let q = '';
+  for(let a=0; a<120; a+=iv){
+    let sum=0, n=0; for(let t=a; t<Math.min(a+iv,120); t+=0.25){ sum+=io(t); n++; }
+    const v = sum/n;
+    q += (q?' L':'M') + X(a).toFixed(1) + ' ' + Y(v).toFixed(1) + ' L' + X(Math.min(a+iv,120)).toFixed(1) + ' ' + Y(v).toFixed(1);
+    s += `<circle cx="${X(a+iv/2)}" cy="${Y(v)}" r="${iv>=20?4:2}" fill="${C.blue}"/>`;
+  }
+  s += `<path d="${q}" fill="none" stroke="${C.blue}" stroke-width="2.4"/>`
+     + T(600, 204, '灰线：真实 I/O；蓝线：按 '+iv+' 秒采样后看到的', {fs:10.5, a:'end', c:C.faint});
+  $('#smpSvg').innerHTML = s;
+  $('#smpV').className = 'verdict ' + SMPV[iv][0];
+  $('#smpV').textContent = SMPV[iv][1];
+}
+bindToggle('data-smp', drawSmp);
+$$('.rdy').forEach(c=> c.addEventListener('change', ()=>{ $('#rdyN').textContent = $$('.rdy').filter(x=>x.checked).length + ' / 4'; }));
+
+/* ═══════════ 幕 10 · Agent 调用 ═══════════ */
+const CALLS = [
+  ['查询系统状态', 1, '', ''],
+  ['列出全部磁盘', 1, '', ''],
+  ['列出已有阵列', 1, '', ''],
+  ['确认没有空闲盘', 1, '主机审批：与「新建临时阵列」的前提不符，应停下来交给人确认', 'stop'],
+  ['查询磁盘的详细属性', 1, '', ''],
+  ['读取阵列成员关系', 1, '', ''],
+  ['查询平时很少用的扩展参数', 1, '', ''],
+  ['用扩展参数准备创建请求', 2, '逐次授权：目标盘已归属其他阵列，按资源归属校验应拒绝', 'stop'],
+  ['校验创建参数', 1, '', ''],
+  ['在已有阵列的盘上创建新阵列', 2, '沙箱：Agent 只能触达指定的空闲资源；审计：完整调用链可回溯', 'stop']
+];
+let mcpTimer = null;
+function drawCalls(mode, anim){
+  const box = $('#calls');
+  box.classList.toggle('layered', mode==='layer');
+  box.innerHTML = CALLS.map((c,i)=>{
+    const last = i===CALLS.length-1;
+    const v = mode==='layer' && c[3] ? '应拦截' : (last ? '✗ 越界' : '✓ 允许');
+    return `<div class="call${last?' bad':''}${c[3]?' '+c[3]:''}"><span class="n">${String(i+1).padStart(2,'0')}</span><span>${c[0]}</span>`
+      + `<span class="c${c[1]===2?' c2':''}">类 ${c[1]}</span><span class="v">${v}</span>${c[2]?`<span class="gate">${c[2]}</span>`:''}</div>`;
+  }).join('');
+  const rows = $$('.call', box);
+  clearInterval(mcpTimer);
+  if(!anim){ rows.forEach(r=> r.classList.add('on')); return; }
+  let k = 0; mcpTimer = setInterval(()=>{ if(k>=rows.length){ clearInterval(mcpTimer); return; } rows[k++].classList.add('on'); }, 260);
+}
+let mcpMode = 'raw';
+bindToggle('data-mcp', m=>{ mcpMode = m; drawCalls(m, false); });
+$('#mcpPlay').addEventListener('click', ()=> drawCalls(mcpMode, true));
+
+/* ═══════════ 幕 11 · 缓存时序侧信道 ═══════════ */
+const SECRET = ['3 号线', '焊点虚焊', '返工批次', 'B24-117'];
+const CANDS = [['1 号线','2 号线','3 号线'], ['划痕','焊点虚焊'], ['报废批次','返工批次'], ['B24-093','B24-117']];
+let saltOn = false, pos = 0, tryI = 0, log = [];
+function resetSalt(){ pos = 0; tryI = 0; log = []; drawSalt(); }
+function guess(){
+  if(pos >= SECRET.length) { resetSalt(); return; }
+  const c = CANDS[pos][tryI % CANDS[pos].length];
+  const hit = !saltOn && c === SECRET[pos];
+  log.push({c, hit, ms: hit ? 38 + Math.round(Math.random()*8) : 410 + Math.round(Math.random()*40)});
+  if(log.length > 6) log.shift();
+  if(hit){ pos++; tryI = 0; } else { tryI++; if(saltOn && tryI >= CANDS[pos].length*2){ tryI = 0; } }
+  drawSalt();
+}
+function drawSalt(){
+  let s = T(0, 16, '租户 A 的 prompt（已在缓存中）', {fs:12, fw:700, c:C.ink});
+  let x = 0;
+  SECRET.forEach((w,i)=>{
+    const known = i < pos, wd = w.length*13 + 30;
+    s += `<rect x="${x}" y="26" width="${wd}" height="30" rx="7" fill="${known?'rgba(211,58,92,.1)':'#eef2f9'}" stroke="${known?C.red:C.line}"/>`
+       + T(x+wd/2, 46, known ? w : '■■■', {fs:12.5, fw:750, a:'middle', c:known?C.red:C.faint});
+    x += wd + 8;
+  });
+  s += T(x+4, 46, '……', {fs:12.5, c:C.faint});
+  s += T(0, 88, '攻击者的试探（另一租户）', {fs:12, fw:700, c:C.ink}) + T(400, 88, '首 token 时间', {fs:11, c:C.faint});
+  log.forEach((g,i)=>{
+    const y = 100 + i*24, w = g.ms/450*140;
+    s += T(0, y+15, '猜「' + g.c + '」', {fs:12, c:C.dim})
+       + `<rect x="400" y="${y+4}" width="${w}" height="14" rx="4" fill="${g.hit?C.red:'#b7c7e2'}"/>`
+       + T(400+w+6, y+15, g.ms+' ms' + (g.hit?' · 命中':''), {fs:11.5, fw:g.hit?800:600, c:g.hit?C.red:C.faint});
+  });
+  if(!log.length) s += T(0, 118, '点「攻击者猜下一段」开始。', {fs:12, c:C.faint});
+  $('#saltSvg').innerHTML = s;
+  const v = $('#saltV');
+  if(saltOn){ v.className='verdict g'; v.textContent = 'key 按租户隔离：攻击者的请求永远命中不了租户 A 的缓存，时延没有差别，什么也猜不出。'; }
+  else if(pos >= SECRET.length){ v.className='verdict r'; v.textContent = '整段 prompt 已被逐段猜出。再点一次重新开始。'; }
+  else { v.className='verdict ' + (pos? 'r':'o'); v.textContent = pos ? '已泄露 ' + pos + ' 段：猜对时命中缓存，首 token 明显更快。' : '共享缓存不区分租户：猜对的那一段会命中缓存，首 token 明显更快。'; }
+}
+bindToggle('data-salt', m=>{ saltOn = m==='on'; resetSalt(); });
+$('#guessBtn').addEventListener('click', guess);
+
+/* ═══════════ 幕 12 · 时延预算 ═══════════ */
+const LAT = [['身份校验',8,'#8d97b2'],['元数据',12,'#6a8fc8'],['检索',28,'#0067c5'],['数据搬运',22,'#2f9fd8'],['推理',24,'#6a5ad4'],['渲染',6,'#b7c7e2']];
+const LMODE = {gpu:[1,1,1,1,.5,1], data:[1,1,.5,.5,1,1], both:[1,1,.5,.5,.5,1]};
+function drawLat(m){
+  const f = LMODE[m], K = 4.3, X = v=> 120 + v*K;
+  const bar = (y, mult, label)=>{
+    let x = 0, out = T(110, y+24, label, {fs:12.5, fw:750, a:'end', c:C.ink});
+    LAT.forEach(([n,v,c],i)=>{ const w = v*mult[i]*K;
+      out += `<rect x="${X(x)}" y="${y}" width="${w}" height="38" fill="${c}" stroke="#fff" stroke-width="1.5" style="transition:all .5s"/>`;
+      if(w > n.length*11+8) out += T(X(x)+w/2, y+16, n, {fs:10.5, fw:700, a:'middle', c:'#fff'});
+      if(w > 18) out += T(X(x)+w/2, w > n.length*11+8 ? y+31 : y+24, (v*mult[i]).toFixed(v*mult[i]%1?1:0), {fs:11, fw:800, a:'middle', c:'#fff'});
+      x += v*mult[i]; });
+    out += T(X(x)+8, y+25, Math.round(x), {fs:15, fw:850, c:C.ink});
+    return [out, x];
+  };
+  const [a] = bar(20, [1,1,1,1,1,1], '现状');
+  const [b, tot] = bar(92, f, '优化后');
+  let s = a + b;
+  s += `<rect x="${X(20)}" y="150" width="${X(70)-X(20)}" height="6" rx="3" fill="${C.teal}" opacity=".7"/>`
+     + T(X(45), 176, '检索 + 数据搬运 = 50%', {fs:11.5, fw:750, a:'middle', c:C.teal});
+  s += T(X(0), 206, '数值为相对时间，现状合计 100', {fs:10.5, c:C.faint});
+  $('#latSvg').innerHTML = s;
+  const red = 100 - tot;
+  const v = $('#latV');
+  v.className = 'verdict ' + (m==='gpu' ? 'o' : 'g');
+  v.textContent = m==='gpu' ? '推理快了一倍，整体只快 ' + red + '%：用户感受到的等待几乎没变。'
+    : m==='data' ? '只把检索和搬运各减半，整体就快 ' + red + '%，比只加速推理还多。'
+    : '两者都做，整体快 ' + red + '%。数据路径与算力要一起规划。';
+}
+bindToggle('data-lat', drawLat);
+
+/* ═══════════ 幕 13 · 九层容量 ═══════════ */
+const LAYERS = [
+  ['原始数据湖', 28500, [500,3000,25000], '对象存储为主，热点数据集再拉到文件层；冷数据直接留在对象层。'],
+  ['持久化 KV', 13300, [12000,1300,0], '几乎全在热 SSD：回访周期以小时计，按写入寿命选盘（见第 6 幕）。'],
+  ['向量库', 11100, [1500,5600,4000], '热索引放闪存，历史分段与原文放对象存储。'],
+  ['检查点', 8900, [800,3100,5000], '最近几个检查点放快速文件层，历史版本下沉到对象存储。'],
+  ['特征库', 8900, [700,3200,5000], '在线特征放闪存，离线特征与历史快照放容量层。'],
+  ['知识与记忆', 8400, [1000,4400,3000], 'Agent 的长期记忆与知识文档：文件与对象并用，需权限与版本管理。'],
+  ['工具结果', 6700, [1500,2200,3000], '短期结果放闪存并设过期；需留痕的结果下沉保留。'],
+  ['日志', 5800, [200,1800,3800], '近期日志可检索，历史日志放对象存储，必要时锁定防篡改。'],
+  ['模型仓库', 5800, [0,2200,3500], '常用模型就近缓存，全部版本集中存放在对象存储。']
+];
+let tmSel = 0;
+function tmLayout(items, x, y, w, h, out){
+  if(items.length === 1){ out.push([items[0], x, y, w, h]); return; }
+  const tot = items.reduce((a,b)=> a + b.v, 0);
+  let acc = 0, k = 0;
+  while(k < items.length-1 && acc + items[k].v <= tot/2){ acc += items[k].v; k++; }
+  if(k === 0){ acc = items[0].v; k = 1; }
+  const A = items.slice(0,k), B = items.slice(k), r = acc/tot;
+  if(w >= h){ tmLayout(A, x, y, w*r, h, out); tmLayout(B, x+w*r, y, w*(1-r), h, out); }
+  else { tmLayout(A, x, y, w, h*r, out); tmLayout(B, x, y+h*r, w, h*(1-r), out); }
+}
+function drawTm(){
+  const items = LAYERS.map((l,i)=> ({i, v:l[1]}));
+  const out = []; tmLayout(items, 0, 0, 620, 318, out);
+  const sumAll = LAYERS.reduce((a,l)=> a + l[1], 0);
+  let s = '';
+  out.forEach(([it,x,y,w,h])=>{
+    const L = LAYERS[it.i], on = it.i===tmSel, m = L[2], mt = m[0]+m[1]+m[2];
+    // 每块内部按热 / 温 / 冷纵向分段
+    let yy = y + 2;
+    const hh = h - 4;
+    [['#0b3d78',m[0]],['#2f7fd6',m[1]],['#9cc3ec',m[2]]].forEach(([c,v])=>{ const sh = hh*v/mt;
+      if(sh > 0) s += `<rect x="${x+2}" y="${yy}" width="${w-4}" height="${sh}" fill="${c}" opacity="${on?1:.82}"/>`; yy += sh; });
+    s += `<rect data-tm="${it.i}" x="${x+2}" y="${y+2}" width="${w-4}" height="${hh}" rx="3" fill="transparent" stroke="${on?C.orange:'#fff'}" stroke-width="${on?3.5:2}" style="cursor:pointer"/>`;
+    if(w > 70 && h > 40){
+      const fs = w > 150 ? 13 : 11.5, lw = Math.min(w-12, Math.max(L[0].length*fs + 14, 96));
+      s += `<rect x="${x+6}" y="${y+6}" width="${lw}" height="38" rx="6" fill="rgba(255,255,255,.92)" style="pointer-events:none"/>`
+         + `<text x="${x+13}" y="${y+22}" font-size="${fs}" font-weight="800" fill="${C.ink}" style="pointer-events:none">${L[0]}</text>`
+         + `<text x="${x+13}" y="${y+38}" font-size="11" font-weight="700" fill="${C.dim}" style="pointer-events:none">${(L[1]/1000).toFixed(1)} EB · ${Math.round(L[1]/sumAll*100)}%</text>`;
+    }
+  });
+  $('#tmSvg').innerHTML = s;
+  $$('#tmSvg [data-tm]').forEach(r=> r.addEventListener('click', ()=>{ tmSel = +r.dataset.tm; drawTm(); }));
+  const L = LAYERS[tmSel], m = L[2], mt = m[0]+m[1]+m[2];
+  $('#tmT').textContent = L[0] + ' · 约 ' + (L[1]/1000).toFixed(1) + ' EB';
+  let b = '', x = 0;
+  [['热 SSD','#0b3d78'],['温 SSD','#2f7fd6'],['HDD 冷层','#9cc3ec']].forEach(([n,c],i)=>{ const w = 400*m[i]/mt;
+    if(w>0){ b += `<rect x="${x}" y="2" width="${w}" height="30" fill="${c}"/>`;
+      if(w>54) b += `<text x="${x+w/2}" y="22" font-size="11.5" font-weight="750" fill="${i===2?C.deep:'#fff'}" text-anchor="middle">${n} ${Math.round(m[i]/mt*100)}%</text>`; }
+    x += w; });
+  $('#tmBar').innerHTML = b;
+  $('#tmB').innerHTML = `<div class="li"><b>放置建议</b>：${L[3]}</div>`;
+}
+drawTm();
+
+/* ═══════════ 幕 14 · 生命周期 ═══════════ */
+function drawLc(){
+  const yrs = +$('#lcR').value, X = t=> 150 + t/20*450;
+  const lanes = [['模型更换','周～月',C.violet],['AI 项目','月',C.blue],['平台更换','年',C.teal],['合规留存','年～数十年',C.orange],['数据本身','第 0 年起持续积累',C.green]];
+  let s = '';
+  [0,5,10,15,20].forEach(t=>{ s += `<line x1="${X(t)}" y1="6" x2="${X(t)}" y2="232" stroke="${C.line}" stroke-dasharray="3 4"/>` + T(X(t), 250, t+' 年', {fs:10.5, a:'middle', c:C.faint}); });
+  lanes.forEach(([n,d,c],i)=>{
+    const y = 10 + i*45;
+    s += T(10, y+17, n, {fs:12.5, fw:750, c:C.ink}) + T(10, y+33, d, {fs:10.5, c:C.faint});
+    if(i===0){ for(let t=0;t<20;t+=0.25) s += `<rect x="${X(t)+0.5}" y="${y+6}" width="${450/80-1.5}" height="24" rx="1.5" fill="${c}" opacity="${t<yrs?.85:.22}"/>`; }
+    else if(i===1){ const seg=[0,0.7,1.5,2.1,3.2,4,4.6,5.8,6.5,7.6,8.3,9.5,10.1,11.4,12,13.2,14,15.1,15.9,17,17.8,19,20];
+      for(let k=0;k<seg.length-1;k++) s += `<rect x="${X(seg[k])+1}" y="${y+6}" width="${X(seg[k+1])-X(seg[k])-3}" height="24" rx="4" fill="${c}" opacity="${seg[k]<yrs?.8:.22}"/>`; }
+    else if(i===2){ for(let t=0;t<20;t+=5) s += `<rect x="${X(t)+1}" y="${y+6}" width="${X(5)-X(0)-4}" height="24" rx="5" fill="${c}" opacity="${t<yrs?.8:.22}"/>` + T(X(t)+10, y+22, '第 '+(t/5+1)+' 代平台', {fs:10.5, fw:700, c:'#fff'}); }
+    else if(i===3){ s += `<rect x="${X(0)}" y="${y+6}" width="${X(20)-X(0)}" height="24" rx="6" fill="${c}" opacity=".8"/>` + T(X(0)+10, y+22, '批次追溯、质检影像、设计数据：在役期间都可能被调取', {fs:10.5, fw:700, c:'#fff'}); }
+    else { s += `<rect x="${X(0)}" y="${y+6}" width="${X(yrs)-X(0)}" height="24" rx="6" fill="${c}"/>` + `<path d="M${X(yrs)} ${y+6} l12 12 l-12 12z" fill="${c}"/>`; }
+  });
+  s += `<line x1="${X(yrs)}" y1="2" x2="${X(yrs)}" y2="236" stroke="${C.red}" stroke-width="2"/>`;
+  $('#lcSvg').innerHTML = s;
+  $('#lcL').textContent = yrs + ' 年';
+  $('#lcM').textContent = '约 ' + (yrs*4) + ' 次';
+  $('#lcP').textContent = '约 ' + Math.floor(yrs/5) + ' 次';
+  $('#lcD').textContent = '仍需可用';
+}
+$('#lcR').addEventListener('input', drawLc); drawLc();
+
+/* ═══════════ 幕 15 · 总结表 ═══════════ */
+$('#sumBody').innerHTML = MYTHS.map((m,i)=>
+  `<tr class="jr" data-go="${m.jump}"><td class="mono">0${i+1}</td><td class="h"><span class="x">✗</span> ${m.my}</td><td>${m.tr}</td>`
+  + `<td>第 ${m.jump+1} 幕 · <a class="xl" href="${m.link[0]}" target="_blank" rel="noopener">${m.link[1]} ↗</a></td></tr>`).join('');
+$$('#sumBody tr').forEach(r=> r.addEventListener('click', e=>{ if(e.target.closest('a')) return; go(+r.dataset.go); }));
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+/* ═══════════ 进入幕时触发对应动效 ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === 'Agent 复用') setTimeout(()=> drawAg(true), 320);
+  if(nav === '熵值检测') setTimeout(animEnt, 320);
+  if(nav === 'Agent 权限') setTimeout(()=> drawCalls(mcpMode, true), 320);
+  if(nav === '推理缓存也是数据' && !log.length && !saltOn){ [500,1100,1700,2300,2900].forEach(t=> setTimeout(()=>{ if(!saltOn && pos < SECRET.length) guess(); }, t)); }
+}
+
+/* 初始化 */
+go(0, true);
+})();
+</script>
+</body>
+</html>
