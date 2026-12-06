@@ -992,7 +992,7 @@ const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
 
 /* ═══════════ 讲解视频弹层 ═══════════ */
 const vDlg = $('#vDlg'), vPlayer = $('#vPlayer');
-$('#vOpen').addEventListener('click', ()=>{ vDlg.showModal(); vPlayer.play().catch(()=>{}); });
+$('#vOpen').addEventListener('click', ()=>{ vDlg.showModal(); vPlayer.focus(); vPlayer.play().catch(()=>{}); });
 $('#vClose').addEventListener('click', ()=> vDlg.close());
 vDlg.addEventListener('click', e=>{ if(e.target === vDlg) vDlg.close(); });
 vDlg.addEventListener('close', ()=> vPlayer.pause());

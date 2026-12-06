@@ -1518,7 +1518,7 @@ $('#next').addEventListener('click', ()=> go(idx+1));
 $$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
 
 const vDlg = $('#vDlg'), vPlayer = $('#vPlayer');
-$('#vOpen').addEventListener('click', ()=>{ vDlg.showModal(); vPlayer.play().catch(()=>{}); });
+$('#vOpen').addEventListener('click', ()=>{ vDlg.showModal(); vPlayer.focus(); vPlayer.play().catch(()=>{}); });
 $('#vClose').addEventListener('click', ()=> vDlg.close());
 vDlg.addEventListener('click', e=>{ if(e.target === vDlg) vDlg.close(); });
 vDlg.addEventListener('close', ()=> vPlayer.pause());

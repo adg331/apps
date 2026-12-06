@@ -1108,7 +1108,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ═══════════ 讲解视频弹层 ═══════════ */
-$('vOpen').onclick=()=>{ $('vDlg').showModal(); $('vPlayer').play().catch(()=>{}); };
+$('vOpen').onclick=()=>{ $('vDlg').showModal(); $('vPlayer').focus(); $('vPlayer').play().catch(()=>{}); };
 $('vClose').onclick=()=>$('vDlg').close();
 $('vDlg').addEventListener('click',e=>{ if(e.target===$('vDlg')) $('vDlg').close(); });
 $('vDlg').addEventListener('close',()=>$('vPlayer').pause());

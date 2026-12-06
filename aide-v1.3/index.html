@@ -1133,7 +1133,7 @@ let tx=null;
 mainEl.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
 mainEl.addEventListener('touchend',e=>{if(tx==null)return; const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>60)go(dx<0?1:-1); tx=null;});
 $('#toDp').addEventListener('click',()=>show(SCENES.indexOf('scdp')));
-$('#vOpen').addEventListener('click',()=>{$('#vDlg').showModal(); $('#vPlayer').play().catch(()=>{});});
+$('#vOpen').addEventListener('click',()=>{$('#vDlg').showModal(); $('#vPlayer').focus(); $('#vPlayer').play().catch(()=>{});});
 $('#vClose').addEventListener('click',()=>$('#vDlg').close());
 $('#vDlg').addEventListener('click',e=>{if(e.target===$('#vDlg'))$('#vDlg').close();});
 $('#vDlg').addEventListener('close',()=>$('#vPlayer').pause());

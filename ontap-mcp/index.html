@@ -430,7 +430,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.p
 
 /* ============ 讲解视频弹层 ============ */
 const vDlg=document.getElementById('vDlg'), vPlayer=document.getElementById('vPlayer');
-document.getElementById('vOpen').onclick=()=>{vDlg.showModal(); vPlayer.play().catch(()=>{});};
+document.getElementById('vOpen').onclick=()=>{vDlg.showModal(); vPlayer.focus(); vPlayer.play().catch(()=>{});};
 document.getElementById('vClose').onclick=()=>vDlg.close();
 vDlg.addEventListener('click',e=>{if(e.target===vDlg)vDlg.close();});
 vDlg.addEventListener('close',()=>vPlayer.pause());

@@ -1161,7 +1161,7 @@ function replayScen(){ if(curScen)runScen(curScen); }
 </script>
 <script>
 const vDlg=document.getElementById('vDlg'), vPlayer=document.getElementById('vPlayer');
-document.getElementById('vOpen').onclick=()=>{vDlg.showModal(); vPlayer.play().catch(()=>{});};
+document.getElementById('vOpen').onclick=()=>{vDlg.showModal(); vPlayer.focus(); vPlayer.play().catch(()=>{});};
 document.getElementById('vClose').onclick=()=>vDlg.close();
 vDlg.addEventListener('click',e=>{if(e.target===vDlg)vDlg.close();});
 vDlg.addEventListener('close',()=>vPlayer.pause());

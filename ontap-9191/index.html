@@ -2316,7 +2316,7 @@ go(sceneFromHash(), true);
 </dialog>
 <script>
 const vDlg=document.getElementById('vDlg'), vPlayer=document.getElementById('vPlayer');
-document.getElementById('vOpen').addEventListener('click',()=>{vDlg.showModal(); vPlayer.play().catch(()=>{});});
+document.getElementById('vOpen').addEventListener('click',()=>{vDlg.showModal(); vPlayer.focus(); vPlayer.play().catch(()=>{});});
 document.getElementById('vClose').addEventListener('click',()=>vDlg.close());
 vDlg.addEventListener('click',e=>{if(e.target===vDlg)vDlg.close();});
 vDlg.addEventListener('close',()=>vPlayer.pause());
