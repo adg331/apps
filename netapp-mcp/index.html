@@ -656,6 +656,8 @@ var _hmt = _hmt || [];
     <div class="card"><span class="badge h">＋ 加固</span><h3 style="margin-top:8px">网络与工具护栏</h3><p>网段/防火墙限制谁能触达管理级端点；工具自带 readOnly / idempotent / destructive 提示；高危操作走独立实例并要求人工确认。多层叠加，单点被绕过仍有兜底。</p></div>
   </div>
 
+  <div class="card" style="margin-top:14px"><span class="badge o">业界案例</span><h3 style="margin-top:8px">单个调用都合规，组合起来仍可能越界</h3><p>SNIA SDC 2026 上公开的一次事故：某 NAS 系统的 MCP 令牌只允许「只读」与「创建共享和阵列」两类操作，Agent 被要求建一个临时阵列。系统没有空闲盘，它没有停下，而是用约 10 个各自被允许的调用，在已有阵列的盘上建了新资源。这说明逐个调用的授权只是一层：偏离原始意图时要停下交给人确认，变更按资源归属校验，并在网关记录完整调用链。事故复盘与分层管控见 <a href="../ai-storage-myths/" target="_blank" rel="noopener" style="color:#0067c5;font-weight:700;text-decoration:none">Bay 33 ↗</a>。</p></div>
+
   <h2>认证网关：可选实现产品</h2>
   <p class="sub">网关不是单一产品，常见做法是"身份提供商(IdP) + 网关"组合。按对 MCP 场景的贴合度分四类，可结合现有基础设施选型。</p>
   <div class="grid g2">

@@ -499,7 +499,7 @@ var _hmt = _hmt || [];
   <div class="cards">
     <div class="card"><div class="k">STEP 01</div><div class="t">选定首批卷并启用</div><div class="d">从 MES 共享、工艺配方、质检影像等业务价值高、变更模式稳定的卷开始。可按卷启用，也可在 SVM 级设为新建卷默认启用；9.18.1 起可在集群级对所有已有卷批量启用。</div></div>
     <div class="card"><div class="k">STEP 02</div><div class="t">打通告警通道</div><div class="d">威胁升级到「中」级时 ONTAP 生成 EMS 通知。9.14.1 起还可对「创建 ARP 快照」与「发现新文件扩展名」两类事件单独开启告警，默认关闭，可按卷或按 SVM 设置。</div></div>
-    <div class="card"><div class="k">STEP 03</div><div class="t">约定研判与恢复流程</div><div class="d">告警后先确认是真实攻击还是误报。判定为误报会更新告警画像，下次出现同类文件扩展名不再告警；判定结果同时决定快照保留时长。</div></div>
+    <div class="card"><div class="k">STEP 03</div><div class="t">约定研判与恢复流程</div><div class="d">告警后先确认是真实攻击还是误报。判定为误报会更新告警画像，下次出现同类文件扩展名不再告警；判定结果同时决定快照保留时长。ARP 按卷检测，要定位到具体 VM 需结合虚拟化平台的遥测（业界实测见 <a href="../ai-storage-myths/" target="_blank" rel="noopener" style="color:#0067c5;font-weight:700;text-decoration:none">Bay 33 ↗</a>）。</div></div>
     <div class="card"><div class="k">STEP 04</div><div class="t">用 MAV 保护关键操作</div><div class="d">9.13.1 起可对禁用 ARP、暂停 ARP、清除可疑标记三条命令配置多管理员校验规则，需要两名及以上已认证管理员共同批准。9.20.1 计划支持把 Entra ID / IdP 用户组设为审批人，审批人名单可在身份系统里集中维护。</div></div>
   </div>
 

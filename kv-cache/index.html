@@ -458,6 +458,7 @@ var _hmt = _hmt || [];
         <div class="liS"><b>从聊天到工作流</b>：AI 从单轮问答转向多步任务，智能体需要可复用的推理上下文。</div>
         <div class="liS"><b>上下文持续增长</b>：序列更长、会话更久，每一轮都在前一轮基础上追加。</div>
         <div class="liS"><b>KV Cache 成为长期记忆</b>：性能取决于能否把上下文存下来并快速复用。</div>
+        <div class="liS"><b>每 token 变小，总量仍在涨</b>：新架构让每 token 的 KV 缩小约 400 倍，但 1M 上下文正成为基线，Agent 同一会话第 3 次调用起命中率达 93%（业界观测值，见 <a href="../ai-storage-myths/" target="_blank" rel="noopener" style="color:#0067c5;font-weight:700;text-decoration:none">Bay 33 ↗</a>）。</div>
       </div>
       <div class="panel">
         <div class="dt"><span class="bar"></span>由此带来的四个基础设施问题（本页依次回答）</div>
