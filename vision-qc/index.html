@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>工业视觉 AI 质检数据链路 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip;min-height:0}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+
+.vc.jmp{cursor:pointer}
+.vc .go2{font-size:11.5px;color:var(--blue);font-weight:650;margin-top:8px}
+.res .rt{font-size:19px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ckgrid label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);cursor:pointer}
+.ckgrid input{accent-color:var(--blue)}
+.verdict{font-size:13.2px;border-radius:11px;padding:11px 14px;line-height:1.65}
+.verdict.ok{background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.3);color:#0b7a4e}
+.verdict.warn{background:rgba(213,130,15,.08);border:1px solid rgba(213,130,15,.3);color:#9a5d08}
+.verdict.no{background:rgba(211,58,92,.07);border:1px solid rgba(211,58,92,.28);color:#a3283b}
+.verdict b{font-size:14px}
+.flowp{animation:flow 1.1s linear infinite}
+.rg{grid-template-columns:110px 1fr 92px}
+</style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  if (location.hostname !== "adg331.github.io") return;   // 只统计线上访问，本地预览不上报
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?0a7443d4f6cacdefbb3711234e999137";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>工业视觉 AI 质检数据链路</b><span>EDGE · ONTAP · S3 · STORAGEGRID</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">MACHINE VISION · EDGE TO CORE · AI QUALITY</span></div>
+          <div class="big an" style="--d:.14s">工业视觉<br>AI 质检数据链路</div>
+          <div class="sub an" style="--d:.26s">图像从相机出发，转一圈回到产线，变成更准的模型</div>
+          <p class="desc an" style="--d:.34s">产线边缘负责采集、推理和断网缓冲；中心汇总图像，同一份数据既给标注和训练读，也给质量追溯查；模型发布后再下发到各条产线。冷图像按规则归档到对象存储，判定记录在保留期内不可改写。本页按数据走过的路线逐段讲存储怎么配。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="3">链路全景</div>
+            <div class="chip" data-jump="4">产线边缘</div>
+            <div class="chip" data-jump="8">中心数据平台</div>
+            <div class="chip" data-jump="12">归档与追溯</div>
+            <div class="chip" data-jump="15">容量与落地</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="产线相机、边缘、中心、训练、归档组成的数据闭环">
+            <rect x="20" y="40" width="170" height="160" rx="14" fill="#fff" stroke="#c9d4e6"/>
+            <text x="105" y="68" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">产线边缘</text>
+            <rect x="38" y="84" width="134" height="32" rx="8" fill="#f5f8fd" stroke="#dce3ef"/><text x="105" y="105" text-anchor="middle" font-size="12" fill="#5c6a8a">📷 相机 · 工控机</text>
+            <rect x="38" y="124" width="134" height="32" rx="8" fill="#f5f8fd" stroke="#dce3ef"/><text x="105" y="145" text-anchor="middle" font-size="12" fill="#5c6a8a">边缘推理 OK / NG</text>
+            <rect x="38" y="164" width="134" height="26" rx="8" fill="#eaf2fd" stroke="#93b6e4"/><text x="105" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="#123a7a">ONTAP Select · 缓冲</text>
+
+            <rect x="250" y="40" width="370" height="160" rx="14" fill="#eaf2fd" stroke="#93b6e4"/>
+            <text x="435" y="68" text-anchor="middle" font-size="14" font-weight="800" fill="#123a7a">中心数据平台 · ONTAP</text>
+            <rect x="268" y="84" width="104" height="44" rx="9" fill="#fff" stroke="#c9d4e6"/><text x="320" y="111" text-anchor="middle" font-size="12" font-weight="700" fill="#152341">图像池</text>
+            <rect x="384" y="84" width="104" height="44" rx="9" fill="#fff" stroke="#c9d4e6"/><text x="436" y="111" text-anchor="middle" font-size="12" font-weight="700" fill="#152341">标注</text>
+            <rect x="500" y="84" width="104" height="44" rx="9" fill="#fff" stroke="#c9d4e6"/><text x="552" y="111" text-anchor="middle" font-size="12" font-weight="700" fill="#152341">数据集版本</text>
+            <text x="435" y="160" text-anchor="middle" font-size="11.5" fill="#5c6a8a">同一份数据：SMB / NFS 写入 · S3 读取</text>
+            <text x="435" y="182" text-anchor="middle" font-size="11.5" fill="#5c6a8a">快照 · FlexClone · FlexCache</text>
+
+            <rect x="250" y="250" width="170" height="80" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="335" y="284" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">GPU 训练</text>
+            <text x="335" y="306" text-anchor="middle" font-size="11.5" fill="#5c6a8a">读数据集 · 出新模型</text>
+            <rect x="450" y="250" width="170" height="80" rx="13" fill="#f0faf5" stroke="rgba(14,154,98,.5)"/>
+            <text x="535" y="284" text-anchor="middle" font-size="14" font-weight="800" fill="#0e7a4e">StorageGRID</text>
+            <text x="535" y="306" text-anchor="middle" font-size="11.5" fill="#5c6a8a">冷图像归档 · 对象锁定</text>
+
+            <path d="M190 110 L250 110" stroke="#0067c5" stroke-width="2.6" fill="none" class="flowp"/>
+            <text x="220" y="100" text-anchor="middle" font-size="10.5" fill="#5c6a8a">回传</text>
+            <path d="M436 200 L380 250" stroke="#6a5ad4" stroke-width="2.6" fill="none" class="flowp"/>
+            <path d="M500 200 L535 250" stroke="#0e9a62" stroke-width="2.6" fill="none" class="flowp"/>
+            <text x="560" y="230" font-size="10.5" fill="#5c6a8a">分层</text>
+            <path d="M250 300 C120 300 105 280 105 200" stroke="#d5820f" stroke-width="2.6" fill="none" class="flowp"/>
+            <text x="150" y="322" font-size="11.5" font-weight="700" fill="#d5820f">新模型下发到产线</text>
+
+            <rect x="20" y="370" width="600" height="70" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="320" y="398" text-anchor="middle" font-size="13" font-weight="780" fill="#152341" class="cv-ok">每一轮：更多难例 → 更好的数据集 → 更准的模型</text>
+            <text x="320" y="398" text-anchor="middle" font-size="13" font-weight="780" fill="#0e9a62" class="cv-f">任何一张图：查得到来源、模型版本与判定结果</text>
+            <text x="320" y="422" text-anchor="middle" font-size="11.5" fill="#8d97b2">数据闭环 · 质量追溯</text>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>9.12.1</b><span>ONTAP 起同一份数据可走 NAS 与 S3</span></div>
+        <div class="kpi v"><b>9.15.1</b><span>FlexCache 写回模式要求的最低版本</span></div>
+        <div class="kpi t"><b>4 vCPU</b><span>边缘 ONTAP Select 最小实例（16 GB 内存）</span></div>
+        <div class="kpi g"><b>200 KB</b><span>小于此值的图像不建议用纠删码</span></div>
+        <div class="kpi o"><b>WORM</b><span>判定记录在保留期内不可改写</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 1 · 总览 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="总览">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>Overview</span></div>
+        <h1>沿着图像走过的路线，<span class="g">逐段配存储</span></h1>
+        <p class="lead">点击卡片跳转。从产线边缘开始，经过中心数据平台，到归档与追溯，最后估容量、定落地步骤。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g5 an" style="--d:.12s">
+        <div class="dc" data-jump="2" style="--ac:var(--red)"><div class="hd"><span class="nm">为什么</span><span class="ct">2 幕</span></div><ul><li>质检数据的五个特点</li><li>链路全景</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="4" style="--ac:var(--orange)"><div class="hd"><span class="nm">产线边缘</span><span class="ct">4 幕</span></div><ul><li>边缘存什么</li><li>ONTAP Select</li><li>回传中心</li><li>模型下发</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="8" style="--ac:var(--blue)"><div class="hd"><span class="nm">中心数据平台</span><span class="ct">4 幕</span></div><ul><li>一份数据两种访问</li><li>数据集版本</li><li>难例回流</li><li>训练读取</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="12" style="--ac:var(--green)"><div class="hd"><span class="nm">归档与追溯</span><span class="ct">3 幕</span></div><ul><li>按大小与时间分层</li><li>不可改写的判定记录</li><li>数据盘点</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="15" style="--ac:var(--violet)"><div class="hd"><span class="nm">容量与落地</span><span class="ct">4 幕</span></div><ul><li>容量估算</li><li>分阶段落地</li><li>方案自检</li><li>价值总结</li></ul><div class="go">进入 →</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3>与其他展位的分工</h3>
+        <div class="g3">
+          <div class="li"><b>全厂数据盘点与权限</b>：图像散在哪、归谁、冷数据多少，见 <a class="xl" href="../aide-v1.3/" target="_blank" rel="noopener">Bay 01 ↗</a></div>
+          <div class="li"><b>容器平台上的数据集与模型版本</b>：Trident 快照与克隆，见 <a class="xl" href="../k8s-data/" target="_blank" rel="noopener">Bay 23 ↗</a></div>
+          <div class="li"><b>大规模训练的存储</b>：AFX 与 Lustre，见 <a class="xl" href="../afx/" target="_blank" rel="noopener">Bay 12 ↗</a> · <a class="xl" href="../lustre/" target="_blank" rel="noopener">Bay 14 ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 五个特点 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="五个特点">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 01</span></div>
+        <h1>质检图像和一般文件不一样：<span class="g">五个特点决定存储怎么配</span></h1>
+        <p class="lead">点击每个特点，看它对存储提出了什么要求，以及本页哪一幕对应解决。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="tr">
+          <div class="st on" data-h="量大且持续：产线不停，图像就不停" data-p="多条产线、每个工件多个工位多张图，三班倒连续产生。存储要能持续写入，容量按天增长。|对应：容量估算、按大小与时间分层"><div class="n">01</div><div class="l">量大且持续</div></div>
+          <div class="st" data-h="小文件多：单张几十 KB 到几 MB" data-p="目录里文件数巨大，元数据操作多；在对象存储上，小于 200 KB 的对象用纠删码不划算，要按大小选保护方式。|对应：按大小与时间分层"><div class="n">02</div><div class="l">小文件多</div></div>
+          <div class="st" data-h="只增不改：写一次，读很多次" data-p="图像写入后基本不再修改，但会被标注、训练、复判、追溯反复读取。适合快照做版本，适合冷了以后分层。|对应：数据集版本、一份数据两种访问"><div class="n">03</div><div class="l">只增不改</div></div>
+          <div class="st" data-h="缺陷样本稀少：难例比常规样本珍贵得多" data-p="合格图占绝大多数，真正有价值的是缺陷图和模型拿不准的难例。全量图可以按期清理，难例要长期保留并进入数据集。|对应：难例回流、容量估算"><div class="n">04</div><div class="l">难例珍贵</div></div>
+          <div class="st" data-h="要追溯：判定结果是质量记录" data-p="客户审核或召回时，要能查到某个批次的图像、当时的模型版本和判定结果，记录在保留期内不能被改。|对应：不可改写的判定记录"><div class="n">05</div><div class="l">要追溯</div></div>
+        </div>
+        <div class="stbody" id="trBody"></div>
+      </div>
+      <div class="g3 an" style="--d:.2s;margin-top:13px">
+        <div class="vc"><span class="k">边缘</span><div class="t">先写下来，再说</div><div class="d">产线不能因为网络或中心存储的问题停下来等。</div></div>
+        <div class="vc"><span class="k">中心</span><div class="t">一份数据，多方使用</div><div class="d">标注、训练、复判、追溯读的是同一批图，不再到处拷贝。</div></div>
+        <div class="vc"><span class="k">归档</span><div class="t">冷的便宜放，要的查得到</div><div class="d">按时间和价值分层，追溯记录锁定保存。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · 链路全景 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="链路全景">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 02</span></div>
+        <h1>一张图的旅程：<span class="g">六站，形成闭环</span></h1>
+        <p class="lead">按「播放」看一张图从相机出发走过的六站，点击任意一站查看那里的存储要求。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="pipePlay">▶ 播放</button>
+            <span class="hint" style="margin-left:auto">点击节点查看说明</span>
+          </div>
+          <svg viewBox="0 0 620 300" id="pipeSvg" style="max-height:380px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3 id="pipeTitle"></h3>
+            <p id="pipeBody" style="font-size:13px;color:var(--dim)"></p>
+            <div class="btnrow" style="margin-top:10px"><button class="btn sm" id="pipeGo">查看对应的幕 →</button></div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>闭环的意义</h3>
+            <div class="li ok">模型上线后遇到的新缺陷、新物料，会以难例的形式回到数据集</div>
+            <div class="li ok">每一轮训练都基于可复现的数据集版本，出了问题能回到上一版</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 边缘存什么 ══════════════════ -->
+  <section class="scene" data-sec="产线边缘" data-nav="边缘存什么">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>产线边缘 · 01</span></div>
+        <h1>边缘存储的第一职责：<span class="g">中心断了，产线照常</span></h1>
+        <p class="lead">相机图像先落在产线边缘，推理就地完成，再按计划回传中心。切换到「中心断网」，看边缘缓冲怎么接住这段时间的数据。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-net="up" data-toggle-group="net">网络正常</button>
+            <button class="btn dg" data-net="down" data-toggle-group="net">中心断网 8 小时</button>
+          </div>
+          <svg viewBox="0 0 620 230" id="netSvg" style="max-height:300px"></svg>
+          <p class="note" id="netNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>边缘放什么</h3>
+            <div class="li"><b>最近的原始图像</b>：等待回传，也供现场复判</div>
+            <div class="li"><b>当前在用的模型与配置</b>：推理程序从本地读取，不依赖中心</div>
+            <div class="li"><b>判定结果</b>：随图像一起回传，进入追溯记录</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>缓冲容量怎么定</h3>
+            <div class="li">缓冲容量 ≥ 每小时新增图像量 × 能容忍的断网时长 × 余量</div>
+            <div class="li">断网时长按以往网络故障和计划维护的最长时间估，再留余量</div>
+            <div class="li warn">没有本地缓冲时，网络一断，工控机要么丢图，要么让相机停拍</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · ONTAP Select ══════════════════ -->
+  <section class="scene" data-sec="产线边缘" data-nav="ONTAP Select">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>产线边缘 · 02</span></div>
+        <h1>边缘用 ONTAP Select：<span class="g">一台服务器上跑 ONTAP</span></h1>
+        <p class="lead">ONTAP Select 是软件形态的 ONTAP，部署在虚拟化主机上，适合分厂和产线这类没有专门机房的地方。按可用性要求选单节点或双节点。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-ots="1" data-toggle-group="ots">单节点</button>
+            <button class="btn" data-ots="2" data-toggle-group="ots">双节点 HA</button>
+          </div>
+          <svg viewBox="0 0 620 230" id="otsSvg" style="max-height:290px"></svg>
+          <p class="note" id="otsNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>最小规格（small 实例）</h3>
+            <div class="tw" style="box-shadow:none">
+              <table class="dt">
+                <tbody>
+                  <tr><td class="h" style="width:120px">ONTAP Select</td><td>4 vCPU、16 GB 内存</td></tr>
+                  <tr><td class="h">宿主机</td><td>至少 6 个物理核、24 GB 内存（含虚拟化层的 2 核、8 GB）</td></tr>
+                  <tr><td class="h">网络</td><td>单节点 2 × 1GbE；双节点 4 × 1GbE 或 1 × 10GbE</td></tr>
+                  <tr><td class="h">虚拟化</td><td>VMware ESXi、Hyper-V、KVM（版本见官方支持列表）</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>对产线的价值</h3>
+            <div class="li ok">和中心一样的 ONTAP：快照、SnapMirror、FlexCache 用法一致，分厂不需要另一套运维</div>
+            <div class="li ok">SnapMirror 与 SnapVault 许可默认包含，回传中心不用另购</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · 回传中心 ══════════════════ -->
+  <section class="scene" data-sec="产线边缘" data-nav="回传中心">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>产线边缘 · 03</span></div>
+        <h1>回传中心：<span class="g">先算带宽够不够</span></h1>
+        <p class="lead">边缘用 SnapMirror 按计划把新图像复制到中心，首次基线之后只传增量。回传前先算一笔账：每天新增的数据，专线能不能在一天内传完。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入</h3>
+          <label class="rg"><span>每天新增图像</span><input type="range" id="bwData" min="10" max="5000" step="10" value="800"><b id="bwDataV" class="mono"></b></label>
+          <label class="rg"><span>可用带宽</span><input type="range" id="bwLink" min="50" max="10000" step="50" value="1000"><b id="bwLinkV" class="mono"></b></label>
+          <label class="rg"><span>带宽可用比例</span><input type="range" id="bwUse" min="20" max="90" step="5" value="60"><b id="bwUseV" class="mono"></b></label>
+          <label class="rg"><span>回传间隔</span><input type="range" id="bwInt" min="0" max="5" step="1" value="2"><b id="bwIntV" class="mono"></b></label>
+          <p class="note">带宽可用比例：扣除 MES、视频会议等其他业务后，留给回传的比例。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="bwHours">—</b><span>传完一天数据所需时间</span></div>
+            <div class="kpi v"><b id="bwLag">—</b><span>中心数据最多落后</span></div>
+          </div>
+          <div class="verdict an" id="bwVerdict" style="--d:.2s"></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>带宽不够时</h3>
+            <div class="li">只回传 NG 图、难例和抽样的 OK 图，全量图在边缘保留一段时间后清理</div>
+            <div class="li">把回传集中在夜班或周末，白天让出带宽</div>
+            <div class="li">ONTAP 的存储效率在复制时保留，可减少实际传输量（图像压缩率因格式而异）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 模型下发 ══════════════════ -->
+  <section class="scene" data-sec="产线边缘" data-nav="模型下发">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>产线边缘 · 04</span></div>
+        <h1>模型下发：<span class="g">中心发布一次，各厂按需取</span></h1>
+        <p class="lead">新模型和推理配置放在中心的源卷上，各分厂用 FlexCache 缓存。产线第一次读取时从中心拉取，之后在本地读，不用手工把模型拷到每台工控机。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="fcPub">▶ 发布模型 v8</button>
+            <button class="btn sm" data-fcm="wa" data-toggle-group="fcm">write-around</button>
+            <button class="btn sm on" data-fcm="wb" data-toggle-group="fcm">write-back</button>
+          </div>
+          <svg viewBox="0 0 620 250" id="fcSvg" style="max-height:310px"></svg>
+          <p class="note" id="fcNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>两种写模式</h3>
+            <div class="li"><b>write-around</b>：写入直接落到中心源卷，适合以读为主的模型分发</div>
+            <div class="li"><b>write-back</b>：写入先落在分厂缓存再回写中心，适合分厂也要写的场景；源卷和缓存都需要 ONTAP 9.15.1 及以上</div>
+            <div class="li"><b>协议</b>：支持 NFSv3、NFSv4.0 / 4.1、SMB 2.x / 3.x 客户端，不支持 NFSv4.2；要用 S3 访问缓存，需 9.18.1 起的双访问且只能用 write-around</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>断网时</h3>
+            <div class="li warn">write-back 缓存持有独占锁时断网，其他地方读这个文件会等待，直到锁被收回；在中心手工收回锁可能丢失未回写的数据</div>
+            <div class="li">以模型分发为主时，write-around 更稳妥</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 一份数据两种访问 ══════════════════ -->
+  <section class="scene" data-sec="中心数据平台" data-nav="一份数据两种访问">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>中心数据平台 · 01</span></div>
+        <h1>工控机用文件写，训练框架用 S3 读：<span class="g">同一份数据，不用拷贝</span></h1>
+        <p class="lead">ONTAP 9.12.1 起，NAS 卷可以同时作为 S3 桶访问。工控机和复判工作站用 SMB / NFS，训练和数据处理框架用 S3，读的是同一批文件。切换视角看同一个目录。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-dual="smb" data-toggle-group="dual">工控机 · SMB</button>
+            <button class="btn" data-dual="nfs" data-toggle-group="dual">复判工作站 · NFS</button>
+            <button class="btn" data-dual="s3" data-toggle-group="dual">训练框架 · S3</button>
+          </div>
+          <div class="code" id="dualCode" style="min-height:190px"></div>
+          <p class="note" id="dualNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>省掉的环节</h3>
+            <div class="split">
+              <div><div class="flag r" style="margin-bottom:9px">此前</div><div class="li warn">文件共享 → 拷贝到对象存储 → 训练</div><div class="li warn">两份数据，两套权限，容易不一致</div></div>
+              <div class="arrowx" style="text-align:center">→</div>
+              <div><div class="flag" style="margin-bottom:9px">现在</div><div class="li ok">一个卷，两种协议</div><div class="li ok">新图写入后 S3 立即可见</div></div>
+            </div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>延伸到分厂</h3>
+            <div class="li">ONTAP 9.18.1 起 FlexCache 卷也支持这种双访问，源和缓存都需要 9.18.1 及以上，缓存只能用 write-around 模式</div>
+            <div class="li warn">MetroCluster 环境不支持 FlexCache 双访问</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 数据集版本 ══════════════════ -->
+  <section class="scene" data-sec="中心数据平台" data-nav="数据集版本">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>中心数据平台 · 02</span></div>
+        <h1>数据集版本：<span class="g">快照定格，克隆复现</span></h1>
+        <p class="lead">每次训练前对数据集卷打快照，记下快照名和模型版本的对应关系。要复现某个模型，用 FlexClone 从那个快照克隆出一份可写副本，几乎不额外占空间。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="dsSnap">＋ 打快照，训练新版本</button>
+            <button class="btn" id="dsClone">从 ds-v2 克隆，复现模型 v2</button>
+            <button class="btn sm" id="dsReset">重置</button>
+          </div>
+          <svg viewBox="0 0 620 230" id="dsSvg" style="max-height:290px"></svg>
+          <p class="note" id="dsNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>为什么用存储做版本</h3>
+            <div class="li"><b>快</b>：快照和克隆不复制数据，数据集再大也是秒级完成</div>
+            <div class="li"><b>省</b>：克隆只记录与源的差异，多人并行实验不会把容量翻倍</div>
+            <div class="li"><b>可复现</b>：模型版本 ↔ 数据集快照一一对应，审核时说得清模型是用哪批图训的</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>在容器平台上</h3>
+            <div class="li">训练跑在 Kubernetes / OpenShift 上时，用 Trident 的卷快照和克隆完成同样的事，见 <a class="xl" href="../k8s-data/" target="_blank" rel="noopener">Bay 23 ↗</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · 难例回流 ══════════════════ -->
+  <section class="scene" data-sec="中心数据平台" data-nav="难例回流">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>中心数据平台 · 03</span></div>
+        <h1>难例回流：<span class="g">让模型在产线上越用越准</span></h1>
+        <p class="lead">模型上线后，拿不准的图和被人工改判的图最有价值。把它们挑出来回流到中心，标注后加入下一版数据集。点击每一步看存储侧要做什么。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="hl">
+          <div class="st on" data-h="边缘挑出难例" data-p="推理置信度落在阈值区间内的图、被复判员改判的图，打上标记，放进单独的回传目录，优先回传。|存储侧：边缘上为难例单独建卷或目录，回传策略优先"><div class="n">01</div><div class="l">挑出难例</div></div>
+          <div class="st" data-h="回传与汇总" data-p="各条产线的难例汇总到中心的图像池，保留来源产线、工位、时间和当时的模型版本。|存储侧：SnapMirror 回传；元数据随文件名或旁路文件保存"><div class="n">02</div><div class="l">回传汇总</div></div>
+          <div class="st" data-h="标注" data-p="标注平台通过 S3 或 NFS 读取难例，标注结果写回同一个卷。多人标注时按目录分配，避免重复。|存储侧：一份数据两种访问；标注结果和图像放在一起"><div class="n">03</div><div class="l">标注</div></div>
+          <div class="st" data-h="并入新数据集版本" data-p="标注完成的难例并入数据集，打快照形成新版本，记录本版新增了多少难例、来自哪些产线。|存储侧：快照命名与模型版本对应"><div class="n">04</div><div class="l">新数据集版本</div></div>
+          <div class="st" data-h="训练、验证与发布" data-p="用新版本训练，在保留的验证集上对比旧模型，通过后发布到中心的模型目录，各分厂经 FlexCache 获取。|存储侧：模型目录作为 FlexCache 源卷"><div class="n">05</div><div class="l">训练与发布</div></div>
+        </div>
+        <div class="stbody" id="hlBody"></div>
+      </div>
+      <div class="g3 an" style="--d:.2s;margin-top:13px">
+        <div class="vc"><span class="k">保留策略</span><div class="t">难例长期留</div><div class="d">难例和缺陷图是数据集的核心资产，单独卷存放、长期保留并纳入备份。</div></div>
+        <div class="vc"><span class="k">保留策略</span><div class="t">OK 图抽样留</div><div class="d">合格图按比例抽样进数据集，其余按期清理或分层归档。</div></div>
+        <div class="vc"><span class="k">验证集</span><div class="t">固定不动</div><div class="d">用于对比新旧模型的验证集单独锁定一个快照，不随新数据变化。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · 训练读取 ══════════════════ -->
+  <section class="scene" data-sec="中心数据平台" data-nav="训练读取">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>中心数据平台 · 04</span></div>
+        <h1>训练从哪里读：<span class="g">按规模选，不必一步到位</span></h1>
+        <p class="lead">质检模型大多不大，几台 GPU 服务器直接读中心 ONTAP 就够；产线和缺陷类型多了、模型变大了，再考虑专门的训练存储。选择规模查看建议。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <button class="btn on" data-tsc="s" data-toggle-group="tsc">起步：1–2 台 GPU 服务器</button>
+        <button class="btn" data-tsc="m" data-toggle-group="tsc">扩展：多产线、多模型</button>
+        <button class="btn" data-tsc="l" data-toggle-group="tsc">大规模：集群并行训练</button>
+      </div>
+      <div class="g3 an" style="--d:.14s" id="tscCards">
+        <div class="vc" data-t="s"><span class="k">起步</span><div class="t">中心 ONTAP（NFS / S3）</div><div class="d">训练直接读图像池或数据集快照，数据不用搬。GPU 服务器本地盘可作读缓存。</div></div>
+        <div class="vc" data-t="m"><span class="k">扩展</span><div class="t">全闪 ONTAP / AFX</div><div class="d">多个训练任务并发读、数据准备与推理共用一套平台，按需扩展性能。<br><a class="xl" href="../afx/" target="_blank" rel="noopener">Bay 12 AFX ↗</a></div></div>
+        <div class="vc" data-t="l"><span class="k">大规模</span><div class="t">E-Series + Lustre</div><div class="d">多节点并行训练和频繁检查点，需要并行文件系统时使用。<br><a class="xl" href="../lustre/" target="_blank" rel="noopener">Bay 14 Lustre ↗</a></div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3 id="tscTitle"></h3>
+        <p id="tscBody" style="font-size:13px;color:var(--dim)"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 12 · 分层归档 ══════════════════ -->
+  <section class="scene" data-sec="归档与追溯" data-nav="分层归档">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>归档与追溯 · 01</span></div>
+        <h1>冷图像归档：<span class="g">按时间分层，按大小选保护方式</span></h1>
+        <p class="lead">近期的图像留在 ONTAP 上供复判和训练；不再常用的冷数据由 FabricPool 分层到 StorageGRID。到了 StorageGRID，再按图像大小决定用纠删码还是多副本。拖动滑块看规则怎么选。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>单张图像大小</h3>
+          <label class="rg"><span>图像大小</span><input type="range" id="ilmSize" min="0" max="100" step="1" value="60"><b id="ilmSizeV" class="mono"></b></label>
+          <div class="verdict" id="ilmRule" style="margin-top:6px"></div>
+          <div class="hr"></div>
+          <h3>官方示例规则（图像文件）</h3>
+          <div class="li">大于 1 MB 的 .jpg / .png：2+1 纠删码，跨三个站点，放在策略第一条</div>
+          <div class="li">1 MB 及以下的 .jpg / .png：两份副本，放在两个存储池</div>
+          <div class="li">小于 200 KB 的对象不建议用纠删码；策略激活前先模拟</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>两层之间怎么流动</h3>
+            <svg viewBox="0 0 560 150" style="width:100%">
+              <rect x="10" y="30" width="200" height="90" rx="12" fill="#eaf2fd" stroke="#93b6e4"/>
+              <text x="110" y="66" text-anchor="middle" font-size="14" font-weight="780" fill="#123a7a">ONTAP 性能层</text>
+              <text x="110" y="90" text-anchor="middle" font-size="11.5" fill="#5c6a8a">近期图像 · 难例 · 数据集</text>
+              <rect x="350" y="30" width="200" height="90" rx="12" fill="#f0faf5" stroke="rgba(14,154,98,.5)"/>
+              <text x="450" y="66" text-anchor="middle" font-size="14" font-weight="780" fill="#0e7a4e">StorageGRID</text>
+              <text x="450" y="90" text-anchor="middle" font-size="11.5" fill="#5c6a8a">冷图像 · 多站点</text>
+              <path d="M210 62 L350 62" stroke="#0e9a62" stroke-width="2.6" class="flowp" stroke-dasharray="8 6"/>
+              <text x="280" y="52" text-anchor="middle" font-size="11" fill="#5c6a8a">FabricPool 冷块分层</text>
+              <path d="M350 92 L210 92" stroke="#0067c5" stroke-width="2" stroke-dasharray="4 4"/>
+              <text x="280" y="112" text-anchor="middle" font-size="11" fill="#5c6a8a">再次读取时取回</text>
+            </svg>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>对制造业的意义</h3>
+            <div class="li ok">性能层只放活跃数据，全闪容量不被多年的旧图占满</div>
+            <div class="li ok">分层对应用透明，复判和追溯时目录结构不变</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 判定记录 ══════════════════ -->
+  <section class="scene" data-sec="归档与追溯" data-nav="判定记录">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>归档与追溯 · 02</span></div>
+        <h1>判定记录是质量记录：<span class="g">保留期内谁也改不了</span></h1>
+        <p class="lead">一条追溯记录包括图像、判定结果、当时的模型版本和工位信息。放进开启对象锁定的桶，在保留期内不能删除或覆盖。切换模式看区别。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-olm="gov" data-toggle-group="olm">Governance 模式</button>
+            <button class="btn on" data-olm="comp" data-toggle-group="olm">Compliance 模式</button>
+            <button class="btn dg" id="olmDel">尝试删除一条记录</button>
+          </div>
+          <div class="code" id="olmCode" style="min-height:170px"></div>
+          <p class="note" id="olmNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>StorageGRID 上的步骤</h3>
+            <div class="li"><b>网格管理员</b>：全局启用 S3 对象锁定，按需允许 Compliance 模式并设定租户的最长保留期；确认 ILM 策略满足对象锁定的要求</div>
+            <div class="li"><b>租户</b>：创建开启对象锁定的桶，设默认保留模式与期限；单个对象可另设保留期和法律保留</div>
+            <div class="li warn">对象锁定桶不能套用不合规的云存储池规则</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>放在 ONTAP 上时</h3>
+            <div class="li">判定记录也可以放在 SnapLock 卷上，文件写入后锁定；做法见 <a class="xl" href="../backup-tape/" target="_blank" rel="noopener">Bay 24 ↗</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 14 · 数据盘点 ══════════════════ -->
+  <section class="scene" data-sec="归档与追溯" data-nav="数据盘点">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>归档与追溯 · 03</span></div>
+        <h1>上线几年后：<span class="g">图像在哪、归谁、还有没有用</span></h1>
+        <p class="lead">视觉项目一多，图像会散在各分厂的工控机、共享盘和对象存储里。定期盘点，才能知道哪些该进数据集、哪些该归档、哪些可以清理。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">在哪</span><div class="t">跨站点统一看</div><div class="d">总部、分厂、云上的图像目录汇总到一个视图，按产线、项目、年份统计。</div></div>
+        <div class="vc"><span class="k">多冷</span><div class="t">找出长期没人读的</div><div class="d">按最后访问时间分档，冷的分层或归档，确认无用的清理。</div></div>
+        <div class="vc"><span class="k">归谁</span><div class="t">权限与归属</div><div class="d">每个图像目录有明确负责人，离职或项目结束后不留无主数据。</div></div>
+        <div class="vc"><span class="k">敏感吗</span><div class="t">含人像或产品机密</div><div class="d">相机可能拍到人员、未发布产品，按敏感级别控制访问。</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3>怎么做</h3>
+        <div class="li">全厂数据盘点、冷数据识别与权限审计，见 <a class="xl" href="../aide-v1.3/" target="_blank" rel="noopener">Bay 01 AIDE 制造业视角 ↗</a></div>
+        <div class="li">盘点结果反过来校正本页的保留策略：难例长期留、OK 图抽样留、全量图按期清理</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 15 · 容量估算 ══════════════════ -->
+  <section class="scene" data-sec="容量与落地" data-nav="容量估算">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>容量与落地 · 01</span></div>
+        <h1>一条产线一天多少图：<span class="g">先算清楚，再谈配置</span></h1>
+        <p class="lead">输入节拍、工位与图像大小，估算每天新增的数据量；再按「全量图保留多久、难例保留多久」估算各层需要的容量。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入</h3>
+          <label class="rg"><span>产线数</span><input type="range" id="cpLines" min="1" max="40" step="1" value="6"><b id="cpLinesV" class="mono"></b></label>
+          <label class="rg"><span>每分钟工件数</span><input type="range" id="cpPpm" min="1" max="300" step="1" value="30"><b id="cpPpmV" class="mono"></b></label>
+          <label class="rg"><span>每件图像张数</span><input type="range" id="cpImg" min="1" max="40" step="1" value="8"><b id="cpImgV" class="mono"></b></label>
+          <label class="rg"><span>单张大小</span><input type="range" id="cpSize" min="0.05" max="20" step="0.05" value="2"><b id="cpSizeV" class="mono"></b></label>
+          <label class="rg"><span>每天生产时长</span><input type="range" id="cpHrs" min="8" max="24" step="1" value="22"><b id="cpHrsV" class="mono"></b></label>
+          <label class="rg"><span>全量图保留</span><input type="range" id="cpKeep" min="7" max="365" step="1" value="30"><b id="cpKeepV" class="mono"></b></label>
+          <label class="rg"><span>长期保留比例</span><input type="range" id="cpHard" min="0.5" max="20" step="0.5" value="3"><b id="cpHardV" class="mono"></b></label>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="cpDay">—</b><span>每天新增</span></div>
+            <div class="kpi v"><b id="cpHot">—</b><span>性能层：保留期内全量图</span></div>
+            <div class="kpi g"><b id="cpYear">—</b><span>归档层：每年新增的长期保留图</span></div>
+            <div class="kpi o"><b id="cpFiles">—</b><span>每天新增文件数</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>口径</h3>
+            <div class="li">长期保留比例指 NG 图、难例和抽样 OK 图占全部图像的比例</div>
+            <div class="li">未计入数据缩减、快照与副本开销，规划时另加余量</div>
+            <div class="li">每天新增文件数对目录设计和元数据性能同样重要</div>
+            <p class="note">估算结果为方向性参考，以试点产线的实测数据为准。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 16 · 分阶段落地 ══════════════════ -->
+  <section class="scene" data-sec="容量与落地" data-nav="分阶段落地">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>容量与落地 · 02</span></div>
+        <h1>从一条产线开始：<span class="g">三个阶段</span></h1>
+        <p class="lead">先在一条产线上把闭环跑通、测出真实数据量，再复制到全厂和多个工厂。点击每个阶段看要做什么、交付什么。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="ph">
+          <div class="st on" data-h="试点：一条产线跑通闭环" data-p="选一条缺陷类型清楚、换型不频繁的产线。边缘落图、回传中心、标注、训练、发布跑通一轮，记录实际的图像量、文件数和回传带宽。|交付：实测数据量、第一版数据集快照、闭环流程手册"><div class="n">阶段 1</div><div class="l">一条产线</div></div>
+          <div class="st" data-h="全厂：统一平台" data-p="其他产线接入同一套中心数据平台，按产线分目录和权限；建立难例回流和数据集版本规范；冷图像开始分层归档。|交付：全厂图像池、保留策略、模型发布流程"><div class="n">阶段 2</div><div class="l">全厂</div></div>
+          <div class="st" data-h="多厂：边缘标准化" data-p="分厂按标准配置部署边缘 ONTAP Select，回传与模型下发走统一流程；追溯记录集中锁定保存。|交付：分厂部署模板、跨厂追溯能力"><div class="n">阶段 3</div><div class="l">多工厂</div></div>
+        </div>
+        <div class="stbody" id="phBody"></div>
+      </div>
+      <div class="g3 an" style="--d:.2s;margin-top:13px">
+        <div class="vc"><span class="k">试点选线</span><div class="t">缺陷清楚、换型少</div><div class="d">闭环的效果更容易衡量，数据量也更稳定。</div></div>
+        <div class="vc"><span class="k">先测后买</span><div class="t">用实测数据定规格</div><div class="d">容量和带宽按试点实测放大，而不是按理论值。</div></div>
+        <div class="vc"><span class="k">一开始就留</span><div class="t">版本与追溯</div><div class="d">数据集快照和判定记录从试点就开始保存，后补很难。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 17 · 方案自检 ══════════════════ -->
+  <section class="scene" data-sec="容量与落地" data-nav="方案自检">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>容量与落地 · 03</span></div>
+        <h1>沿着链路查一遍：<span class="g">十项自检</span></h1>
+        <p class="lead">勾选已经具备的项目，右侧列出缺口和对应的章节，点击可跳转。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s" id="chk">
+          <div class="chkg"><span class="tag b">边缘</span>
+            <label><input type="checkbox" data-gap="边缘没有断网缓冲 → 边缘存什么" data-go="4">边缘有本地存储，能扛住预期的最长断网时间</label>
+            <label><input type="checkbox" data-gap="回传带宽没算过 → 回传中心" data-go="6">回传带宽按每日数据量核算过</label>
+            <label><input type="checkbox" data-gap="模型靠手工拷到工控机 → 模型下发" data-go="7">模型从中心统一下发，不靠手工拷贝</label></div>
+          <div class="chkg"><span class="tag b">中心</span>
+            <label><input type="checkbox" data-gap="标注和训练各拷一份数据 → 一份数据两种访问" data-go="8">标注、训练与复判读同一份数据</label>
+            <label><input type="checkbox" data-gap="说不清模型用哪批图训的 → 数据集版本" data-go="9">每个模型版本都对应一个数据集快照</label>
+            <label><input type="checkbox" data-gap="难例没有回流 → 难例回流" data-go="10">难例从产线回流并进入新数据集</label>
+            <label><input type="checkbox" data-gap="验证集会随新数据变化 → 难例回流" data-go="10">验证集固定并单独锁定</label></div>
+          <div class="chkg"><span class="tag b">归档与追溯</span>
+            <label><input type="checkbox" data-gap="旧图占满性能层 → 分层归档" data-go="12">冷图像自动分层到对象存储</label>
+            <label><input type="checkbox" data-gap="判定记录可以被改 → 判定记录" data-go="13">判定记录在保留期内不可改写</label>
+            <label><input type="checkbox" data-gap="不清楚图像散在哪里 → 数据盘点" data-go="14">定期盘点图像的分布、归属与冷热</label></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s"><div class="kpi g"><b id="chkScore">0 / 10</b><span>已具备</span></div></div>
+          <div class="panel tint an" style="--d:.22s"><h3>还没覆盖的缺口</h3><div id="chkGaps"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 18 · 价值总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="价值总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary</span></div>
+        <h1>一套 ONTAP 体系，<span class="g">从产线到归档管到底</span></h1>
+        <p class="lead">边缘和中心是同一种 ONTAP，回传、下发、版本、分层都用存储自带的能力完成；冷数据进 StorageGRID，判定记录锁定保存。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">边缘</span><div class="t">ONTAP Select</div><div class="d">断网缓冲，SnapMirror 回传中心，FlexCache 取模型。</div></div>
+        <div class="vc"><span class="k">中心</span><div class="t">NAS + S3 同一份数据</div><div class="d">工控机、标注、训练读写同一批图，不再拷贝。</div></div>
+        <div class="vc"><span class="k">版本</span><div class="t">快照 + FlexClone</div><div class="d">模型与数据集一一对应，复现与并行实验不翻倍占容量。</div></div>
+        <div class="vc"><span class="k">归档</span><div class="t">FabricPool + StorageGRID</div><div class="d">冷图分层，按大小选保护方式，判定记录对象锁定。</div></div>
+      </div>
+      <div class="g23" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>对制造企业的意义</h3>
+          <div class="li ok"><b>产线不等存储</b>：中心维护或断网时，边缘照常采集和推理</div>
+          <div class="li ok"><b>模型越用越准</b>：难例回流形成闭环，每一版都可复现</div>
+          <div class="li ok"><b>审核与召回有据</b>：任何一张图都查得到判定结果和模型版本</div>
+          <div class="li ok"><b>容量花在刀刃上</b>：活跃数据在全闪，多年旧图在对象存储</div>
+        </div>
+        <div class="panel tint an" style="--d:.24s">
+          <h3>参考资料</h3>
+          <div class="li">ONTAP 文档：S3 多协议与 FlexCache 双访问常见问题；FlexCache 写回模式</div>
+          <div class="li">ONTAP Select 文档：远程与分支机构用例、平台许可与硬件要求</div>
+          <div class="li">StorageGRID 文档：图像文件的 ILM 规则示例；S3 对象锁定流程</div>
+          <p class="note">质检数据链路为通用参考架构，具体配置需结合产线节拍、图像规格与现场网络验证；版本要求以对应版本的官方文档为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  // 网址带幕号：刷新后停在当前幕，也能直接分享某一幕。replaceState 不新增浏览记录，返回键仍回到上一个页面
+  try{ history.replaceState(null, '', '#scene-' + (idx+1)); }catch(e){}
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+/* ═══════════ 通用：步骤条 data-steps（data-p 中「|」后为存储侧要点） ═══════════ */
+$$('[data-steps]').forEach(box=>{
+  const body = $('#' + box.dataset.steps + 'Body');
+  const sts = $$('.st', box);
+  const show = st=>{
+    sts.forEach(x=> x.classList.toggle('on', x===st));
+    const [p, out] = st.dataset.p.split('|');
+    if(body) body.innerHTML = '<h4>' + st.dataset.h + '</h4><p>' + p + '</p>' + (out ? '<p style="margin-top:6px;color:var(--teal);font-weight:650">' + out + '</p>' : '');
+  };
+  sts.forEach(st=> st.addEventListener('click', ()=> show(st)));
+  show(sts.find(s=> s.classList.contains('on')) || sts[0]);
+});
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+
+/* ═══════════ 幕 3 · 链路全景 ═══════════ */
+const PIPE = [
+  {x:20,y:30,t:'① 相机采集',d:'相机按节拍拍照，工控机接收图像。每件多个工位、多张图，三班连续产生。存储要求：持续写入、小文件多。',go:2},
+  {x:220,y:30,t:'② 边缘推理',d:'工控机或边缘服务器就地推理给出 OK / NG，图像和判定结果落在边缘存储上，等待回传。存储要求：中心断网时也能写。',go:4},
+  {x:420,y:30,t:'③ 回传中心',d:'按计划用 SnapMirror 把新图像和判定结果复制到中心，难例优先。存储要求：带宽够用，增量传输。',go:6},
+  {x:420,y:170,t:'④ 标注与数据集',d:'中心汇总各产线的图像，标注平台读取难例，标注结果并入数据集，打快照形成新版本。存储要求：一份数据多种访问，版本可复现。',go:8},
+  {x:220,y:170,t:'⑤ 训练与验证',d:'GPU 服务器读取数据集快照训练新模型，在固定的验证集上对比旧模型。存储要求：读取吞吐随规模扩展。',go:11},
+  {x:20,y:170,t:'⑥ 发布与归档',d:'新模型发布到中心模型目录，各分厂经 FlexCache 获取；冷图像分层到 StorageGRID，判定记录锁定保存。',go:7}
+];
+let pipeSel = 0, pipeT = null;
+function drawPipe(active){
+  let h = '';
+  const ar = [[200,62,220,62],[400,62,420,62],[500,94,500,170],[420,202,400,202],[220,202,200,202],[100,170,100,94]];
+  ar.forEach((a,i)=>{ const on = active>i; h += '<path d="M'+a[0]+' '+a[1]+' L'+a[2]+' '+a[3]+'" stroke="'+(on?'#0067c5':'#c9d4e6')+'" stroke-width="'+(on?3:2)+'" fill="none"'+(i===5?' stroke-dasharray="5 4"':'')+'/>'; });
+  PIPE.forEach((p,i)=>{
+    const sel = i===pipeSel, lit = i<=active;
+    h += '<g class="pn" data-i="'+i+'" style="cursor:pointer"><rect x="'+p.x+'" y="'+p.y+'" width="180" height="64" rx="12" fill="'+(lit?'#eaf2fd':'#fff')+'" stroke="'+(sel?'#0067c5':'#c9d4e6')+'" stroke-width="'+(sel?2.4:1)+'"/>'
+       + '<text x="'+(p.x+90)+'" y="'+(p.y+38)+'" text-anchor="middle" font-size="14" font-weight="780" fill="'+(lit?'#123a7a':'#152341')+'">'+p.t+'</text></g>';
+  });
+  h += '<text x="310" y="280" text-anchor="middle" font-size="12" font-weight="700" fill="#d5820f">⑥ → ① 新模型回到产线，形成闭环</text>';
+  $('#pipeSvg').innerHTML = h;
+  $$('#pipeSvg .pn').forEach(g=> g.addEventListener('click', ()=>{ clearInterval(pipeT); pipeSel = +g.dataset.i; drawPipe(5); showPipe(); }));
+}
+function showPipe(){ const p = PIPE[pipeSel]; $('#pipeTitle').textContent = p.t; $('#pipeBody').textContent = p.d; $('#pipeGo').dataset.go = p.go; }
+function playPipe(){ clearInterval(pipeT); let i = 0; pipeSel = 0; drawPipe(0); showPipe(); pipeT = setInterval(()=>{ i++; if(i>5){ clearInterval(pipeT); return; } pipeSel = i; drawPipe(i); showPipe(); }, 900); }
+$('#pipePlay').addEventListener('click', playPipe);
+$('#pipeGo').addEventListener('click', e=> go(+e.currentTarget.dataset.go));
+drawPipe(5); showPipe();
+
+/* ═══════════ 幕 4 · 断网缓冲 ═══════════ */
+let netT = null;
+function drawNet(down, fill){
+  const c = down ? '#d33a5c' : '#0067c5';
+  let h = '<rect x="20" y="60" width="150" height="80" rx="12" fill="#f5f8fd" stroke="#c9d4e6"/><text x="95" y="96" text-anchor="middle" font-size="13.5" font-weight="760" fill="#152341">相机 · 工控机</text><text x="95" y="118" text-anchor="middle" font-size="11.5" fill="#0e9a62" font-weight="700">照常采集与推理</text>'
+    + '<path d="M170 100 L240 100" stroke="#0e9a62" stroke-width="2.6" class="flowp" stroke-dasharray="8 6"/>'
+    + '<rect x="240" y="40" width="160" height="120" rx="12" fill="#eaf2fd" stroke="#93b6e4"/><text x="320" y="64" text-anchor="middle" font-size="13.5" font-weight="780" fill="#123a7a">边缘存储</text>'
+    + '<rect x="262" y="80" width="116" height="60" rx="8" fill="#fff" stroke="#c9d4e6"/>'
+    + '<rect x="262" y="'+(140-60*fill)+'" width="116" height="'+(60*fill)+'" rx="8" fill="'+(fill>.7?'#d5820f':'#0c8e86')+'" opacity=".55"/>'
+    + '<text x="320" y="115" text-anchor="middle" font-size="12" font-weight="780" fill="#152341">缓冲 '+Math.round(fill*100)+'%</text>'
+    + '<path d="M400 100 L470 100" stroke="'+c+'" stroke-width="2.6" '+(down?'stroke-dasharray="3 6"':'class="flowp" stroke-dasharray="8 6"')+'/>'
+    + (down ? '<text x="435" y="92" text-anchor="middle" font-size="20" font-weight="800" fill="#d33a5c">✕</text>' : '')
+    + '<rect x="470" y="60" width="130" height="80" rx="12" fill="'+(down?'#fdf0f2':'#fff')+'" stroke="'+(down?'#e08b98':'#c9d4e6')+'"/><text x="535" y="96" text-anchor="middle" font-size="13.5" font-weight="760" fill="#152341">中心</text><text x="535" y="118" text-anchor="middle" font-size="11.5" fill="'+(down?'#d33a5c':'#5c6a8a')+'">'+(down?'不可达':'按计划接收')+'</text>';
+  h += '<text x="310" y="200" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+(down?'#d5820f':'#0e9a62')+'">'+(down?'图像暂存在边缘；网络恢复后下一次复制把积压的增量补齐':'回传按计划进行，缓冲始终保持低水位')+'</text>';
+  $('#netSvg').innerHTML = h;
+}
+$$('[data-net]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-net', b); clearInterval(netT); const down = b.dataset.net==='down';
+  if(!down){ drawNet(false,.12); $('#netNote').textContent = '正常时边缘只保留等待回传和供现场复判的近期图像。'; return; }
+  let f = .12; drawNet(true,f); $('#netNote').textContent = '示意：缓冲容量按「每小时新增 × 可容忍断网时长 × 余量」规划，8 小时断网后仍有余量。';
+  netT = setInterval(()=>{ f += .08; if(f>=.76){ f=.76; clearInterval(netT); } drawNet(true,f); }, 260);
+}));
+
+/* ═══════════ 幕 5 · ONTAP Select ═══════════ */
+$$('[data-ots]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-ots', b); const two = b.dataset.ots==='2';
+  const host = (x,l)=> '<rect x="'+x+'" y="40" width="200" height="120" rx="13" fill="#f5f8fd" stroke="#c9d4e6"/><text x="'+(x+100)+'" y="62" text-anchor="middle" font-size="11.5" fill="#5c6a8a">'+l+'</text>'
+    + '<rect x="'+(x+20)+'" y="74" width="160" height="64" rx="10" fill="#eaf2fd" stroke="#93b6e4"/><text x="'+(x+100)+'" y="102" text-anchor="middle" font-size="13.5" font-weight="780" fill="#123a7a">ONTAP Select</text><text x="'+(x+100)+'" y="122" text-anchor="middle" font-size="11" fill="#5c6a8a">本地盘 · 虚拟机</text>';
+  let h = two ? host(40,'服务器 A') + host(300,'服务器 B') + '<path d="M240 106 L300 106" stroke="#0067c5" stroke-width="2.6"/><text x="270" y="98" text-anchor="middle" font-size="10.5" fill="#5c6a8a">HA 镜像</text>'
+      + '<rect x="525" y="70" width="80" height="60" rx="10" fill="#fff" stroke="#c9d4e6" stroke-dasharray="4 3"/><text x="565" y="98" text-anchor="middle" font-size="11.5" font-weight="700" fill="#152341">中介</text><text x="565" y="116" text-anchor="middle" font-size="10" fill="#5c6a8a">远程</text><path d="M500 100 L525 100" stroke="#8d97b2" stroke-dasharray="3 3"/>'
+    : host(40,'产线边缘服务器') + '<path d="M240 100 L380 100" stroke="#0067c5" stroke-width="2.6" class="flowp" stroke-dasharray="8 6"/><text x="310" y="90" text-anchor="middle" font-size="11" fill="#5c6a8a">SnapMirror</text>'
+      + '<rect x="380" y="60" width="200" height="80" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="480" y="96" text-anchor="middle" font-size="13.5" font-weight="760" fill="#152341">中心 ONTAP</text><text x="480" y="118" text-anchor="middle" font-size="11.5" fill="#5c6a8a">副本用于恢复</text>';
+  h += '<text x="310" y="200" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0e9a62">'+(two?'一台服务器故障，另一台继续服务；需要远程中介':'服务器故障时从中心副本恢复；维护需安排窗口')+'</text>';
+  $('#otsSvg').innerHTML = h;
+  $('#otsNote').textContent = two ? '双节点 HA：由 ONTAP Select 提供高可用，网络至少 4 × 1GbE 或 1 × 10GbE，需要远程中介（mediator）。适合不能停的关键产线。'
+    : '单节点：边缘常见形态，靠复制到中心 ONTAP 实现恢复。适合允许短暂维护窗口的产线。';
+}));
+
+/* ═══════════ 幕 6 · 回传带宽 ═══════════ */
+const INTS = [['15 分钟',.25],['30 分钟',.5],['1 小时',1],['2 小时',2],['6 小时',6],['24 小时',24]];
+function calcBw(){
+  const gb = +$('#bwData').value, mbps = +$('#bwLink').value, use = +$('#bwUse').value, it = INTS[+$('#bwInt').value];
+  $('#bwDataV').textContent = gb>=1000 ? (gb/1000).toFixed(1)+' TB' : gb+' GB'; $('#bwLinkV').textContent = mbps>=1000 ? (mbps/1000).toFixed(1)+' Gb/s' : mbps+' Mb/s';
+  $('#bwUseV').textContent = use+'%'; $('#bwIntV').textContent = it[0];
+  const hrs = gb*8000 / (mbps*use/100) / 3600;
+  $('#bwHours').textContent = (hrs<10?hrs.toFixed(1):Math.round(hrs)) + ' 小时';
+  const per = hrs/24*it[1];
+  $('#bwLag').textContent = hrs>=24 ? '持续增加' : (it[1]+per < 1 ? Math.round((it[1]+per)*60)+' 分钟' : (it[1]+per).toFixed(1)+' 小时');
+  const v = $('#bwVerdict');
+  if(hrs>=24){ v.className='verdict no'; v.innerHTML='<b>带宽不够</b>：一天的数据一天传不完，积压会越来越多。按右下的办法减少回传量或扩带宽。'; }
+  else if(hrs>=12){ v.className='verdict warn'; v.innerHTML='<b>偏紧</b>：回传要占用半天以上，遇到断网后补传会很慢。'; }
+  else { v.className='verdict ok'; v.innerHTML='<b>够用</b>：断网恢复后也有余量补齐积压。'; }
+}
+['#bwData','#bwLink','#bwUse','#bwInt'].forEach(s=> $(s).addEventListener('input', calcBw)); calcBw();
+
+/* ═══════════ 幕 7 · FlexCache 模型下发 ═══════════ */
+let fcMode = 'wb', fcT = null;
+function drawFc(stage){
+  let h = '<rect x="230" y="14" width="160" height="66" rx="12" fill="#eaf2fd" stroke="#93b6e4"/><text x="310" y="42" text-anchor="middle" font-size="13.5" font-weight="780" fill="#123a7a">中心模型目录</text><text x="310" y="62" text-anchor="middle" font-size="11.5" fill="#5c6a8a">FlexCache 源卷'+(stage>=1?' · v8':' · v7')+'</text>';
+  ['分厂 A','分厂 B','分厂 C'].forEach((n,i)=>{
+    const x = 30 + i*200, got = stage>=2+i;
+    h += '<path d="M310 80 L'+(x+80)+' 150" stroke="'+(got?'#0e9a62':'#c9d4e6')+'" stroke-width="2.4" fill="none"'+(got?'':' stroke-dasharray="4 4"')+'/>'
+       + '<rect x="'+x+'" y="150" width="160" height="70" rx="12" fill="#fff" stroke="'+(got?'rgba(14,154,98,.6)':'#c9d4e6')+'"/>'
+       + '<text x="'+(x+80)+'" y="178" text-anchor="middle" font-size="13" font-weight="760" fill="#152341">'+n+' · 缓存</text>'
+       + '<text x="'+(x+80)+'" y="200" text-anchor="middle" font-size="11.5" fill="'+(got?'#0e9a62':'#5c6a8a')+'" font-weight="700">'+(got?'首次读取已拉取 v8':'仍在用 v7')+'</text>';
+  });
+  h += '<text x="310" y="244" text-anchor="middle" font-size="11.5" fill="#5c6a8a">'+(fcMode==='wb'?'write-back：分厂写入先落本地缓存，再回写中心':'write-around：分厂写入直接落到中心源卷')+'</text>';
+  $('#fcSvg').innerHTML = h;
+}
+$('#fcPub').addEventListener('click', ()=>{ clearInterval(fcT); let s = 1; drawFc(1); $('#fcNote').textContent = '中心发布 v8，各分厂在推理程序下一次读取时拉取，之后在本地读。';
+  fcT = setInterval(()=>{ s++; drawFc(s); if(s>=4) clearInterval(fcT); }, 800); });
+$$('[data-fcm]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-fcm', b); fcMode = b.dataset.fcm; drawFc(0); $('#fcNote').textContent = '按「发布模型 v8」看各分厂如何获取新模型。'; }));
+
+/* ═══════════ 幕 8 · 双访问 ═══════════ */
+const DUAL = {
+  smb:{c:'<span class="c"># 工控机：映射网络驱动器，按产线 / 日期写入</span>\nPS&gt; <span class="k">dir</span> <span class="s">\\\\vision-svm\\images\\L03\\2026-12-01</span>\n\n  L03_ST2_000184.png    1.9 MB\n  L03_ST2_000185.png    2.0 MB\n  L03_ST4_000185.png    2.1 MB\n  <span class="p">... 每件 8 张，持续写入</span>', n:'工控机照旧写文件共享，不需要改采集程序。'},
+  nfs:{c:'<span class="c"># 复判工作站：挂载同一个卷，查看 NG 图</span>\n$ <span class="k">ls</span> <span class="s">/mnt/images/L03/2026-12-01/</span> | <span class="k">grep</span> ST4\n\nL03_ST4_000185.png\nL03_ST4_000186.png\n<span class="p">... 与 SMB 看到的是同一批文件</span>', n:'复判和质量人员用 NFS 直接打开，不需要从别处下载。'},
+  s3:{c:'<span class="c"># 训练框架：把同一个卷当作 S3 桶读取</span>\n&gt;&gt;&gt; s3.<span class="k">list_objects_v2</span>(Bucket=<span class="s">"images"</span>,\n...     Prefix=<span class="s">"L03/2026-12-01/"</span>)\n\nL03/2026-12-01/L03_ST2_000184.png\nL03/2026-12-01/L03_ST2_000185.png\n<span class="p">... 不需要先拷贝到对象存储</span>', n:'训练与数据处理框架走 S3 接口，读到的是工控机刚写入的同一批文件。'}
+};
+$$('[data-dual]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-dual', b); const d = DUAL[b.dataset.dual]; $('#dualCode').innerHTML = d.c; $('#dualNote').textContent = d.n; }));
+
+/* ═══════════ 幕 9 · 数据集版本 ═══════════ */
+let dsN = 2, dsClone = false;
+function drawDs(){
+  let h = '<path d="M30 70 L590 70" stroke="#93b6e4" stroke-width="3"/><text x="30" y="48" font-size="12" font-weight="750" fill="#123a7a">数据集卷（只增不改，持续加入新标注的图）</text>';
+  for(let i=1;i<=dsN;i++){
+    const x = 30 + i*110;
+    h += '<circle cx="'+x+'" cy="70" r="9" fill="#fff" stroke="#0067c5" stroke-width="2.6"/>'
+       + '<text x="'+x+'" y="100" text-anchor="middle" font-size="12" font-weight="760" fill="#152341">ds-v'+i+'</text>'
+       + '<text x="'+x+'" y="118" text-anchor="middle" font-size="11" fill="#5c6a8a">→ 模型 v'+i+'</text>';
+  }
+  if(dsClone){
+    h += '<path d="M250 80 C250 150 260 160 300 168" stroke="#6a5ad4" stroke-width="2.4" fill="none" stroke-dasharray="6 4"/>'
+       + '<rect x="300" y="146" width="250" height="56" rx="11" fill="rgba(106,90,212,.08)" stroke="#6a5ad4"/>'
+       + '<text x="425" y="170" text-anchor="middle" font-size="12.5" font-weight="780" fill="#6a5ad4">FlexClone：复现模型 v2</text>'
+       + '<text x="425" y="190" text-anchor="middle" font-size="11" fill="#5c6a8a">秒级创建 · 只占新写入的差异</text>';
+  }
+  $('#dsSvg').innerHTML = h;
+  $('#dsNote').textContent = dsClone ? '克隆是可写的独立副本，实验写入不影响数据集卷和 ds-v2 快照；实验结束后删除克隆即可。'
+    : '每个快照都对应一个模型版本，记录在模型登记表里。';
+}
+$('#dsSnap').addEventListener('click', ()=>{ if(dsN<4){ dsN++; drawDs(); } });
+$('#dsClone').addEventListener('click', ()=>{ dsClone = true; drawDs(); });
+$('#dsReset').addEventListener('click', ()=>{ dsN = 2; dsClone = false; drawDs(); });
+drawDs();
+
+/* ═══════════ 幕 11 · 训练规模 ═══════════ */
+const TSC = {
+  s:{t:'起步：先用中心 ONTAP', b:'单个质检模型的数据集通常在几百 GB 到几 TB，一两台 GPU 服务器直接读中心卷就够；数据集快照直接挂给训练用，免去拷贝。'},
+  m:{t:'扩展：多任务并发时看全闪与扩展能力', b:'产线和模型变多后，训练、数据准备和推理服务同时读写，选可以按需加性能的全闪平台，同一套数据不拆分。'},
+  l:{t:'大规模：并行文件系统', b:'多节点同步训练、大模型频繁写检查点时，再考虑 E-Series + Lustre；数据集仍从中心平台同步过去。'}
+};
+$$('[data-tsc]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-tsc', b); const k = b.dataset.tsc;
+  $$('#tscCards .vc').forEach(c=>{ const on = c.dataset.t===k; c.style.borderColor = on ? 'var(--blue)' : ''; c.style.opacity = on ? 1 : .55; });
+  $('#tscTitle').textContent = TSC[k].t; $('#tscBody').textContent = TSC[k].b;
+}));
+
+/* ═══════════ 幕 12 · ILM 选择 ═══════════ */
+function ilmVal(v){ return v<=40 ? 20 + v*(980/40) : 1000 + (v-40)*(19000/60); }
+function calcIlm(){
+  const kb = ilmVal(+$('#ilmSize').value);
+  $('#ilmSizeV').textContent = kb>=1000 ? (kb/1000).toFixed(1)+' MB' : Math.round(kb)+' KB';
+  const r = $('#ilmRule');
+  if(kb<200){ r.className='verdict warn'; r.innerHTML='<b>多副本</b>：小于 200 KB，纠删码的开销和元数据负担不划算，用两份副本。'; }
+  else if(kb<=1000){ r.className='verdict ok'; r.innerHTML='<b>两份副本</b>：按官方示例，1 MB 及以下的图像放两份副本在两个存储池。'; }
+  else { r.className='verdict ok'; r.innerHTML='<b>2+1 纠删码，跨三个站点</b>：按官方示例，大于 1 MB 的图像用纠删码，容量开销低于多副本。'; }
+}
+$('#ilmSize').addEventListener('input', calcIlm); calcIlm();
+
+/* ═══════════ 幕 13 · 对象锁定 ═══════════ */
+let olm = 'comp';
+function drawOlm(tried){
+  const head = '<span class="c"># 判定记录：L03 批次 B2611-0457</span>\nPUT <span class="s">trace/L03/B2611-0457/ST4_000185.json</span>\n  x-amz-object-lock-mode: <span class="k">'+(olm==='comp'?'COMPLIANCE':'GOVERNANCE')+'</span>\n  x-amz-object-lock-retain-until-date: <span class="p">2036-12-01</span>\n';
+  let tail = '';
+  if(tried){
+    tail = olm==='comp'
+      ? '\nDELETE <span class="s">.../ST4_000185.json</span>\n<span class="p">→ 403 AccessDenied</span>  <span class="c"># 保留期内任何人都不能删除</span>'
+      : '\nDELETE <span class="s">.../ST4_000185.json</span>\n<span class="p">→ 403 AccessDenied</span>  <span class="c"># 普通账号不能删除</span>\n<span class="c"># 持有绕过权限的账号显式请求时可以删除</span>';
+  }
+  $('#olmCode').innerHTML = head + tail;
+  $('#olmNote').textContent = olm==='comp' ? 'Compliance：保留期内不能删除或覆盖，保留期也不能缩短，适合质量记录。'
+    : 'Governance：防止误删，但具有特殊权限的账号可以绕过，适合内部管理要求。';
+}
+$$('[data-olm]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-olm', b); olm = b.dataset.olm; drawOlm(false); }));
+$('#olmDel').addEventListener('click', ()=> drawOlm(true));
+
+/* ═══════════ 幕 15 · 容量估算 ═══════════ */
+const fmtTB = tb=> tb>=1000 ? (tb/1000).toFixed(1)+' PB' : tb>=10 ? Math.round(tb)+' TB' : tb.toFixed(1)+' TB';
+function calcCp(){
+  const L = +$('#cpLines').value, ppm = +$('#cpPpm').value, img = +$('#cpImg').value, mb = +$('#cpSize').value, hrs = +$('#cpHrs').value, keep = +$('#cpKeep').value, hard = +$('#cpHard').value;
+  $('#cpLinesV').textContent = L+' 条'; $('#cpPpmV').textContent = ppm+' 件'; $('#cpImgV').textContent = img+' 张';
+  $('#cpSizeV').textContent = mb<1 ? Math.round(mb*1000)+' KB' : mb.toFixed(mb<10?2:1).replace(/\.?0+$/,'')+' MB';
+  $('#cpHrsV').textContent = hrs+' 小时'; $('#cpKeepV').textContent = keep+' 天'; $('#cpHardV').textContent = hard+'%';
+  const files = L*ppm*60*hrs*img, dayTB = files*mb/1e6;
+  $('#cpDay').textContent = fmtTB(dayTB);
+  $('#cpHot').textContent = fmtTB(dayTB*keep);
+  $('#cpYear').textContent = fmtTB(dayTB*365*hard/100);
+  $('#cpFiles').textContent = files>=1e6 ? (files/1e6).toFixed(1)+' 百万' : Math.round(files/1e4)+' 万';
+}
+['#cpLines','#cpPpm','#cpImg','#cpSize','#cpHrs','#cpKeep','#cpHard'].forEach(s=> $(s).addEventListener('input', calcCp)); calcCp();
+
+/* ═══════════ 幕 17 · 方案自检 ═══════════ */
+const boxes = $$('#chk input[type=checkbox]');
+function drawChk(){
+  const miss = boxes.filter(b=> !b.checked);
+  $('#chkScore').textContent = (boxes.length - miss.length) + ' / ' + boxes.length;
+  $('#chkGaps').innerHTML = miss.length
+    ? miss.map(b=> '<div class="gapi" data-go="'+b.dataset.go+'">'+b.dataset.gap+'</div>').join('')
+    : '<div class="gapi ok">整条链路都已覆盖。按试点实测数据定期复核容量与带宽。</div>';
+  $$('#chkGaps [data-go]').forEach(g=> g.addEventListener('click', ()=> go(+g.dataset.go)));
+}
+boxes.forEach(b=> b.addEventListener('change', drawChk)); drawChk();
+
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '链路全景') setTimeout(playPipe, 450);
+}
+
+/* 初始化 */
+// 按网址里的幕号打开：认 #scene-5，也认 #5、#05；超出范围时打开封面
+function sceneFromHash(){
+  const m = /^#(?:scene-)?(\d+)$/.exec(location.hash);
+  const n = m ? +m[1] : 0;
+  return n >= 1 && n <= N ? n-1 : 0;
+}
+// 只响应幕号格式的网址，页面里其他 #锚点 不会把人带回封面
+window.addEventListener('hashchange', ()=>{ if(/^#(?:scene-)?\d+$/.test(location.hash)) go(sceneFromHash()); });
+go(sceneFromHash(), true);
+})();
+</script>
+</body>
+</html>

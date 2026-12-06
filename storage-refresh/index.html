@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>存储换代与数据迁移 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip;min-height:0}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+
+.vc.jmp{cursor:pointer}
+.vc .go2{font-size:11.5px;color:var(--blue);font-weight:650;margin-top:8px}
+.res .rt{font-size:19px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ckgrid label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);cursor:pointer}
+.ckgrid input{accent-color:var(--blue)}
+.verdict{font-size:13.2px;border-radius:11px;padding:11px 14px;line-height:1.65}
+.verdict.ok{background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.3);color:#0b7a4e}
+.verdict.warn{background:rgba(213,130,15,.08);border:1px solid rgba(213,130,15,.3);color:#9a5d08}
+.verdict.no{background:rgba(211,58,92,.07);border:1px solid rgba(211,58,92,.28);color:#a3283b}
+.verdict b{font-size:14px}
+.flowp{animation:flow 1.1s linear infinite}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal .hd{font-size:10.5px;color:var(--faint);text-align:center;font-family:var(--mono)}
+.cal .d{height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);position:relative;padding:3px 6px;font-family:var(--mono);font-size:10px;color:var(--faint);transition:.25s}
+.cal .d .b{position:absolute;left:5px;right:5px;bottom:5px;height:6px;border-radius:4px}
+.cal .d.pick{border:2px solid var(--green);box-shadow:0 0 0 3px rgba(14,154,98,.12)}
+.cal .d.pick::after{content:'✓';position:absolute;right:6px;top:3px;color:var(--green);font-weight:800;font-size:12px}
+.cal .d.off{opacity:.45}
+table.sano tbody tr{transition:opacity .2s}
+table.sano tbody tr.dim{opacity:.3}
+table.sano tbody tr.hit{background:rgba(106,90,212,.06)}
+</style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  if (location.hostname !== "adg331.github.io") return;   // 只统计线上访问，本地预览不上报
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?0a7443d4f6cacdefbb3711234e999137";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>存储换代与数据迁移</b><span>ARL · VOL MOVE · SVM MIGRATE · FLI · XCP</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">TECH REFRESH · DATA MIGRATION</span></div>
+          <div class="big an" style="--d:.14s">存储换代<br>与数据迁移</div>
+          <div class="sub an" style="--d:.26s">按「从哪来、迁什么」选路径，割接放进产线的空档</div>
+          <p class="desc an" style="--d:.34s">老 ONTAP 换控制器可以不停机；第三方阵列的 LUN 用 ONTAP 内置的 FLI 导入，只需一次短暂割接；第三方 NAS 的文件用 XCP 反复增量同步，最后一次同步在割接窗口内完成。本页讲每条路径怎么走、停多久、怎么回退。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="5">路径决策器</div>
+            <div class="chip" data-jump="6">ONTAP 换代</div>
+            <div class="chip" data-jump="9">第三方迁入</div>
+            <div class="chip" data-jump="12">制造业落地</div>
+            <div class="chip" data-jump="15">估算与验证</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="老 ONTAP、第三方 SAN 和第三方 NAS 三条路径迁移到新 ONTAP">
+            <rect x="14" y="40" width="190" height="96" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="109" y="76" text-anchor="middle" font-size="14.5" font-weight="800" fill="#152341">老 ONTAP</text>
+            <text x="109" y="98" text-anchor="middle" font-size="11.5" fill="#5c6a8a">ARL · vol move</text>
+            <text x="109" y="116" text-anchor="middle" font-size="11.5" fill="#5c6a8a">SVM 迁移 · SnapMirror</text>
+            <rect x="14" y="187" width="190" height="96" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="109" y="223" text-anchor="middle" font-size="14.5" font-weight="800" fill="#152341">第三方 SAN</text>
+            <text x="109" y="245" text-anchor="middle" font-size="11.5" fill="#5c6a8a">FLI 在线 / 离线</text>
+            <text x="109" y="263" text-anchor="middle" font-size="11.5" fill="#5c6a8a">FC · iSCSI 后端</text>
+            <rect x="14" y="334" width="190" height="96" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="109" y="370" text-anchor="middle" font-size="14.5" font-weight="800" fill="#152341">第三方 NAS</text>
+            <text x="109" y="392" text-anchor="middle" font-size="11.5" fill="#5c6a8a">XCP 扫描 · 复制</text>
+            <text x="109" y="410" text-anchor="middle" font-size="11.5" fill="#5c6a8a">增量同步 · 校验</text>
+
+            <g class="cv-ok">
+              <path d="M204 88 C300 88 330 205 410 215" stroke="#0067c5" stroke-width="2.6" fill="none" stroke-dasharray="8 6" class="flowp"/>
+              <path d="M204 235 L410 235" stroke="#6a5ad4" stroke-width="2.6" fill="none" stroke-dasharray="8 6" class="flowp"/>
+              <path d="M204 382 C300 382 330 265 410 255" stroke="#0c8e86" stroke-width="2.6" fill="none" stroke-dasharray="8 6" class="flowp"/>
+              <text x="306" y="266" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5c6a8a">后台复制，业务照常</text>
+            </g>
+            <g class="cv-f">
+              <path d="M204 88 C300 88 330 205 410 215" stroke="#c9d4e6" stroke-width="2" fill="none"/>
+              <path d="M204 235 L410 235" stroke="#c9d4e6" stroke-width="2" fill="none"/>
+              <path d="M204 382 C300 382 330 265 410 255" stroke="#c9d4e6" stroke-width="2" fill="none"/>
+              <text x="306" y="266" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0e9a62">割接完成，旧设备待退役</text>
+            </g>
+
+            <rect x="410" y="165" width="216" height="140" rx="16" fill="#eaf2fd" stroke="#93b6e4" stroke-width="1.6"/>
+            <text x="518" y="212" text-anchor="middle" font-size="17" font-weight="850" fill="#123a7a">新 ONTAP</text>
+            <text x="518" y="236" text-anchor="middle" font-size="12" fill="#5c6a8a">AFF · ASA · FAS</text>
+            <text x="518" y="276" text-anchor="middle" font-size="12.5" font-weight="760" fill="#d5820f" class="cv-ok">复制中</text>
+            <text x="518" y="276" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0e9a62" class="cv-f">✓ 业务已在新系统</text>
+
+            <rect x="410" y="360" width="216" height="70" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="518" y="390" text-anchor="middle" font-size="12.5" font-weight="760" fill="#152341">产线空档内割接</text>
+            <text x="518" y="410" text-anchor="middle" font-size="11.5" fill="#5c6a8a">换班 · 周末 · 停产检修</text>
+            <path d="M518 305 L518 360" stroke="#8d97b2" stroke-width="1.6" stroke-dasharray="3 4"/>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>0</b><span>ARL / vol move 换控制器的计划停机</span></div>
+        <div class="kpi v"><b>1 次</b><span>FLI 在线导入只需一次短暂割接</span></div>
+        <div class="kpi t"><b>≤ 4</b><span>新旧节点 ONTAP 版本差距上限</span></div>
+        <div class="kpi g"><b>125 TB</b><span>FLI 单个外部 LUN 上限（9.12.1 起）</span></div>
+        <div class="kpi o"><b>~400 GB/h</b><span>FLI 规划用粗略速率，以试迁移为准</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 1 · 总览 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="总览">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>Overview</span></div>
+        <h1>先选路径，再排窗口，<span class="g">最后验证收尾</span></h1>
+        <p class="lead">点击卡片跳转。核心是第 6 幕的路径决策器：选来源和数据类型，直接给出推荐路径。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="dc" data-jump="2" style="--ac:var(--red)"><div class="hd"><span class="nm">为什么与方法</span><span class="ct">4 幕</span></div><ul><li>换代的触发点</li><li>迁移的四个风险</li><li>五阶段方法</li><li>路径决策器</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="6" style="--ac:var(--blue)"><div class="hd"><span class="nm">ONTAP 换代</span><span class="ct">3 幕</span></div><ul><li>原地换控制器（ARL）</li><li>加节点、搬卷、撤旧节点</li><li>跨集群：SVM 迁移与 SnapMirror</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="9" style="--ac:var(--violet)"><div class="hd"><span class="nm">第三方迁入</span><span class="ct">3 幕</span></div><ul><li>SAN：FLI 在线与离线</li><li>SAN 的其他选项</li><li>NAS：XCP 文件迁移</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="12" style="--ac:var(--teal)"><div class="hd"><span class="nm">制造业落地与收尾</span><span class="ct">7 幕</span></div><ul><li>割接窗口、分批顺序、回退</li><li>工作量估算、迁移后验证</li><li>迁移前自检、价值总结</li></ul><div class="go">进入 →</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3>与其他展位的分工</h3>
+        <div class="g2">
+          <div class="li"><b>迁移后的性能验证</b>：上线前证明 p99、延迟逐层排查，见 <a class="xl" href="../san-db/" target="_blank" rel="noopener">Bay 20 关键业务块存储与数据库 ↗</a></div>
+          <div class="li"><b>更换虚拟化平台</b>：虚拟机格式转换（Shift Toolkit）、迁到 OpenShift，见 <a class="xl" href="../virt-modern/" target="_blank" rel="noopener">Bay 16 虚拟化现代化 ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 换代触发点 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="换代触发点">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 01</span></div>
+        <h1>换代通常不是一个原因，<span class="g">而是几件事赶到了一起</span></h1>
+        <p class="lead">选一个最先出现的信号，看换代时应该一并解决什么。把这些写进换代目标，迁移完成才算有收益，而不只是把数据搬了个地方。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:13px">
+        <button class="btn on" data-trg="eol" data-toggle-group="trg">维保到期</button>
+        <button class="btn" data-trg="perf" data-toggle-group="trg">容量或性能不够</button>
+        <button class="btn" data-trg="sec" data-toggle-group="trg">安全与勒索防护跟不上</button>
+        <button class="btn" data-trg="dc" data-toggle-group="trg">机房空间与电力受限</button>
+      </div>
+      <div class="g2">
+        <div class="panel an" style="--d:.14s">
+          <h3>现场信号</h3>
+          <div id="trgSig"></div>
+        </div>
+        <div class="panel tint an" style="--d:.18s">
+          <h3>换代时一并解决</h3>
+          <div id="trgGoal"></div>
+        </div>
+      </div>
+      <p class="note an" style="--d:.22s">各项目标在新平台上的具体能力和版本要求，见对应的 Bay（勒索防护见 Bay 08，备份见 Bay 24，性能见 Bay 20）。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · 四个风险 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="四个风险">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 02</span></div>
+        <h1>迁移让人犹豫的<span class="g">四个风险</span></h1>
+        <p class="lead">停机窗口、生产性能、数据完整性和专业人力，是迁移项目最常见的顾虑。每一个风险在后面都有对应的做法，点击卡片跳过去。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc jmp" data-jump="5"><span class="k">风险 1 · 停机窗口</span><div class="t">业务停不起</div><div class="d">ARL 和 vol move 不停机；FLI 在线导入只有一次短暂割接；XCP 反复增量同步，把最后一次同步压到很短。</div><div class="go2">→ 路径决策器</div></div>
+        <div class="vc jmp" data-jump="9"><span class="k">风险 2 · 生产性能</span><div class="t">迁移拖慢产线系统</div><div class="d">FLI 导入可以暂停和恢复，每节点并发建议从 8 个起步；迁移安排在非高峰时段。</div><div class="go2">→ FLI 在线与离线</div></div>
+        <div class="vc jmp" data-jump="16"><span class="k">风险 3 · 数据完整性</span><div class="t">迁过去的数据对不对</div><div class="d">XCP 提供 verify 逐项比对源和目标；FLI 建议抽样校验导入的 LUN；迁移后做应用级验证。</div><div class="go2">→ 迁移后验证</div></div>
+        <div class="vc jmp" data-jump="4"><span class="k">风险 4 · 专业人力</span><div class="t">内部没人做过</div><div class="d">按五阶段方法推进，用标准工具采集和校验；复杂环境建议由 NetApp 或有资质的合作伙伴参与规划与培训。</div><div class="go2">→ 五阶段方法</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3>放到制造现场</h3>
+        <div class="g2" style="gap:4px 13px">
+          <div class="li ok"><b>MES 数据库</b>：不能在报工高峰停，割接放在换班间隙或停产检修</div>
+          <div class="li ok"><b>ERP</b>：避开月结和年结，月结前后一周冻结变更</div>
+          <div class="li ok"><b>PLM / CAD</b>：文件多、权限细，迁移要保住 ACL 和历史版本</div>
+          <div class="li ok"><b>分厂</b>：现场没有存储工程师，迁移步骤要能远程执行和验证</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 五阶段方法 ══════════════════ -->
+  <section class="scene" data-sec="方法与选型" data-nav="五阶段方法">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>方法与选型 · 01</span></div>
+        <h1>五个阶段：<span class="g">先摸清楚，再动数据</span></h1>
+        <p class="lead">NetApp 数据迁移方法把一次迁移分成五个阶段。前三个阶段不动生产数据，时间花在这里，执行阶段才会顺利。点击每个阶段看要做什么、产出什么。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="ph">
+          <div class="st on" data-h="发现：完整盘点" data-p="收集主机、存储、SAN 和网络交换机的完整清单，弄清它们怎么连接。工具：Active IQ OneCollect 统一采集存储、主机、光纤交换机数据。|产出：环境清单与连接拓扑"><div class="n">01</div><div class="l">发现</div></div>
+          <div class="st" data-h="分析：逐台定路径" data-p="按兼容性、风险和业务约束，给每台主机、每个源阵列选择迁移方式。工具：互操作性矩阵（IMT）确认源阵列、主机、交换机与 ONTAP 的组合受支持。|产出：每台主机的迁移方式与风险清单"><div class="n">02</div><div class="l">分析</div></div>
+          <div class="st" data-h="规划：方案与试迁移" data-p="编写并验证迁移计划，在目标 ONTAP 上准备存储，准备迁移工具和操作手册。至少提前一周做一次或多次试迁移，验证配置、连通性和实际吞吐。|产出：迁移计划、割接日程、回退方案、实测吞吐"><div class="n">03</div><div class="l">规划</div></div>
+          <div class="st" data-h="执行：复制与割接" data-p="按选定的方式（在线或离线）复制数据，完成主机侧调整与割接。在线导入期间主机 I/O 和导入共享后端资源，必要时暂停导入保护主机延迟。|产出：完成割接的主机与卷"><div class="n">04</div><div class="l">执行</div></div>
+          <div class="st" data-h="验证：确认并交接" data-p="确认迁移后的数据和配置符合预期，验证主机访问与多路径，记录最终状态，移交运维。|产出：验证记录与运维交接文档"><div class="n">05</div><div class="l">验证</div></div>
+        </div>
+        <div class="stbody" id="phBody"></div>
+      </div>
+      <p class="note an" style="--d:.2s">依据 ONTAP Foreign LUN Import 文档中的数据迁移方法整理；五个阶段同样适用于文件迁移和 ONTAP 之间的换代。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · 路径决策器 ══════════════════ -->
+  <section class="scene" data-sec="方法与选型" data-nav="路径决策器">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>方法与选型 · 02</span></div>
+        <h1>从哪来、迁什么，<span class="g">决定走哪条路</span></h1>
+        <p class="lead">选择数据现在所在的存储和数据类型，查看推荐路径、停机特征和要注意的限制。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g32">
+        <div class="panel an" style="--d:.12s">
+          <h3>数据现在在哪</h3>
+          <div class="btnrow" style="margin-bottom:14px">
+            <button class="btn on" data-dsrc="ontap" data-toggle-group="dsrc">老 ONTAP</button>
+            <button class="btn" data-dsrc="san" data-toggle-group="dsrc">第三方 SAN 阵列</button>
+            <button class="btn" data-dsrc="nas" data-toggle-group="dsrc">第三方 NAS</button>
+          </div>
+          <h3>迁什么</h3>
+          <div class="btnrow" style="margin-bottom:14px">
+            <button class="btn on" data-dtyp="db" data-toggle-group="dtyp">数据库（MES / ERP）</button>
+            <button class="btn" data-dtyp="vm" data-toggle-group="dtyp">虚拟机</button>
+            <button class="btn" data-dtyp="file" data-toggle-group="dtyp">文件共享（PLM / 办公）</button>
+          </div>
+          <h3>目标</h3>
+          <div class="btnrow">
+            <button class="btn on" data-dtgt="same" data-toggle-group="dtgt">同一集群内换硬件</button>
+            <button class="btn" data-dtgt="new" data-toggle-group="dtgt">迁到另一套新集群</button>
+          </div>
+          <p class="note" id="dtgtNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an res" style="--d:.16s">
+            <div class="btnrow" style="justify-content:space-between;margin-bottom:6px"><span class="tag b" id="dPathTag">推荐路径</span><span class="tag" id="dDown"></span></div>
+            <div class="rt" id="dPath"></div>
+            <p id="dWhy" style="font-size:13px;color:var(--dim);margin-top:6px"></p>
+          </div>
+          <div class="panel tint an" style="--d:.2s">
+            <h3>注意</h3>
+            <div id="dNote"></div>
+            <div class="btnrow" style="margin-top:10px"><button class="btn sm" id="dGo">查看对应的幕 →</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · ARL ══════════════════ -->
+  <section class="scene" data-sec="ONTAP 换代" data-nav="原地换控制器">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>ONTAP 换代 · 01</span></div>
+        <h1>原地换控制器：<span class="g">聚合换个主人，数据不用搬</span></h1>
+        <p class="lead">聚合重定位（ARL）利用 HA 把聚合的所有权从旧控制器交给新控制器，数据留在原来的盘上，不需要扩展再收缩集群。按「执行」看一个 HA 对的换代过程。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="arlRun">▶ 执行聚合重定位</button>
+            <button class="btn sm" id="arlReset">重置</button>
+            <span class="hint" style="margin-left:auto" id="arlStep">准备：新控制器已上架</span>
+          </div>
+          <svg viewBox="0 0 620 270" id="arlSvg" style="max-height:340px"></svg>
+          <div class="lg"><span><i style="background:#8d97b2"></i>旧控制器</span><span><i style="background:#0067c5"></i>新控制器</span><span><i style="background:#0e9a62"></i>业务访问不中断</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>适用</h3>
+            <div class="li"><b>模块化系统</b>（控制器不带内置盘，存储全在外接盘柜）：用 ARL</div>
+            <div class="li"><b>一体化系统</b>只换控制器模块、保留机箱和盘：用同机箱 ARL</div>
+            <div class="li"><b>自动化</b>：受支持的型号组合可用 <span class="mono">system controller replace</span> 自动执行；不支持时用手动 ARL</div>
+            <div class="li"><b>速度</b>：重定位聚合比跨聚合复制卷更快</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>动手前确认</h3>
+            <div class="li warn"><b>版本差距</b>：新旧节点 ONTAP 版本差距不能超过 4 个，例如 9.8 与 9.12.1 可以，9.8 与 9.13.1 不行；先把旧节点升到支持的最高版本</div>
+            <div class="li warn"><b>FC SAN</b>：新旧系统所有节点的分区配置都要核对</div>
+            <div class="li warn"><b>ASA 换 ASA r2</b>：不支持 ARL，改用数据迁移方式</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 加节点搬卷 ══════════════════ -->
+  <section class="scene" data-sec="ONTAP 换代" data-nav="加节点搬卷">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>ONTAP 换代 · 02</span></div>
+        <h1>加新节点、搬卷、撤旧节点：<span class="g">集群先变大再变小</span></h1>
+        <p class="lead">新 HA 对加入现有集群，用 vol move 把卷、把数据 LIF 迁到新节点，再把旧节点移出集群。整个过程业务不中断，适合一体化系统或 ARL 不适用的情况。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="vm" data-viz="vmViz">
+          <div class="st on" data-k="0" data-h="加入新 HA 对" data-p="新控制器与盘柜上架接线，加入现有集群。两节点无交换机集群要先接一对集群交换机，改成交换式集群再加节点。"><div class="n">01</div><div class="l">加入新 HA 对</div></div>
+          <div class="st" data-k="1" data-h="移动卷" data-p="vol move 在后台把卷复制到新节点的聚合上，最后自动割接；割接前可以中止，源卷保持不变。可以按应用分批，挑非高峰时段执行。"><div class="n">02</div><div class="l">移动卷</div></div>
+          <div class="st" data-k="2" data-h="迁移数据 LIF" data-p="把 NAS 数据 LIF 迁到新节点的端口上，客户端访问的 IP 不变。SAN 的路径通过多路径软件切换到新节点上的目标端口。"><div class="n">03</div><div class="l">迁移 LIF</div></div>
+          <div class="st" data-k="3" data-h="移除旧节点" data-p="确认旧节点上已没有卷和数据 LIF，把旧 HA 对移出集群，下架退役，按规定擦除盘上的数据。"><div class="n">04</div><div class="l">移除旧节点</div></div>
+        </div>
+        <div class="g23">
+          <div class="viz"><svg viewBox="0 0 620 200" id="vmViz" style="max-height:250px"></svg></div>
+          <div class="stbody" id="vmBody"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · SVM 迁移 ══════════════════ -->
+  <section class="scene" data-sec="ONTAP 换代" data-nav="跨集群迁移">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>ONTAP 换代 · 03</span></div>
+        <h1>迁到另一套集群：<span class="g">SVM 迁移能用就用，不能用走 SnapMirror</span></h1>
+        <p class="lead">SVM 数据迁移把整个 SVM 搬到新集群，SVM 名称和数据 LIF 的 IP 保持不变。它不支持的特性不少，勾选你的 SVM 用到的特性，看能不能用。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s">
+          <h3>我的 SVM 用到了</h3>
+          <div class="ckgrid" id="svmChk">
+            <label><input type="checkbox" data-bad="SAN">FC 或 iSCSI SAN</label>
+            <label><input type="checkbox" data-bad="NVMe">NVMe</label>
+            <label><input type="checkbox" data-bad="FlexGroup">FlexGroup</label>
+            <label><input type="checkbox" data-bad="FabricPool">FabricPool 分层</label>
+            <label><input type="checkbox" data-bad="S3">S3 对象</label>
+            <label><input type="checkbox" data-bad="SnapLock">SnapLock</label>
+            <label><input type="checkbox" data-bad="SVM DR / 同步复制">SVM DR 或 SnapMirror 同步</label>
+            <label><input type="checkbox" data-bad="FlexCache">FlexCache</label>
+            <label><input type="checkbox" data-warn="SMB">SMB 共享</label>
+            <label><input type="checkbox" data-warn="MetroCluster">MetroCluster</label>
+          </div>
+          <div class="hr"></div>
+          <div class="verdict" id="svmVerdict"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>SVM 迁移的条件</h3>
+            <div class="li">ONTAP 9.10.1 起提供；9.12.1 起支持 FAS 与混合聚合；9.18.1 起支持 ASA 到 ASA r2</div>
+            <div class="li">两端都需要 SnapMirror 同步许可（包含在 ONTAP One 中）</div>
+            <div class="li">目标集群版本与源相同，或最多高两个大版本</div>
+            <div class="li">两个集群间往返时延：9.12.1 起不超过 10 ms；两端能访问相同的 IP 子网</div>
+            <div class="li">NFS v3 / v4.1 / v4.2 从 9.10.1 起支持</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>不满足时：SnapMirror 加计划割接</h3>
+            <div class="li">按卷或按 SVM 复制到新集群，首次基线之后只传增量</div>
+            <div class="li">割接窗口内停业务写入、最后一次同步、断开关系、在新集群上线</div>
+            <div class="li">割接后可以反向同步回老集群，作为回退手段</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · FLI ══════════════════ -->
+  <section class="scene" data-sec="第三方迁入" data-nav="FLI 在线与离线">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>第三方迁入 · 01</span></div>
+        <h1>SAN：FLI 把外部阵列的 LUN <span class="g">直接导入 ONTAP</span></h1>
+        <p class="lead">ONTAP 作为 SCSI 发起端，从第三方阵列读取 LUN 的数据块，写入大小相同的 ONTAP LUN。功能内置在 ONTAP 中，不需要额外的迁移设备。切换在线与离线，对比主机停机的时间。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-fli="on" data-toggle-group="fli">在线导入</button>
+            <button class="btn" data-fli="off" data-toggle-group="fli">离线导入</button>
+          </div>
+          <svg viewBox="0 0 620 220" id="fliSvg" style="max-height:290px"></svg>
+          <p class="note" id="fliNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>要点</h3>
+            <div class="li"><b>后端连接</b>：FC（每个控制器至少一个可工作在发起端模式的 FC 端口，建议两个分属两个光纤网络）；ONTAP 9.19.1 起支持 iSCSI，前端主机协议可以和后端不同</div>
+            <div class="li"><b>规模</b>：单个外部 LUN 最大 125 TB（9.12.1 起）；每节点并发导入建议从 8 个起步，最多 16 个</div>
+            <div class="li"><b>源 LUN</b>：必须是 512 字节扇区，导入期间不能扩容或缩容</div>
+            <div class="li"><b>ASA r2</b>：9.17.1 起支持离线 FLI</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>iSCSI 后端要多一步</h3>
+            <div class="li warn">iSCSI 后端没有预先认证的第三方阵列，正式迁移前要用 sanlunmigrate 在现场做资格验证；迁移完成后清理 iSCSI 发起端会话</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · SAN 其他选项 ══════════════════ -->
+  <section class="scene" data-sec="第三方迁入" data-nav="SAN 其他选项">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>第三方迁入 · 02</span></div>
+        <h1>FLI 之外，<span class="g">还有两类 SAN 迁移方式</span></h1>
+        <p class="lead">一个项目里可以以一种方式为主、其他方式补位。按数据类型高亮各方式的适用程度。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <span class="hint">数据类型：</span>
+        <button class="btn on" data-sano="all" data-toggle-group="sano">全部</button>
+        <button class="btn" data-sano="db" data-toggle-group="sano">数据库</button>
+        <button class="btn" data-sano="vm" data-toggle-group="sano">虚拟机</button>
+        <button class="btn" data-sano="phy" data-toggle-group="sano">物理服务器上的应用</button>
+      </div>
+      <div class="tw an" style="--d:.14s">
+        <table class="dt sano">
+          <thead><tr><th style="width:170px">方式</th><th>原理</th><th>停机</th><th>费用与资源</th><th>适合</th></tr></thead>
+          <tbody>
+            <tr data-fit="db vm phy"><td class="h">Foreign LUN Import</td><td>ONTAP 按块读取外部 LUN，与主机操作系统无关</td><td>在线：一次短暂割接；离线：导入期间停机</td><td>ONTAP 内置，不需要额外设备</td><td>大多数 SAN LUN 迁移的首选</td></tr>
+            <tr data-fit="phy db"><td class="h">数据迁移设备（DTA）</td><td>接入 SAN 的专用设备完成复制</td><td>支持在线与离线</td><td>按迁移的 TB 数计费</td><td>不便配置 FLI 后端连接的环境</td></tr>
+            <tr data-fit="vm db"><td class="h">主机或应用层迁移</td><td>由虚拟化平台或应用自身完成，例如 VMware 存储迁移、数据库自身的复制</td><td>通常可做到不停机</td><td>占用主机资源，按主机逐台操作</td><td>虚拟机、平台本身就有迁移能力的数据库</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="g2" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>怎么搭配</h3>
+          <div class="li"><b>虚拟机</b>：VMware 存储迁移把虚拟机搬到 ONTAP 数据存储，虚拟机不停；剩下的物理机 LUN 用 FLI</div>
+          <div class="li"><b>MES / ERP 数据库</b>：数据量大、要求停机短时用 FLI 在线；数据库自带复制且团队熟悉时用应用层</div>
+          <div class="li"><b>老旧主机</b>：操作系统太旧、不便装新工具时，FLI 与主机操作系统无关的特点更有用</div>
+        </div>
+        <div class="panel tint an" style="--d:.22s">
+          <h3>换平台时</h3>
+          <div class="li">如果同时要把 VMware 换成其他虚拟化平台，虚拟机格式转换见 <a class="xl" href="../virt-modern/" target="_blank" rel="noopener">Bay 16 ↗</a></div>
+          <p class="note">各方式支持的源阵列、主机操作系统和交换机组合，以互操作性矩阵（IMT）为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · XCP ══════════════════ -->
+  <section class="scene" data-sec="第三方迁入" data-nav="XCP 文件迁移">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>第三方迁入 · 03</span></div>
+        <h1>NAS：XCP 反复增量同步，<span class="g">把割接压到最后一次</span></h1>
+        <p class="lead">XCP 把任意 NAS 上的文件迁到 ONTAP：先扫描出数据分布，复制一次基线，然后反复增量同步，直到每次同步的变化量小到能放进割接窗口。按「同步」看每一轮的变化量。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="xcpSync">▶ 执行下一轮同步</button>
+            <button class="btn sm" id="xcpReset">重置</button>
+            <span class="hint" style="margin-left:auto" id="xcpState"></span>
+          </div>
+          <svg viewBox="0 0 620 230" id="xcpSvg" style="max-height:300px"></svg>
+          <p class="note">柱高为示意，实际变化量取决于源上的写入活动。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>五步</h3>
+            <div class="li"><b>scan</b>：扫描源，生成数据分布报告，顺带看出哪些数据长期不用</div>
+            <div class="li"><b>copy</b>：复制基线；数据量大时开多个 XCP 实例，按子目录切分并行</div>
+            <div class="li"><b>sync</b>：反复增量同步，直到变化量足够小</div>
+            <div class="li"><b>最终同步</b>：割接窗口内把源设为只读，做最后一次 sync</div>
+            <div class="li"><b>verify</b>：比对源和目标，确认迁移正确</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>动手前确认</h3>
+            <div class="li warn">目标卷的 inode 数要大于源上的文件数；单个目录文件特别多时调大 maxdir</div>
+            <div class="li warn">XCP 1.7 起支持源端仍在读写时迁移（仅 NFS），迁移期间目标端不能有写入</div>
+            <div class="li warn">NetApp Data Migrator 不支持迁到本地 ONTAP，本地场景用 XCP</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 12 · 割接窗口 ══════════════════ -->
+  <section class="scene" data-sec="制造业落地" data-nav="割接窗口">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>制造业落地 · 01</span></div>
+        <h1>割接放进产线的<span class="g">空档</span></h1>
+        <p class="lead">先确定这次割接要停多久，再在一个月的排程里找合适的窗口。下图是一家三班制工厂的示例排程。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <span class="hint">本次割接需要停：</span>
+            <button class="btn on" data-win="min" data-toggle-group="win">几分钟</button>
+            <button class="btn" data-win="hr" data-toggle-group="win">几小时</button>
+            <button class="btn" data-win="day" data-toggle-group="win">一整天以上</button>
+          </div>
+          <div class="cal" id="winCal"></div>
+          <div class="lg">
+            <span><i style="background:#d33a5c"></i>月结 / 冻结</span>
+            <span><i style="background:#d5820f"></i>报工高峰</span>
+            <span><i style="background:#0c8e86"></i>周末低负载</span>
+            <span><i style="background:#6a5ad4"></i>停产检修</span>
+            <span><i style="background:#0e9a62;border-radius:99px"></i>可用窗口</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3 id="winTitle"></h3>
+            <p id="winBody" style="font-size:13px;color:var(--dim)"></p>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>排窗口的规则</h3>
+            <div class="li">月结前后冻结变更，ERP 相关的割接不进这段时间</div>
+            <div class="li">MES 割接避开开班后的报工高峰，选换班间隙</div>
+            <div class="li">离线类迁移和整套应用割接，优先放停产检修</div>
+            <div class="li">每个窗口预留回退时间：割接加验证不超过窗口的一半</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 分批顺序 ══════════════════ -->
+  <section class="scene" data-sec="制造业落地" data-nav="分批顺序">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>制造业落地 · 02</span></div>
+        <h1>越关键越靠后：<span class="g">前面的批次替后面的积累经验</span></h1>
+        <p class="lead">先迁影响小、容易回退的数据，把工具、流程和实测速度验证一遍，最后再迁 MES 和 ERP。点击每一批看理由。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="bat">
+          <div class="st on" data-h="第一批：办公文件与部门共享" data-p="影响面小、出问题容易回退。用来验证 XCP 流程、权限与 ACL 映射、割接步骤和客户端重新挂载，并测出真实的同步速度。"><div class="n">BATCH 1</div><div class="l">办公文件</div></div>
+          <div class="st" data-h="第二批：研发与 PLM / CAD" data-p="文件多、目录深、权限细。用第一批的经验估算割接时长；和研发约好冻结时段，避免割接时有人正在签入图纸。"><div class="n">BATCH 2</div><div class="l">研发与 PLM</div></div>
+          <div class="st" data-h="第三批：质检影像与非核心系统" data-p="数据量大但多为只增不改，适合长时间后台复制、最后短割接。也可以顺带把冷数据分层到对象存储。"><div class="n">BATCH 3</div><div class="l">质检影像</div></div>
+          <div class="st" data-h="第四批：MES / ERP 数据库" data-p="放在最后，用前三批积累的实测吞吐和割接时长排进停产检修或换班窗口。割接前完成一次全流程演练，回退方案经过验证。"><div class="n">BATCH 4</div><div class="l">MES / ERP</div></div>
+        </div>
+        <div class="stbody" id="batBody"></div>
+      </div>
+      <div class="g3 an" style="--d:.2s;margin-top:13px">
+        <div class="vc"><span class="k">每批结束</span><div class="t">复盘实测</div><div class="d">记录吞吐、割接时长和遇到的问题，更新下一批的计划。</div></div>
+        <div class="vc"><span class="k">分厂</span><div class="t">先总部后分厂</div><div class="d">总部跑通流程后，分厂按同一份手册远程执行。</div></div>
+        <div class="vc"><span class="k">旧设备</span><div class="t">最后一批验证完再退役</div><div class="d">旧存储保留到回退窗口结束，期间不再写入新数据。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 14 · 回退方案 ══════════════════ -->
+  <section class="scene" data-sec="制造业落地" data-nav="回退方案">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>制造业落地 · 03</span></div>
+        <h1>每条路径都要先想好<span class="g">怎么退回去</span></h1>
+        <p class="lead">回退方式取决于路径。选一条路径，看回退的决策点在哪、退回去的代价是什么。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <button class="btn on" data-rb="vol" data-toggle-group="rb">vol move</button>
+        <button class="btn" data-rb="sm" data-toggle-group="rb">SnapMirror 割接</button>
+        <button class="btn" data-rb="svm" data-toggle-group="rb">SVM 迁移</button>
+        <button class="btn" data-rb="fli" data-toggle-group="rb">FLI</button>
+        <button class="btn" data-rb="xcp" data-toggle-group="rb">XCP</button>
+      </div>
+      <div class="viz an" style="--d:.14s">
+        <svg viewBox="0 0 1200 150" id="rbSvg" style="max-height:170px"></svg>
+      </div>
+      <div class="g2" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s"><h3>回退方式</h3><p id="rbHow" style="font-size:13px;color:var(--dim)"></p></div>
+        <div class="panel tint an" style="--d:.22s"><h3>代价与提醒</h3><p id="rbCost" style="font-size:13px;color:var(--dim)"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 15 · 工作量估算 ══════════════════ -->
+  <section class="scene" data-sec="估算与验证" data-nav="工作量估算">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>估算与验证 · 01</span></div>
+        <h1>FLI 要迁多久：<span class="g">先粗估，再用试迁移校准</span></h1>
+        <p class="lead">FLI 文档给出一个规划用的粗略值：一台主机 8 个 LUN、约 2 TB，大约 5 小时，折合约 400 GB/小时。输入你的数据量和并行度，再用试迁移的实测速率替换默认值。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入</h3>
+          <label class="rg"><span>待迁移数据量</span><input type="range" id="esData" min="1" max="500" step="1" value="60"><b id="esDataV" class="mono"></b></label>
+          <label class="rg"><span>主机数</span><input type="range" id="esHosts" min="1" max="200" step="1" value="30"><b id="esHostsV" class="mono"></b></label>
+          <label class="rg"><span>同时迁移的主机</span><input type="range" id="esPar" min="1" max="16" step="1" value="4"><b id="esParV" class="mono"></b></label>
+          <label class="rg"><span>单台主机速率</span><input type="range" id="esRate" min="100" max="1500" step="50" value="400"><b id="esRateV" class="mono"></b></label>
+          <p class="note">同时迁移的主机越多，后端共享的资源越多；每节点并发导入建议从 8 个起步，最多 16 个，主机延迟上升时减少并发。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="esCopy">—</b><span>数据复制总时长</span></div>
+            <div class="kpi v"><b id="esWins">—</b><span>按每个窗口 6 小时计，需要的窗口数</span></div>
+            <div class="kpi t"><b id="esPerHost">—</b><span>每台主机平均</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>口径</h3>
+            <div class="li">在线导入时，复制在割接之后于后台进行，主机只在割接时短暂停顿；窗口数主要用于离线导入的排程</div>
+            <div class="li">默认速率为文档中的规划用粗略值，不代表你的环境；文档建议正式迁移至少提前一周做多次不同规模的试迁移，用实测速率规划</div>
+            <p class="note">估算结果为方向性参考，不是工期承诺。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 16 · 迁移后验证 ══════════════════ -->
+  <section class="scene" data-sec="估算与验证" data-nav="迁移后验证">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>估算与验证 · 02</span></div>
+        <h1>割接完成不等于迁移完成：<span class="g">四项验证与收尾</span></h1>
+        <p class="lead">数据对、路径稳、性能达标、旧设备处理干净，四项都完成才交给运维。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">01 · 数据</span><div class="t">校验与应用验证</div><div class="d">XCP 用 verify 比对源和目标；FLI 抽样校验导入的 LUN。数据库做一致性检查，应用查询近期工单或批次。</div></div>
+        <div class="vc"><span class="k">02 · 路径</span><div class="t">主机访问与多路径</div><div class="d">确认多路径、HBA 驱动与固件、FC 分区或 iSCSI 配置在新环境下处于受支持状态。</div></div>
+        <div class="vc"><span class="k">03 · 性能</span><div class="t">对照迁移前基线</div><div class="d">用迁移前记录的延迟和吞吐对照，关键业务看 p99 而不是平均值。</div></div>
+        <div class="vc"><span class="k">04 · 收尾</span><div class="t">清理与退役</div><div class="d">清理迁移专用配置（如 iSCSI FLI 的发起端会话）；回退窗口结束后，旧设备按规定擦除数据再退役。</div></div>
+      </div>
+      <div class="g2" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>交接给运维的文档</h3>
+          <div class="g2" style="gap:4px 13px">
+            <div class="li">最终的卷、LUN 与主机映射清单</div>
+            <div class="li">新环境的性能基线</div>
+            <div class="li">快照、复制与备份策略（见 Bay 24）</div>
+            <div class="li">迁移中遇到的问题与处理记录</div>
+          </div>
+        </div>
+        <div class="panel tint an" style="--d:.22s">
+          <h3>性能验证</h3>
+          <div class="li">上线前证明 p99、按层排查延迟，见 <a class="xl" href="../san-db/" target="_blank" rel="noopener">Bay 20 ↗</a></div>
+          <div class="li">新集群的备份与不可变副本，见 <a class="xl" href="../backup-tape/" target="_blank" rel="noopener">Bay 24 ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 17 · 迁移前自检 ══════════════════ -->
+  <section class="scene" data-sec="估算与验证" data-nav="迁移前自检">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>估算与验证 · 03</span></div>
+        <h1>割接前最后一遍：<span class="g">十项自检</span></h1>
+        <p class="lead">勾选已完成的项目，右侧列出还没完成的项目和对应的章节，点击可跳转。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s" id="chk">
+          <div class="chkg"><span class="tag b">发现与分析</span>
+            <label><input type="checkbox" data-gap="环境清单不完整 → 五阶段方法 · 发现" data-go="4">主机、存储、交换机清单完整，连接拓扑清楚</label>
+            <label><input type="checkbox" data-gap="还没用 IMT 确认兼容性 → 五阶段方法 · 分析" data-go="4">源阵列、主机、交换机与 ONTAP 的组合已在 IMT 中确认</label>
+            <label><input type="checkbox" data-gap="每类数据的迁移路径没定 → 路径决策器" data-go="5">每台主机、每类数据的迁移路径已确定</label></div>
+          <div class="chkg"><span class="tag b">规划</span>
+            <label><input type="checkbox" data-gap="新旧节点版本差距没核对 → 原地换控制器" data-go="6">ONTAP 换代时新旧节点版本差距不超过 4 个</label>
+            <label><input type="checkbox" data-gap="没做试迁移 → 工作量估算" data-go="15">已做试迁移，用实测速率排了工期</label>
+            <label><input type="checkbox" data-gap="割接窗口没定 → 割接窗口" data-go="12">割接窗口已避开月结和报工高峰</label>
+            <label><input type="checkbox" data-gap="分批顺序没定 → 分批顺序" data-go="13">分批顺序已定，核心系统在最后</label></div>
+          <div class="chkg"><span class="tag b">执行与验证</span>
+            <label><input type="checkbox" data-gap="回退方案没写或没演练 → 回退方案" data-go="14">每条路径的回退方案已写好并演练</label>
+            <label><input type="checkbox" data-gap="没有迁移前的性能基线 → 迁移后验证" data-go="16">已记录迁移前的延迟与吞吐基线</label>
+            <label><input type="checkbox" data-gap="新集群的保护策略没准备 → Bay 24" data-go="16">新集群的快照、复制与备份策略已准备好</label></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s"><div class="kpi g"><b id="chkScore">0 / 10</b><span>已完成</span></div></div>
+          <div class="panel tint an" style="--d:.22s"><h3>还没完成</h3><div id="chkGaps"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 18 · 价值总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="价值总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary</span></div>
+        <h1>换代不必停产，<span class="g">迁移有路径、有窗口、有退路</span></h1>
+        <p class="lead">ONTAP 之间换代可以全程在线；第三方阵列和 NAS 的数据用内置的 FLI 和 XCP 迁入，停机压到一次短割接；按产线排程分批推进，每一步都留了回退。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">ONTAP → ONTAP</span><div class="t">ARL · vol move</div><div class="d">同一集群内换控制器，业务不中断；版本差距不超过 4 个。</div></div>
+        <div class="vc"><span class="k">跨集群</span><div class="t">SVM 迁移 · SnapMirror</div><div class="d">能用 SVM 迁移就保留 IP 整体搬；不能用就复制后计划割接。</div></div>
+        <div class="vc"><span class="k">第三方 SAN</span><div class="t">Foreign LUN Import</div><div class="d">ONTAP 内置，在线导入只需一次短暂割接，FC 与 iSCSI 后端。</div></div>
+        <div class="vc"><span class="k">第三方 NAS</span><div class="t">XCP</div><div class="d">基线加反复增量，最终同步在窗口内完成，verify 比对确认。</div></div>
+      </div>
+      <div class="g23" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>对制造企业的意义</h3>
+          <div class="li ok"><b>产线不为换存储停摆</b>：割接排进换班间隙、周末和停产检修</div>
+          <div class="li ok"><b>月结不受影响</b>：ERP 相关变更避开冻结期</div>
+          <div class="li ok"><b>风险可控</b>：先迁办公与研发文件验证流程，MES / ERP 放最后</div>
+          <div class="li ok"><b>换代即升级</b>：迁到新平台的同时补上勒索防护、备份和性能</div>
+        </div>
+        <div class="panel tint an" style="--d:.24s">
+          <h3>参考资料</h3>
+          <div class="li">ONTAP Foreign LUN Import 文档：数据迁移方法、FLI 概述、支持的配置</div>
+          <div class="li">ONTAP 硬件升级文档：选择控制器升级方式、ARL 升级</div>
+          <div class="li">ONTAP 文档：SVM 数据迁移</div>
+          <div class="li">NetApp 解决方案文档：XCP 概述与迁移流程</div>
+          <div class="li">NetApp Data Migrator 文档：选择 Data Migrator 还是 SnapMirror</div>
+          <p class="note">支持的型号组合、版本要求与互操作性以对应版本的官方文档和 IMT 为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  // 网址带幕号：刷新后停在当前幕，也能直接分享某一幕。replaceState 不新增浏览记录，返回键仍回到上一个页面
+  try{ history.replaceState(null, '', '#scene-' + (idx+1)); }catch(e){}
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+/* ═══════════ 通用：步骤条 data-steps（data-p 中「|」后为产出物） ═══════════ */
+const stepHooks = {};
+$$('[data-steps]').forEach(box=>{
+  const id = box.dataset.steps, body = $('#' + id + 'Body');
+  const sts = $$('.st', box);
+  const show = st=>{
+    sts.forEach(x=> x.classList.toggle('on', x===st));
+    const [p, out] = st.dataset.p.split('|');
+    if(body) body.innerHTML = '<h4>' + st.dataset.h + '</h4><p>' + p + '</p>' + (out ? '<p style="margin-top:6px;color:var(--teal);font-weight:650">' + out + '</p>' : '');
+    if(stepHooks[id]) stepHooks[id](+st.dataset.k);
+  };
+  box._show = ()=> show(sts.find(s=> s.classList.contains('on')) || sts[0]);
+  sts.forEach(st=> st.addEventListener('click', ()=> show(st)));
+});
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+const li = (arr, cls)=> arr.map(t=> '<div class="li' + (cls ? ' ' + cls : '') + '">' + t + '</div>').join('');
+
+/* ═══════════ 幕 2 · 换代触发点 ═══════════ */
+const TRG = {
+  eol:{s:['维保合同到期，续保费用上涨','备件供应周期变长','设备已无法升级到受支持的 ONTAP 版本'], g:['借换代统一到受支持的 ONTAP 版本','把多套老设备合并，减少管理面','同时规划快照、复制与备份（Bay 24）']},
+  perf:{s:['容量使用率长期高于预警线','月结或批量作业时延迟明显上升','质检影像、AI 项目带来新的容量需求'], g:['按 p99 延迟选平台并在上线前验证（Bay 20）','冷数据分层到对象存储，热层只留活跃数据','按未来几年的增长规划容量，而不是按现状']},
+  sec:{s:['老版本不支持快照锁定等新防护','安全审计提出不可变备份的要求','备份管理员与生产管理员是同一批账号'], g:['启用快照锁定与 SnapLock 隔离库（Bay 24）','实时勒索检测与干净恢复（Bay 08）','多管理员验证与账号分权']},
+  dc:{s:['机柜空间已满','供电或制冷接近上限','多代设备混放，占地与功耗都高'], g:['用更少的机架空间承载同样的容量','合并老设备，腾出空间与电力','记录换代前后的功耗与占地对比']}
+};
+$$('[data-trg]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-trg', b); const d = TRG[b.dataset.trg];
+  $('#trgSig').innerHTML = li(d.s, 'warn'); $('#trgGoal').innerHTML = li(d.g, 'ok');
+}));
+
+/* ═══════════ 幕 5 · 路径决策器 ═══════════ */
+const DEC = {
+  ontap:{
+    same:{p:'ARL 原地换控制器，或加节点后 vol move', d:['不停机','ok'], w:'同一集群内换硬件：模块化系统用 ARL，一体化系统用 vol move 或同机箱 ARL。数据库、虚拟机和文件共享都适用。', n:['新旧节点 ONTAP 版本差距不能超过 4 个','有 FC SAN 时核对所有节点的分区','ASA 换 ASA r2 不支持 ARL'], go:6},
+    new:{
+      db:{p:'SnapMirror 复制 + 计划割接', d:['一次计划割接','warn'], w:'数据库通常在 FC / iSCSI LUN 上，SVM 迁移不支持 SAN 和 NVMe，所以走 SnapMirror：后台复制，割接窗口内做最后一次同步后在新集群上线。', n:['割接后可反向同步回老集群作为回退','割接排进换班间隙或停产检修'], go:8},
+      vm:{p:'SVM 迁移（NFS 数据存储）', d:['NFS 不中断','ok'], w:'虚拟机放在 NFS 数据存储上时，SVM 迁移可以整体搬走并保留 LIF 的 IP，割接自动完成。', n:['数据存储在 SAN 上时改用 SnapMirror 或 VMware 存储迁移','用到 FlexGroup、FabricPool 等特性时不能用 SVM 迁移'], go:8},
+      file:{p:'SVM 迁移', d:['NFS 不中断 · SMB 短暂中断','warn'], w:'文件共享整体搬到新集群，SVM 名称和 LIF 的 IP 不变，客户端无需改挂载地址。', n:['SMB 从 9.12.1 起支持，但会中断，客户端需要重新连接','用到 FlexGroup、FabricPool、S3、SnapLock 等时改用 SnapMirror'], go:8}
+    }
+  },
+  san:{
+    db:{p:'FLI 在线导入', d:['一次短暂割接','warn'], w:'ONTAP 直接读取外部阵列的 LUN，与主机操作系统无关。主机只在割接时短暂断开，之后复制在后台继续。', n:['源 LUN 必须是 512 字节扇区，导入期间不能改大小','用 IMT 确认源阵列；iSCSI 后端需现场资格验证','数据库自带复制时也可用应用层迁移'], go:9},
+    vm:{p:'VMware 存储迁移为主，FLI 补位', d:['虚拟机不停机','ok'], w:'虚拟化平台本身能在线搬迁虚拟机磁盘，直接迁到 ONTAP 上的数据存储；物理机或不便用存储迁移的 LUN 用 FLI。', n:['同时要换虚拟化平台时见 Bay 16'], go:10},
+    file:{p:'FLI 导入文件服务器所在的 LUN', d:['一次短暂割接','warn'], w:'文件服务器的数据在 SAN LUN 上时，按 LUN 整体导入，文件与权限原样保留。若借机改用 ONTAP 原生 SMB / NFS 共享，则用 XCP 迁文件。', n:['改为原生共享能省掉一层文件服务器，但要规划权限映射'], go:9}
+  },
+  nas:{
+    db:{p:'数据库自身复制，或停库后做最终 XCP 同步', d:['取决于方式','warn'], w:'正在运行的数据库文件不适合文件级复制。优先用数据库自身的复制迁到 ONTAP；没有条件时，基线和增量用 XCP，停库后做最终同步。', n:['XCP 会跳过迁移过程中正在使用的文件，并记录到日志'], go:11},
+    vm:{p:'VMware 存储迁移到 ONTAP NFS 数据存储', d:['虚拟机不停机','ok'], w:'由虚拟化平台在线搬迁虚拟机磁盘，存储侧只需准备好 ONTAP 上的 NFS 数据存储。', n:['同时要换虚拟化平台时见 Bay 16'], go:10},
+    file:{p:'XCP：基线 + 反复增量同步', d:['最终同步的时间','warn'], w:'扫描、复制基线、反复增量同步，割接窗口内把源设为只读做最后一次同步，再用 verify 比对。', n:['NetApp Data Migrator 不支持迁到本地 ONTAP','目标卷 inode 数要大于源文件数'], go:11}
+  }
+};
+const dsel = {src:'ontap', typ:'db', tgt:'same'};
+function drawDec(){
+  let r = DEC[dsel.src];
+  if(dsel.src==='ontap') r = dsel.tgt==='same' ? r.same : r.new[dsel.typ]; else r = r[dsel.typ];
+  $$('[data-dtgt]').forEach(b=> b.disabled = dsel.src!=='ontap');
+  $('#dtgtNote').textContent = dsel.src==='ontap' ? '' : '第三方来源时，目标总是新的 ONTAP 集群。';
+  $('#dtgtNote').style.display = dsel.src==='ontap' ? 'none' : '';
+  $('#dPath').textContent = r.p; $('#dWhy').textContent = r.w;
+  const t = $('#dDown'); t.textContent = '停机：' + r.d[0]; t.className = 'tag ' + r.d[1];
+  $('#dNote').innerHTML = li(r.n, 'warn'); $('#dGo').dataset.go = r.go;
+}
+[['data-dsrc','src'],['data-dtyp','typ'],['data-dtgt','tgt']].forEach(([a,k])=>
+  $$('['+a+']').forEach(b=> b.addEventListener('click', ()=>{ toggleOn(a, b); dsel[k] = b.getAttribute(a); drawDec(); })));
+$('#dGo').addEventListener('click', e=> go(+e.currentTarget.dataset.go));
+
+/* ═══════════ 幕 6 · ARL 动画 ═══════════ */
+const ARL_TXT = ['准备：新控制器已上架','第 1 步：aggr1 重定位到新控制器 1','第 2 步：aggr2 重定位到新控制器 2','完成：旧控制器退役，数据未移动'];
+function drawArl(s){
+  const old = s < 3, own = [s>=1?1:0, s>=2?1:0];
+  const ctrl = (x,label,isNew,dim)=> '<g opacity="'+(dim?.25:1)+'"><rect x="'+x+'" y="'+(isNew?20:20)+'" width="120" height="56" rx="11" fill="'+(isNew?'#eaf2fd':'#f1f3f7')+'" stroke="'+(isNew?'#93b6e4':'#c3cad8')+'"/>'
+    + '<text x="'+(x+60)+'" y="54" text-anchor="middle" font-size="13" font-weight="760" fill="'+(isNew?'#123a7a':'#5c6a8a')+'">'+label+'</text></g>';
+  let h = ctrl(20,'旧控制器 1',false,!old) + ctrl(160,'旧控制器 2',false,!old) + ctrl(340,'新控制器 1',true,false) + ctrl(480,'新控制器 2',true,false);
+  const ax = [120, 400];
+  [0,1].forEach(i=>{
+    const owner = own[i] ? (i===0?400:540) : (i===0?80:220);
+    h += '<path d="M'+owner+' 76 C'+owner+' 130 '+(ax[i]+50)+' 140 '+(ax[i]+50)+' 176" stroke="'+(own[i]?'#0067c5':'#8d97b2')+'" stroke-width="2.6" fill="none"/>'
+       + '<rect x="'+ax[i]+'" y="176" width="100" height="50" rx="10" fill="#fff" stroke="'+(own[i]?'#0067c5':'#c9d4e6')+'" stroke-width="'+(own[i]?2:1)+'"/>'
+       + '<text x="'+(ax[i]+50)+'" y="206" text-anchor="middle" font-size="13" font-weight="760" fill="#152341">aggr'+(i+1)+'</text>';
+  });
+  h += '<text x="310" y="256" text-anchor="middle" font-size="12" font-weight="700" fill="#0e9a62">盘与数据留在原处，只交接所有权 · 业务访问不中断</text>';
+  $('#arlSvg').innerHTML = h; $('#arlStep').textContent = ARL_TXT[s];
+}
+let arlT = null;
+$('#arlRun').addEventListener('click', ()=>{ clearInterval(arlT); let s = 0; drawArl(0); arlT = setInterval(()=>{ s++; drawArl(s); if(s>=3) clearInterval(arlT); }, 1100); });
+$('#arlReset').addEventListener('click', ()=>{ clearInterval(arlT); drawArl(0); });
+drawArl(0);
+
+/* ═══════════ 幕 7 · 加节点搬卷 ═══════════ */
+stepHooks.vm = k=>{
+  const oldOn = k < 3, newOn = true;
+  const vols = k>=1, lif = k>=2;
+  const node = (x,t,isNew,op)=> '<g opacity="'+op+'"><rect x="'+x+'" y="20" width="250" height="120" rx="13" fill="'+(isNew?'#eaf2fd':'#f1f3f7')+'" stroke="'+(isNew?'#93b6e4':'#c3cad8')+'" stroke-dasharray="'+(isNew&&k===0?'0':'0')+'"/>'
+    + '<text x="'+(x+125)+'" y="44" text-anchor="middle" font-size="13" font-weight="780" fill="'+(isNew?'#123a7a':'#5c6a8a')+'">'+t+'</text></g>';
+  let h = node(20,'旧 HA 对',false,oldOn?1:.2) + node(350,'新 HA 对',true,newOn?1:.2);
+  for(let i=0;i<4;i++){
+    const x = (vols?370:40) + i*56;
+    h += '<rect x="'+x+'" y="62" width="46" height="34" rx="7" fill="#fff" stroke="'+(vols?'#0067c5':'#8d97b2')+'"/><text x="'+(x+23)+'" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#152341">vol'+(i+1)+'</text>';
+  }
+  const lx = lif ? 440 : 110;
+  h += '<rect x="'+lx+'" y="106" width="70" height="24" rx="12" fill="rgba(14,154,98,.12)" stroke="#0e9a62"/><text x="'+(lx+35)+'" y="122" text-anchor="middle" font-size="11" font-weight="750" fill="#0e9a62">LIF</text>';
+  h += '<path d="M274 80 L346 80" stroke="'+(k===1?'#0067c5':'#c9d4e6')+'" stroke-width="2.6" stroke-dasharray="7 5" class="'+(k===1?'flowp':'')+'"/>';
+  h += '<text x="310" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#0e9a62">'+['新节点加入后集群暂时有四个节点','vol move 后台复制，最后自动割接','客户端访问的 IP 不变','旧节点移出集群，集群回到两个节点'][k]+'</text>';
+  $('#vmViz').innerHTML = h;
+};
+
+/* ═══════════ 幕 8 · SVM 迁移检查 ═══════════ */
+function drawSvm(){
+  const bad = $$('#svmChk input[data-bad]:checked').map(x=> x.dataset.bad);
+  const warn = $$('#svmChk input[data-warn]:checked').map(x=> x.dataset.warn);
+  const v = $('#svmVerdict');
+  if(bad.length){ v.className = 'verdict no'; v.innerHTML = '<b>不能用 SVM 迁移</b><br>不支持：' + bad.join('、') + '。改用 SnapMirror 复制加计划割接。'; }
+  else if(warn.length){ v.className = 'verdict warn'; v.innerHTML = '<b>可以用，但有条件</b><br>' + warn.map(w=> w==='SMB' ? 'SMB 从 9.12.1 起支持，迁移会中断，客户端需要重新连接' : 'MetroCluster 从 9.16.1 起只支持特定的 IP 场景，FC 场景不支持').join('；') + '。'; }
+  else { v.className = 'verdict ok'; v.innerHTML = '<b>可以用 SVM 迁移</b><br>NFS 工作负载不中断，SVM 名称与 LIF 的 IP 保持不变，默认自动割接。'; }
+}
+$$('#svmChk input').forEach(x=> x.addEventListener('change', drawSvm)); drawSvm();
+
+/* ═══════════ 幕 9 · FLI 时间轴 ═══════════ */
+$$('[data-fli]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-fli', b); const on = b.dataset.fli==='on';
+  const X0 = 130, W = 460;
+  const bar = (y,x,w,c,t)=> '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" rx="7" fill="'+c+'" opacity=".85"/>' + (t ? '<text x="'+(x+w/2)+'" y="'+(y+20)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">'+t+'</text>' : '');
+  let h = '<text x="20" y="49" font-size="12.5" font-weight="750" fill="#152341">主机 I/O</text><text x="20" y="109" font-size="12.5" font-weight="750" fill="#152341">导入复制</text>';
+  if(on){
+    h += bar(30,X0,60,'#0e9a62','原阵列') + bar(30,X0+60,22,'#d33a5c','') + bar(30,X0+82,W-82,'#0e9a62','已在 ONTAP LUN 上运行');
+    h += bar(90,X0+82,300,'#6a5ad4','后台导入') + bar(90,X0+382,W-382,'#c9d4e6','');
+    h += '<text x="'+(X0+71)+'" y="160" text-anchor="middle" font-size="11.5" font-weight="750" fill="#d33a5c">短暂割接</text><path d="M'+(X0+71)+' 62 L'+(X0+71)+' 146" stroke="#d33a5c" stroke-dasharray="3 3"/>';
+  } else {
+    h += bar(30,X0,60,'#0e9a62','原阵列') + bar(30,X0+60,300,'#d33a5c','停机：导入期间无主机 I/O') + bar(30,X0+360,W-360,'#0e9a62','ONTAP');
+    h += bar(90,X0+60,300,'#6a5ad4','导入');
+  }
+  h += '<path d="M'+X0+' 186 L'+(X0+W)+' 186" stroke="#8d97b2"/><text x="'+(X0+W)+'" y="204" text-anchor="end" font-size="11" fill="#8d97b2">时间 →</text>';
+  $('#fliSvg').innerHTML = h;
+  $('#fliNote').textContent = on ? '在线导入：主机只在割接时短暂断开，之后在 ONTAP LUN 上运行，导入在后台继续；导入可暂停和恢复，以保护主机延迟。'
+    : '离线导入：整个导入期间主机停止 I/O，适合能接受较长停机、或应用与主机类型要求离线的场景。';
+}));
+
+/* ═══════════ 幕 10 · SAN 其他选项筛选 ═══════════ */
+$$('[data-sano]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-sano', b); const k = b.dataset.sano;
+  $$('table.sano tbody tr').forEach(r=>{ const fit = r.dataset.fit.split(' ').includes(k); r.classList.toggle('dim', k!=='all' && !fit); r.classList.toggle('hit', k!=='all' && fit); });
+}));
+
+/* ═══════════ 幕 11 · XCP 增量同步 ═══════════ */
+const XCP = [100, 24, 10, 4.5, 2, 0.8];
+let xr = 0;
+function drawXcp(){
+  const base = 190, H = 150, bw = 64, gap = 26, x0 = 50;
+  let h = '<path d="M30 '+base+' L600 '+base+'" stroke="#8d97b2"/>';
+  const thY = base - H*6/100;
+  h += '<path d="M30 '+thY+' L600 '+thY+'" stroke="#0e9a62" stroke-dasharray="5 4"/><text x="600" y="'+(thY-6)+'" text-anchor="end" font-size="11" font-weight="700" fill="#0e9a62">割接窗口能容纳的变化量</text>';
+  for(let i=0;i<=xr && i<XCP.length;i++){
+    const v = XCP[i], hh = Math.max(3, H*v/100), x = x0 + i*(bw+gap);
+    const last = i===XCP.length-1, c = i===0 ? '#0067c5' : last ? '#0e9a62' : '#6a5ad4';
+    h += '<rect x="'+x+'" y="'+(base-hh)+'" width="'+bw+'" height="'+hh+'" rx="6" fill="'+c+'" opacity=".85"/>'
+       + '<text x="'+(x+bw/2)+'" y="'+(base+17)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#5c6a8a">'+(i===0?'copy 基线':last?'最终 sync':'sync '+i)+'</text>';
+  }
+  $('#xcpSvg').innerHTML = h;
+  const st = $('#xcpState'), btn = $('#xcpSync');
+  if(xr===0) st.textContent = '基线复制完成，业务仍在源上';
+  else if(xr < XCP.length-1) st.textContent = '第 ' + xr + ' 轮增量：变化量' + (XCP[xr]*100/100 <= 6 ? '已可放进窗口' : '仍偏大');
+  else st.textContent = '源已只读，最终同步完成，接着 verify 比对';
+  btn.disabled = xr >= XCP.length-1;
+  btn.textContent = xr === XCP.length-2 ? '▶ 割接：源设只读，最终同步' : '▶ 执行下一轮同步';
+}
+$('#xcpSync').addEventListener('click', ()=>{ if(xr < XCP.length-1){ xr++; drawXcp(); } });
+$('#xcpReset').addEventListener('click', ()=>{ xr = 0; drawXcp(); });
+drawXcp();
+
+/* ═══════════ 幕 12 · 割接窗口月历 ═══════════ */
+const FREEZE = [1,2,26,27,28], SHUT = [19,20,21];
+const kindOf = d=>{ const w = (d-1)%7; if(FREEZE.includes(d)) return 'fz'; if(SHUT.includes(d)) return 'sd'; return w>=5 ? 'we' : 'wd'; };
+const KC = {fz:'#d33a5c', sd:'#6a5ad4', we:'#0c8e86', wd:'#d5820f'};
+$('#winCal').innerHTML = ['一','二','三','四','五','六','日'].map(d=> '<div class="hd">周'+d+'</div>').join('')
+  + Array.from({length:28},(_,i)=> '<div class="d" data-d="'+(i+1)+'"><span>'+(i+1)+'</span><span class="b" style="background:'+KC[kindOf(i+1)]+'"></span></div>').join('');
+const WIN = {
+  min:{ok:['wd','we','sd'], t:'几分钟：换班间隙即可', b:'FLI 在线割接、vol move、SVM 迁移的 NFS 割接都在这一档。工作日选在换班间隙，避开开班后的报工高峰；月结冻结期不安排。'},
+  hr:{ok:['we','sd'], t:'几小时：周末或停产检修', b:'SnapMirror 计划割接、XCP 最终同步、SMB 共享迁移通常在这一档。放在周末低负载时段，并预留同样长的回退时间。'},
+  day:{ok:['sd'], t:'一整天以上：只放停产检修', b:'FLI 离线导入大容量 LUN、整套 MES / ERP 迁移属于这一档。和生产部门对齐检修计划，提前做全流程演练。'}
+};
+$$('[data-win]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-win', b); const w = WIN[b.dataset.win];
+  $$('#winCal .d').forEach(c=>{ const ok = w.ok.includes(kindOf(+c.dataset.d)); c.classList.toggle('pick', ok); c.classList.toggle('off', !ok); });
+  $('#winTitle').textContent = w.t; $('#winBody').textContent = w.b;
+}));
+
+/* ═══════════ 幕 14 · 回退方案 ═══════════ */
+const RC = {g:'#0e9a62', o:'#d5820f', r:'#d33a5c'};
+const RB = {
+  vol:{s:[['g','复制中','可中止，源卷不变'],['o','自动割接','瞬间完成'],['o','割接后','再做一次 vol move 搬回'],['r','旧节点移除后','无法退回']], h:'割接前随时可以中止 vol move，源卷保持原样。割接后如需退回，在旧节点移出集群之前再执行一次 vol move 把卷搬回旧节点。', c:'反向搬迁同样需要复制时间。旧节点移出集群前，确认所有卷在新节点上运行稳定。'},
+  sm:{s:[['g','复制中','直接放弃，生产不受影响'],['o','割接','停写入、最后同步、上线'],['g','割接后','反向同步回老集群'],['r','老系统清除后','无法退回']], h:'复制阶段生产仍在老集群上，放弃即可。割接后保留 SnapMirror 关系，需要时反向同步，把割接后的新写入带回老集群再切回去。', c:'反向同步要求老集群和数据保持到回退窗口结束；在那之前不要清除老系统上的数据。'},
+  svm:{s:[['g','复制中','可暂停或中止'],['o','自动割接','NFS 不中断'],['r','割接后','反向 SVM 迁移通常不可用'],['r','源清理后','无法退回']], h:'割接前可以暂停或中止迁移。割接后想退回时，SVM 迁移要求目标集群版本不低于源，新集群版本更高时不能用 SVM 迁移退回，需要改用 SnapMirror。', c:'对回退要求高的 SVM，可以在割接前另外建立 SnapMirror 关系作为退路。'},
+  fli:{s:[['g','规划与资格验证','未动生产'],['o','割接','主机切到 ONTAP LUN'],['r','导入中与导入后','新写入只在 ONTAP'],['r','外部 LUN 释放后','无法退回']], h:'割接前生产仍在原阵列上。割接后主机写入只进入 ONTAP LUN，文档没有提供回写原阵列的机制；需要退回时，按事先记录的分区、映射和 LUN 呈现方式把主机切回原阵列。', c:'切回原阵列会丢失割接后的写入，所以回退决策要在割接后的验证窗口内尽快做出。离线导入在删除导入关系前，原阵列上的数据保持不变。'},
+  xcp:{s:[['g','基线与增量','源未改动，随时放弃'],['o','源只读 + 最终同步','取消只读即恢复'],['o','割接后','变化需反向同步'],['r','源退役后','无法退回']], h:'基线和增量阶段源一直在服务，放弃迁移只需停止 XCP。最终同步时把源设为只读，出问题取消只读即可恢复。割接后退回，需要把 ONTAP 上的新变化同步回源。', c:'源在回退窗口结束前保持只读、不要删除；客户端挂载地址的切换步骤要能反向执行。'}
+};
+$$('[data-rb]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-rb', b); const d = RB[b.dataset.rb];
+  let h = '', x = 20; const w = 280;
+  d.s.forEach((s,i)=>{
+    h += '<rect x="'+x+'" y="20" width="'+(w-14)+'" height="56" rx="11" fill="'+RC[s[0]]+'" opacity=".12" stroke="'+RC[s[0]]+'"/>'
+       + '<text x="'+(x+(w-14)/2)+'" y="44" text-anchor="middle" font-size="14" font-weight="780" fill="#152341">'+s[1]+'</text>'
+       + '<text x="'+(x+(w-14)/2)+'" y="64" text-anchor="middle" font-size="12" fill="'+RC[s[0]]+'" font-weight="700">'+s[2]+'</text>';
+    if(i<3) h += '<path d="M'+(x+w-12)+' 48 L'+(x+w-2)+' 48" stroke="#8d97b2" stroke-width="2"/>';
+    x += w;
+  });
+  h += '<g font-size="12" fill="#5c6a8a"><rect x="20" y="104" width="12" height="12" rx="3" fill="'+RC.g+'"/><text x="40" y="115">容易退回</text><rect x="140" y="104" width="12" height="12" rx="3" fill="'+RC.o+'"/><text x="160" y="115">可退回，有代价</text><rect x="290" y="104" width="12" height="12" rx="3" fill="'+RC.r+'"/><text x="310" y="115">很难或无法退回</text></g>';
+  $('#rbSvg').innerHTML = h; $('#rbHow').textContent = d.h; $('#rbCost').textContent = d.c;
+}));
+
+/* ═══════════ 幕 15 · 工作量估算 ═══════════ */
+function calcEs(){
+  const data = +$('#esData').value, hosts = +$('#esHosts').value, par = Math.min(+$('#esPar').value, hosts), rate = +$('#esRate').value;
+  $('#esDataV').textContent = data + ' TB'; $('#esHostsV').textContent = hosts + ' 台';
+  $('#esParV').textContent = par + ' 台'; $('#esRateV').textContent = rate + ' GB/h';
+  const hrs = data*1000 / (rate*par);
+  $('#esCopy').textContent = (hrs < 10 ? hrs.toFixed(1) : Math.round(hrs)) + ' 小时';
+  $('#esWins').textContent = Math.ceil(hrs/6) + ' 个';
+  const ph = data*1000/hosts/rate;
+  $('#esPerHost').textContent = (ph < 10 ? ph.toFixed(1) : Math.round(ph)) + ' 小时';
+}
+['#esData','#esHosts','#esPar','#esRate'].forEach(s=> $(s).addEventListener('input', calcEs)); calcEs();
+
+/* ═══════════ 幕 17 · 迁移前自检 ═══════════ */
+const boxes = $$('#chk input[type=checkbox]');
+function drawChk(){
+  const miss = boxes.filter(b=> !b.checked);
+  $('#chkScore').textContent = (boxes.length - miss.length) + ' / ' + boxes.length;
+  $('#chkGaps').innerHTML = miss.length
+    ? miss.map(b=> '<div class="gapi" data-go="'+b.dataset.go+'">'+b.dataset.gap+'</div>').join('')
+    : '<div class="gapi ok">十项全部完成，可以进入割接。</div>';
+  $$('#chkGaps [data-go]').forEach(g=> g.addEventListener('click', ()=> go(+g.dataset.go)));
+}
+boxes.forEach(b=> b.addEventListener('change', drawChk)); drawChk();
+
+/* 步骤条初始渲染（放在 stepHooks 定义之后） */
+$$('[data-steps]').forEach(box=> box._show());
+
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '原地换控制器') setTimeout(()=> $('#arlRun').click(), 500);
+}
+
+/* 初始化 */
+// 按网址里的幕号打开：认 #scene-5，也认 #5、#05；超出范围时打开封面
+function sceneFromHash(){
+  const m = /^#(?:scene-)?(\d+)$/.exec(location.hash);
+  const n = m ? +m[1] : 0;
+  return n >= 1 && n <= N ? n-1 : 0;
+}
+// 只响应幕号格式的网址，页面里其他 #锚点 不会把人带回封面
+window.addEventListener('hashchange', ()=>{ if(/^#(?:scene-)?\d+$/.test(location.hash)) go(sceneFromHash()); });
+go(sceneFromHash(), true);
+})();
+</script>
+</body>
+</html>

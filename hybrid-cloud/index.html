@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>混合云 ONTAP · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip;min-height:0}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+
+.vc.jmp{cursor:pointer}
+.vc .go2{font-size:11.5px;color:var(--blue);font-weight:650;margin-top:8px}
+.res .rt{font-size:19px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ckgrid label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);cursor:pointer}
+.ckgrid input{accent-color:var(--blue)}
+.verdict{font-size:13.2px;border-radius:11px;padding:11px 14px;line-height:1.65}
+.verdict.ok{background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.3);color:#0b7a4e}
+.verdict.warn{background:rgba(213,130,15,.08);border:1px solid rgba(213,130,15,.3);color:#9a5d08}
+.verdict.no{background:rgba(211,58,92,.07);border:1px solid rgba(211,58,92,.28);color:#a3283b}
+.verdict b{font-size:14px}
+.flowp{animation:flow 1.1s linear infinite}
+table.svc thead th[data-c]{cursor:pointer}
+table.svc thead th[data-c]:hover{color:var(--blue)}
+table.svc .pick{background:rgba(0,103,197,.07)}
+table.svc thead th.pick{color:var(--blue)}
+</style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  if (location.hostname !== "adg331.github.io") return;   // 只统计线上访问，本地预览不上报
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?0a7443d4f6cacdefbb3711234e999137";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>混合云 ONTAP</b><span>FSx · ANF · NETAPP VOLUMES · CVO</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">HYBRID CLOUD · ONTAP EVERYWHERE</span></div>
+          <div class="big an" style="--d:.14s">混合云<br>ONTAP</div>
+          <div class="sub an" style="--d:.26s">本地和三大公有云用同一种 ONTAP，数据想放哪就放哪</div>
+          <p class="desc an" style="--d:.34s">AWS、Azure、Google Cloud 都有原生托管的 ONTAP 服务，也可以自己在云上部署 Cloud Volumes ONTAP。冷数据分层到对象存储，云上的算力通过 FlexCache 读本地数据，迁移和复制都用 SnapMirror。本页按亚太、日本、欧洲各地工厂的需要，讲怎么选、怎么连、怎么迁。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="4">四种云上服务</div>
+            <div class="chip" data-jump="6">冷数据上云</div>
+            <div class="chip" data-jump="9">云上算力</div>
+            <div class="chip" data-jump="11">迁移上云</div>
+            <div class="chip" data-jump="15">全球落地</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="本地 ONTAP 与三大公有云上的 ONTAP 服务通过 SnapMirror、FlexCache 和 FabricPool 相连">
+            <rect x="215" y="180" width="210" height="110" rx="16" fill="#eaf2fd" stroke="#93b6e4" stroke-width="1.6"/>
+            <text x="320" y="224" text-anchor="middle" font-size="16" font-weight="850" fill="#123a7a">本地 ONTAP</text>
+            <text x="320" y="248" text-anchor="middle" font-size="12" fill="#5c6a8a">总部 · 工厂机房</text>
+            <text x="320" y="268" text-anchor="middle" font-size="11.5" fill="#5c6a8a">AFF · ASA · FAS</text>
+
+            <rect x="20" y="30" width="180" height="96" rx="13" fill="#fff" stroke="#e8b060"/>
+            <text x="110" y="62" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">AWS</text>
+            <text x="110" y="84" text-anchor="middle" font-size="11.5" fill="#5c6a8a">FSx for NetApp ONTAP</text>
+            <text x="110" y="104" text-anchor="middle" font-size="11.5" fill="#5c6a8a">或 Cloud Volumes ONTAP</text>
+            <rect x="230" y="30" width="180" height="96" rx="13" fill="#fff" stroke="#6ea8e6"/>
+            <text x="320" y="62" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">Azure</text>
+            <text x="320" y="84" text-anchor="middle" font-size="11.5" fill="#5c6a8a">Azure NetApp Files</text>
+            <text x="320" y="104" text-anchor="middle" font-size="11.5" fill="#5c6a8a">或 Cloud Volumes ONTAP</text>
+            <rect x="440" y="30" width="180" height="96" rx="13" fill="#fff" stroke="#7cc9a2"/>
+            <text x="530" y="62" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">Google Cloud</text>
+            <text x="530" y="84" text-anchor="middle" font-size="11.5" fill="#5c6a8a">NetApp Volumes</text>
+            <text x="530" y="104" text-anchor="middle" font-size="11.5" fill="#5c6a8a">或 Cloud Volumes ONTAP</text>
+
+            <path d="M260 180 L120 126" stroke="#0067c5" stroke-width="2.4" fill="none" stroke-dasharray="8 6" class="flowp"/>
+            <path d="M320 180 L320 126" stroke="#0067c5" stroke-width="2.4" fill="none" stroke-dasharray="8 6" class="flowp"/>
+            <path d="M380 180 L520 126" stroke="#0067c5" stroke-width="2.4" fill="none" stroke-dasharray="8 6" class="flowp"/>
+            <text x="95" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#0067c5" class="cv-ok">SnapMirror 复制</text>
+            <text x="95" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#6a5ad4" class="cv-f">FlexCache 读本地</text>
+            <text x="560" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#0067c5" class="cv-ok">迁移 · 容灾</text>
+            <text x="560" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#6a5ad4" class="cv-f">云上算力突发</text>
+
+            <rect x="215" y="350" width="210" height="80" rx="13" fill="#f0faf5" stroke="rgba(14,154,98,.5)"/>
+            <text x="320" y="384" text-anchor="middle" font-size="14" font-weight="800" fill="#0e7a4e">对象存储</text>
+            <text x="320" y="406" text-anchor="middle" font-size="11.5" fill="#5c6a8a">StorageGRID 或公有云</text>
+            <path d="M320 290 L320 350" stroke="#0e9a62" stroke-width="2.4" fill="none" stroke-dasharray="8 6" class="flowp"/>
+            <text x="332" y="326" font-size="11" font-weight="700" fill="#0e9a62">FabricPool 冷数据分层</text>
+
+            <g font-size="11.5" fill="#5c6a8a">
+              <rect x="20" y="200" width="150" height="70" rx="11" fill="#fff" stroke="#c9d4e6" stroke-dasharray="4 3"/>
+              <text x="95" y="228" text-anchor="middle" font-weight="750" fill="#152341">亚太 · 日本工厂</text>
+              <text x="95" y="250" text-anchor="middle">就近区域</text>
+              <rect x="470" y="200" width="150" height="70" rx="11" fill="#fff" stroke="#c9d4e6" stroke-dasharray="4 3"/>
+              <text x="545" y="228" text-anchor="middle" font-weight="750" fill="#152341">欧洲工厂</text>
+              <text x="545" y="250" text-anchor="middle">数据驻留</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>3 + 1</b><span>三大云原生 ONTAP 服务 + 自管的 Cloud Volumes ONTAP</span></div>
+        <div class="kpi v"><b>9.10.1</b><span>ONTAP 起迁到云上 ONTAP 服务走 SnapMirror</span></div>
+        <div class="kpi t"><b>31 天</b><span>FabricPool auto 策略的默认冷却期</span></div>
+        <div class="kpi g"><b>0</b><span>分层到 StorageGRID 的 Cloud Tiering 费用</span></div>
+        <div class="kpi o"><b>NFS · SMB · S3</b><span>本地与云上同一套协议</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 1 · 总览 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="总览">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>Overview</span></div>
+        <h1>先想清楚用云做什么，<span class="g">再选服务、连网络、迁数据</span></h1>
+        <p class="lead">点击卡片跳转。云上容灾的做法在 Bay 19 已有详细讲解，本页只讲它在混合云里的位置。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="dc" data-jump="2" style="--ac:var(--red)"><div class="hd"><span class="nm">为什么与选型</span><span class="ct">4 幕</span></div><ul><li>混合云的四种用法</li><li>海外工厂的三种形态</li><li>四种云上服务对照</li><li>选型决策器</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="6" style="--ac:var(--green)"><div class="hd"><span class="nm">冷数据与云上算力</span><span class="ct">5 幕</span></div><ul><li>分层策略</li><li>分层何时发生</li><li>分层目标与费用</li><li>FlexCache 云上突发</li><li>网络与连接</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="11" style="--ac:var(--violet)"><div class="hd"><span class="nm">迁移与保护</span><span class="ct">4 幕</span></div><ul><li>迁移路径矩阵</li><li>Data Migrator</li><li>容灾与备份</li><li>统一管理</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="15" style="--ac:var(--teal)"><div class="hd"><span class="nm">全球落地</span><span class="ct">4 幕</span></div><ul><li>区域与合规</li><li>成本构成</li><li>方案自检</li><li>价值总结</li></ul><div class="go">进入 →</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3>与其他展位的分工</h3>
+        <div class="g3">
+          <div class="li"><b>云上容灾与跨云切换</b>：见 <a class="xl" href="../biz-continuity/" target="_blank" rel="noopener">Bay 19 ↗</a></div>
+          <div class="li"><b>容器在本地与公有云的一致用法</b>：Trident 与 AppMirror，见 <a class="xl" href="../k8s-data/" target="_blank" rel="noopener">Bay 23 ↗</a></div>
+          <div class="li"><b>本地的换代与迁移</b>：ARL、FLI、XCP，见 <a class="xl" href="../storage-refresh/" target="_blank" rel="noopener">Bay 25 ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 四种用法 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="四种用法">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 01</span></div>
+        <h1>混合云不是「搬上云」，<span class="g">而是四种具体用法</span></h1>
+        <p class="lead">每种用法解决的问题不同，用到的 ONTAP 能力也不同。选一种，看它适合什么场景、用什么能力。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:13px">
+        <button class="btn on" data-use="tier" data-toggle-group="use">冷数据分层</button>
+        <button class="btn" data-use="burst" data-toggle-group="use">云上算力读本地数据</button>
+        <button class="btn" data-use="mig" data-toggle-group="use">工作负载迁上云</button>
+        <button class="btn" data-use="dr" data-toggle-group="use">云上容灾</button>
+      </div>
+      <div class="g3">
+        <div class="panel an" style="--d:.14s"><h3>解决什么</h3><p id="useWhat" style="font-size:13px;color:var(--dim)"></p></div>
+        <div class="panel an" style="--d:.16s"><h3>制造业场景</h3><div id="useCase"></div></div>
+        <div class="panel tint an" style="--d:.18s"><h3>用到的能力</h3><div id="useCap"></div><div class="btnrow" style="margin-top:10px"><button class="btn sm" id="useGo">查看对应的幕 →</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · 海外工厂形态 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="海外工厂">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 02</span></div>
+        <h1>海外工厂的 IT 底子不一样，<span class="g">云的角色也不一样</span></h1>
+        <p class="lead">同一家企业在亚太、日本、欧洲的工厂，规模和 IT 力量往往差别很大。选择工厂的形态，看推荐的组合。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-fac="big" data-toggle-group="fac">大型工厂 · 有机房</button>
+            <button class="btn" data-fac="mid" data-toggle-group="fac">中型工厂 · 小机房</button>
+            <button class="btn" data-fac="small" data-toggle-group="fac">新建或小型工厂 · 无机房</button>
+          </div>
+          <svg viewBox="0 0 620 240" id="facSvg" style="max-height:300px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s"><h3 id="facTitle"></h3><p id="facBody" style="font-size:13px;color:var(--dim)"></p></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>不变的部分</h3>
+            <div class="li ok">不管在哪种形态，存储都是 ONTAP：快照、复制、权限、自动化脚本一套用法</div>
+            <div class="li ok">工厂规模变了，从「云为主」转到「本地为主」，数据用 SnapMirror 搬回来即可</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 四种服务对照 ══════════════════ -->
+  <section class="scene" data-sec="选型" data-nav="四种服务">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>选型 · 01</span></div>
+        <h1>云上的四种 ONTAP：<span class="g">三种托管，一种自管</span></h1>
+        <p class="lead">三大云各有一个原生托管的 ONTAP 服务，由云厂商负责运维与支持；Cloud Volumes ONTAP 是部署在云上虚拟机里的完整 ONTAP，由你自己管理。点表头高亮一列。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="tw an" style="--d:.12s">
+        <table class="dt svc">
+          <thead><tr><th style="width:150px">维度</th><th data-c="1">FSx for NetApp ONTAP</th><th data-c="2">Azure NetApp Files</th><th data-c="3">Google Cloud NetApp Volumes</th><th data-c="4">Cloud Volumes ONTAP</th></tr></thead>
+          <tbody>
+            <tr><td class="h">云</td><td data-c="1">AWS</td><td data-c="2">Azure</td><td data-c="3">Google Cloud</td><td data-c="4">AWS · Azure · Google Cloud</td></tr>
+            <tr><td class="h">管理方式</td><td data-c="1">AWS 全托管的一方服务</td><td data-c="2">Azure 原生一方托管服务</td><td data-c="3">全托管服务；Flex Unified 有默认模式与 ONTAP 模式</td><td data-c="4">客户自管，部署在云上虚拟机中</td></tr>
+            <tr><td class="h">技术支持</td><td data-c="1">AWS 支持中心</td><td data-c="2">Azure 支持</td><td data-c="3">Google Cloud 支持</td><td data-c="4">NetApp 支持</td></tr>
+            <tr><td class="h">协议</td><td data-c="1">NFS v3 / v4.x、SMB 2.0–3.1.1、iSCSI、NVMe、S3</td><td data-c="2">NFS v3 / v4.1、SMB 3.x、双协议、基于 S3 的对象 REST API</td><td data-c="3">NFS、SMB；Flex Unified 支持 iSCSI、NVMe/TCP；ONTAP 模式文件卷支持 S3</td><td data-c="4">完整 ONTAP 协议</td></tr>
+            <tr><td class="h">与本地 SnapMirror</td><td data-c="1"><span class="tag ok">支持</span></td><td data-c="2"><span class="tag ok">迁移助手</span> 基于 SnapMirror，源需 ONTAP 9.10.0 及以上</td><td data-c="3"><span class="tag ok">支持</span> 异步</td><td data-c="4"><span class="tag ok">支持</span></td></tr>
+            <tr><td class="h">缓存本地卷（FlexCache）</td><td data-c="1"><span class="tag ok">支持</span></td><td data-c="2"><span class="tag warn">缓存卷</span> 源可为本地 ONTAP，写入异步回写；发布状态以 Azure 当前文档为准</td><td data-c="3"><span class="tag warn">名单制 GA</span> Premium 与 Extreme 级别</td><td data-c="4"><span class="tag ok">支持</span> 需 FlexCache 许可</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note an" style="--d:.18s">依据 NetApp 与各云厂商文档整理；各服务的功能、服务级别和可用区域持续更新，以云厂商当前文档为准。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · 选型决策器 ══════════════════ -->
+  <section class="scene" data-sec="选型" data-nav="选型决策器">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>选型 · 02</span></div>
+        <h1>三个问题，<span class="g">选出云上的 ONTAP</span></h1>
+        <p class="lead">回答下面三个问题，看推荐的服务和理由。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g32">
+        <div class="panel an" style="--d:.12s">
+          <h3>1. 工作负载跑在哪朵云</h3>
+          <div class="btnrow" style="margin-bottom:14px">
+            <button class="btn on" data-qc="aws" data-toggle-group="qc">AWS</button>
+            <button class="btn" data-qc="az" data-toggle-group="qc">Azure</button>
+            <button class="btn" data-qc="gcp" data-toggle-group="qc">Google Cloud</button>
+          </div>
+          <h3>2. 谁来运维存储</h3>
+          <div class="btnrow" style="margin-bottom:14px">
+            <button class="btn on" data-qm="cloud" data-toggle-group="qm">交给云厂商</button>
+            <button class="btn" data-qm="self" data-toggle-group="qm">自己团队，要完整 ONTAP 控制</button>
+          </div>
+          <h3>3. 要不要让云上算力缓存本地数据</h3>
+          <div class="btnrow">
+            <button class="btn on" data-qf="no" data-toggle-group="qf">不需要</button>
+            <button class="btn" data-qf="yes" data-toggle-group="qf">需要（FlexCache）</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an res" style="--d:.16s">
+            <span class="tag b">推荐</span>
+            <div class="rt" id="qRes"></div>
+            <p id="qWhy" style="font-size:13px;color:var(--dim);margin-top:6px"></p>
+          </div>
+          <div class="panel tint an" style="--d:.2s"><h3>注意</h3><div id="qNote"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · 分层策略 ══════════════════ -->
+  <section class="scene" data-sec="冷数据上云" data-nav="分层策略">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>冷数据上云 · 01</span></div>
+        <h1>FabricPool 四种策略：<span class="g">什么数据、冷多久才下去</span></h1>
+        <p class="lead">FabricPool 把卷里不常访问的数据块从本地性能层移到对象存储，应用看到的目录和文件不变。每个卷选一种策略，选一个看它怎么动。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-tp="none" data-toggle-group="tp">none</button>
+            <button class="btn on" data-tp="snap" data-toggle-group="tp">snapshot-only</button>
+            <button class="btn" data-tp="auto" data-toggle-group="tp">auto</button>
+            <button class="btn" data-tp="all" data-toggle-group="tp">all</button>
+          </div>
+          <svg viewBox="0 0 620 220" id="tpSvg" style="max-height:280px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s"><h3 id="tpTitle"></h3><div id="tpBody"></div></div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>冷却期</h3>
+            <div class="li">ONTAP 9.8 起可在 2–183 天之间调整，最佳实践是 2–63 天</div>
+            <div class="li">snapshot-only 默认 2 天，auto 默认 31 天</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 分层何时发生 ══════════════════ -->
+  <section class="scene" data-sec="冷数据上云" data-nav="分层何时发生">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>冷数据上云 · 02</span></div>
+        <h1>本地还宽裕时不急着下去，<span class="g">满了以后读也不再回来</span></h1>
+        <p class="lead">分层和取回的行为与本地聚合的使用率有关。拖动滑块，看 snapshot-only 和 auto 策略在不同使用率下怎么表现。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <label class="rg"><span>本地聚合使用率</span><input type="range" id="agUse" min="10" max="95" step="1" value="40"><b id="agUseV" class="mono"></b></label>
+          <svg viewBox="0 0 620 120" id="agSvg" style="max-height:150px"></svg>
+          <div class="verdict" id="agRes" style="margin-top:8px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>取回的规则</h3>
+            <div class="li"><b>snapshot-only</b>：读到已分层的块，块变热，空间允许时写回本地</div>
+            <div class="li"><b>auto</b>：随机读让数据变热写回本地；顺序读（如备份、病毒扫描）保持冷，不写回</div>
+            <div class="li"><b>all</b>：读取的数据保持冷，不写回</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>对制造业的意义</h3>
+            <div class="li ok">月度全盘扫描、备份读取不会把多年的旧图纸搬回全闪</div>
+            <div class="li ok">工程师重新打开旧项目时，常读的部分会自动回到本地</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 分层目标与费用 ══════════════════ -->
+  <section class="scene" data-sec="冷数据上云" data-nav="分层目标与费用">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>冷数据上云 · 03</span></div>
+        <h1>冷数据下到哪里：<span class="g">自己的对象存储，还是公有云</span></h1>
+        <p class="lead">FabricPool 可以分层到 StorageGRID、ONTAP S3，也可以分层到 Amazon S3、Azure Blob、Google Cloud Storage 等。两类目标的费用结构不同。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="split an" style="--d:.12s">
+        <div class="panel">
+          <h3>StorageGRID · 自有对象存储</h3>
+          <div class="li ok">不收 Cloud Tiering 费用，不需要 BYOL 或 PAYGO</div>
+          <div class="li ok">数据留在自己的机房，适合有数据驻留要求的地区</div>
+          <div class="li ok">取回不产生公有云流量费</div>
+          <div class="li warn">需要自建和运维对象存储，适合冷数据量大的地点</div>
+        </div>
+        <div class="arrowx" style="text-align:center">或</div>
+        <div class="panel">
+          <h3>公有云对象存储</h3>
+          <div class="li ok">不需要本地对象存储，按用量增长</div>
+          <div class="li warn">需要 Cloud Tiering 许可：按 GB 计费，PAYGO、年度或 BYOL</div>
+          <div class="li warn">云厂商的取回与出站流量费另计，不包含在许可中</div>
+          <div class="li warn">取回速度受专线带宽影响，频繁访问的数据不宜下去</div>
+        </div>
+      </div>
+      <div class="g3 an" style="--d:.18s;margin-top:13px">
+        <div class="vc"><span class="k">选 StorageGRID</span><div class="t">总部或大型工厂</div><div class="d">冷数据量大、有机房、对数据位置有要求。</div></div>
+        <div class="vc"><span class="k">选公有云</span><div class="t">中小型工厂</div><div class="d">冷数据量不大，不值得建对象存储。</div></div>
+        <div class="vc"><span class="k">先算再定</span><div class="t">把取回频率算进去</div><div class="d">冷数据偶尔还会被大量读取时，公有云的流量费可能超过存储节省。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · FlexCache 云上突发 ══════════════════ -->
+  <section class="scene" data-sec="云上算力" data-nav="云上突发">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>云上算力 · 01</span></div>
+        <h1>算力临时不够：<span class="g">云上开机器，数据不用搬</span></h1>
+        <p class="lead">CAE 仿真、渲染、EDA、批量分析在项目高峰期需要大量算力。在云上建一个 FlexCache 缓存卷指向本地源卷，云上计算节点读缓存，第一次读时按需从本地拉取。按「开始」看缓存逐步变热。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="bsRun">▶ 开始一轮仿真作业</button>
+            <span class="hint" style="margin-left:auto" id="bsState"></span>
+          </div>
+          <svg viewBox="0 0 620 230" id="bsSvg" style="max-height:290px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>建议</h3>
+            <div class="li">以读为主、小文件写入时用 write-around；只有大文件大量写入时才考虑 write-back</div>
+            <div class="li">源卷关闭 atime 更新，减少缓存失效</div>
+            <div class="li">已知的热数据可以预先填充到缓存</div>
+            <div class="li">全局文件锁只在确实需要且网络可靠时开启</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>可用的缓存位置</h3>
+            <div class="li ok">FSx for NetApp ONTAP、Cloud Volumes ONTAP（需 FlexCache 许可）</div>
+            <div class="li ok">Google Cloud NetApp Volumes：Premium 与 Extreme 级别，名单制 GA</div>
+            <div class="li ok">Azure NetApp Files 缓存卷：源可为本地 ONTAP、Cloud Volumes ONTAP 或 FSx for ONTAP，需 ExpressRoute 或 VPN</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · 网络与连接 ══════════════════ -->
+  <section class="scene" data-sec="云上算力" data-nav="网络与连接">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>云上算力 · 02</span></div>
+        <h1>本地和云之间：<span class="g">先把路修好</span></h1>
+        <p class="lead">复制、缓存和迁移都走集群间网络。跨公网传大量数据既慢又不稳，正式使用前先规划专线和路由。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="tw an" style="--d:.12s">
+        <table class="dt">
+          <thead><tr><th style="width:170px">项目</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead>
+          <tbody>
+            <tr><td class="h">本地到云的专线</td><td>Direct Connect</td><td>ExpressRoute</td><td>Cloud Interconnect</td></tr>
+            <tr><td class="h">复制与缓存用的接口</td><td colspan="3">集群间（intercluster）接口；两端之间的路由和 DNS 要通</td></tr>
+            <tr><td class="h">从外部访问云上服务</td><td>FSx 多可用区部署从 VPC 外访问 NFS、SMB 或管理端点时，可能需要 Transit Gateway</td><td colspan="2">按各云的网络对等与路由方案规划</td></tr>
+            <tr><td class="h">没有专线时</td><td colspan="3">大批量的首次数据可用云厂商的离线数据传输设备运送，之后再用网络传增量</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="g3 an" style="--d:.18s;margin-top:13px">
+        <div class="vc"><span class="k">带宽</span><div class="t">按增量算</div><div class="d">首次基线另做安排，日常带宽按每天的变化量和要求的复制间隔计算。</div></div>
+        <div class="vc"><span class="k">延迟</span><div class="t">选就近区域</div><div class="d">缓存和复制的目标区域尽量靠近工厂，亚太、日本、欧洲各自就近。</div></div>
+        <div class="vc"><span class="k">安全</span><div class="t">加密与隔离</div><div class="d">集群间流量走专线或加密通道，云上服务放在专用网络中。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · 迁移路径矩阵 ══════════════════ -->
+  <section class="scene" data-sec="迁移上云" data-nav="迁移路径">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--blue)"><i></i><span>迁移上云 · 01</span></div>
+        <h1>迁上云用 SnapMirror 还是 Data Migrator：<span class="g">看来源</span></h1>
+        <p class="lead">NetApp 给出的选择表：来源是 ONTAP 9.10.1 及以上时用 SnapMirror，块级复制、保留快照；更早的 ONTAP 和非 NetApp 存储用 Data Migrator。选来源和目标查看结果。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g32">
+        <div class="panel an" style="--d:.12s">
+          <h3>来源</h3>
+          <div class="btnrow" style="margin-bottom:14px;flex-direction:column;align-items:stretch">
+            <button class="btn on" data-ms="o10" data-toggle-group="ms">本地 ONTAP 9.10.1 及以上</button>
+            <button class="btn" data-ms="o9" data-toggle-group="ms">本地 ONTAP 9.9.1 及更早</button>
+            <button class="btn" data-ms="nn" data-toggle-group="ms">非 NetApp 存储（任意 NAS）</button>
+            <button class="btn" data-ms="np" data-toggle-group="ms">不需要迁移权限信息</button>
+          </div>
+          <h3>目标</h3>
+          <div class="btnrow">
+            <button class="btn on" data-mt="fsx" data-toggle-group="mt">FSx for ONTAP</button>
+            <button class="btn" data-mt="anf" data-toggle-group="mt">Azure NetApp Files</button>
+            <button class="btn" data-mt="gcnv" data-toggle-group="mt">NetApp Volumes</button>
+            <button class="btn" data-mt="flex" data-toggle-group="mt">NetApp Volumes Flex</button>
+            <button class="btn" data-mt="cvo" data-toggle-group="mt">Cloud Volumes ONTAP</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an res" style="--d:.16s">
+            <span class="tag b">推荐方式</span>
+            <div class="rt" id="mRes"></div>
+            <p id="mWhy" style="font-size:13px;color:var(--dim);margin-top:6px"></p>
+          </div>
+          <div class="panel tint an" style="--d:.2s">
+            <h3>块级与文件级的区别</h3>
+            <div class="li"><b>SnapMirror</b>：块级复制，保留快照与存储效率，增量同步后割接</div>
+            <div class="li"><b>Data Migrator</b>：文件级迁移，NFS 与 SMB，支持增量与割接，不迁移快照</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 12 · Data Migrator ══════════════════ -->
+  <section class="scene" data-sec="迁移上云" data-nav="Data Migrator">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--blue)"><i></i><span>迁移上云 · 02</span></div>
+        <h1>NetApp Data Migrator：<span class="g">任意 NAS 迁到云上 ONTAP</span></h1>
+        <p class="lead">来源可以是任意 NAS 服务器，例如 Dell Isilon、Linux、Windows 文件服务器、ONTAP 或 Cloud Volumes ONTAP；目标是四种云上 ONTAP 服务。迁移前先对照支持与不支持的特性。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>支持</h3>
+          <div class="g2" style="gap:4px 13px">
+            <div class="li ok">保管链报告</div>
+            <div class="li ok">保留 DACL / ACL</div>
+            <div class="li ok">UID 与 SID 重映射</div>
+            <div class="li ok">保留访问、创建、修改时间与权限</div>
+            <div class="li ok">删除同步</div>
+            <div class="li ok">增量迁移</div>
+            <div class="li ok">打开的文件</div>
+            <div class="li ok">割接（switchover）</div>
+            <div class="li ok">文件模式排除</div>
+            <div class="li ok">计划调度</div>
+            <div class="li ok">NFS 符号链接</div>
+            <div class="li ok">硬链接（作为独立文件迁移）</div>
+          </div>
+          <div class="hr"></div>
+          <div class="li">协议：NFS 3.0 / 4.1，SMB 2.0 / 3.0 / 3.1</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.16s">
+            <h3>不支持</h3>
+            <div class="li warn">跨 Active Directory 域迁移（源和目标加入不同的域）</div>
+            <div class="li warn">SMB 的 SACL 与 SMB 符号链接</div>
+            <div class="li warn">跟随 NTFS 连接点</div>
+            <div class="li warn">备用数据流（可发现，不能迁移）</div>
+            <div class="li warn">选择性文件属性</div>
+            <div class="li warn">快照迁移</div>
+          </div>
+          <div class="panel tint an" style="--d:.2s">
+            <h3>不适用的场景</h3>
+            <div class="li">目标是本地 ONTAP 时，Data Migrator 不支持，用 XCP，见 <a class="xl" href="../storage-refresh/" target="_blank" rel="noopener">Bay 25 ↗</a></div>
+            <div class="li">海外工厂的 AD 与总部不在同一个域时，先解决域的问题再迁移</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 容灾与备份 ══════════════════ -->
+  <section class="scene" data-sec="保护与管理" data-nav="容灾与备份">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>保护与管理 · 01</span></div>
+        <h1>云在保护体系里的位置：<span class="g">第二站点、跨区域、跨云</span></h1>
+        <p class="lead">云可以替代自建的第二机房，云上服务之间也能再复制一份。下面三种做法在其他展位有详细讲解。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g3 an" style="--d:.12s">
+        <div class="vc"><span class="k">本地 → 云</span><div class="t">云上容灾站点</div><div class="d">本地 ONTAP 用 SnapMirror 复制到 Cloud Volumes ONTAP 或云上托管服务，不必再养第二个机房；容灾环境平时还能跑测试与分析。<br><a class="xl" href="../biz-continuity/" target="_blank" rel="noopener">Bay 19 · CVO 云上容灾 ↗</a></div></div>
+        <div class="vc"><span class="k">云 → 云</span><div class="t">跨区域与跨云</div><div class="d">Azure NetApp Files 支持跨区域与跨可用区复制；不同云之间也可用 SnapMirror，例如 FSx for ONTAP 到 Google Cloud NetApp Volumes。<br><a class="xl" href="../biz-continuity/" target="_blank" rel="noopener">Bay 19 · 跨云切换 ↗</a></div></div>
+        <div class="vc"><span class="k">任意 → 对象</span><div class="t">3-2-1 备份</div><div class="d">本地和云上的 ONTAP 卷都可以备份到对象存储，开启 DataLock 防删改。<br><a class="xl" href="../backup-tape/" target="_blank" rel="noopener">Bay 24 · 分层备份 ↗</a></div></div>
+      </div>
+      <div class="panel tint an" style="--d:.18s;margin-top:13px">
+        <h3>海外工厂的常见组合</h3>
+        <div class="g3">
+          <div class="li ok"><b>大型工厂</b>：本地生产，复制到同区域的云上服务作为容灾</div>
+          <div class="li ok"><b>中型工厂</b>：本地生产，备份到总部或云上对象存储</div>
+          <div class="li ok"><b>无机房工厂</b>：生产在云上，跨区域复制一份</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 14 · 统一管理 ══════════════════ -->
+  <section class="scene" data-sec="保护与管理" data-nav="统一管理">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>保护与管理 · 02</span></div>
+        <h1>本地和多朵云：<span class="g">在一个地方看全</span></h1>
+        <p class="lead">NetApp Console 集中管理本地和云上的 NetApp 存储。云上服务的部分功能要通过 Console 代理或链接才能使用。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>以 FSx for ONTAP 为例：需要 Console 代理或链接的功能</h3>
+          <div class="g2" style="gap:4px 13px">
+            <div class="li">卷与 SVM 的复制、管理与监控</div>
+            <div class="li">SMB 共享与 NFS 导出策略管理</div>
+            <div class="li">iSCSI 卷管理</div>
+            <div class="li">快照策略</div>
+            <div class="li">卷自动扩容</div>
+            <div class="li">克隆创建与管理</div>
+            <div class="li">ARP/AI 勒索软件防护</div>
+            <div class="li">跨文件系统的容量观测</div>
+          </div>
+          <p class="note">Console 本身不需要许可；在云上部署 Console 代理和部分数据服务会产生费用。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.16s">
+            <h3>部署模式的限制</h3>
+            <div class="li warn">FSx for ONTAP 只在 Console 标准模式下受支持，受限模式和私有模式不支持</div>
+            <div class="li">对外部连接有严格限制的环境，云上服务的管理方式要事先确认</div>
+          </div>
+          <div class="panel tint an" style="--d:.2s">
+            <h3>本地的 Console</h3>
+            <div class="li">本地部署的 Console 与自治运维，见 <a class="xl" href="../console-autonomy/" target="_blank" rel="noopener">Bay 15 ↗</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 15 · 区域与合规 ══════════════════ -->
+  <section class="scene" data-sec="全球落地" data-nav="区域与合规">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--blue)"><i></i><span>全球落地 · 01</span></div>
+        <h1>亚太、日本、欧洲：<span class="g">先看区域，再看规则</span></h1>
+        <p class="lead">选一个地区，看规划时要确认的事项。各服务在具体区域是否可用、可用哪些服务级别，以云厂商当前的区域列表为准。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:13px">
+        <button class="btn on" data-rg="apac" data-toggle-group="rg">亚太</button>
+        <button class="btn" data-rg="jp" data-toggle-group="rg">日本</button>
+        <button class="btn" data-rg="eu" data-toggle-group="rg">欧洲</button>
+        <button class="btn" data-rg="cn" data-toggle-group="rg">中国</button>
+      </div>
+      <div class="g2">
+        <div class="panel an" style="--d:.14s"><h3 id="rgTitle"></h3><div id="rgBody"></div></div>
+        <div class="panel tint an" style="--d:.18s">
+          <h3>各地都要确认</h3>
+          <div class="li">目标区域是否提供所需服务和服务级别</div>
+          <div class="li">数据能否出境、出境到哪里，由企业法务按当地法规确认</div>
+          <div class="li">容灾副本放在哪个区域，是否仍满足数据驻留要求</div>
+          <div class="li">密钥由谁管理：云厂商托管或客户自管</div>
+          <p class="note">本页不构成法律意见，合规要求以企业法务和当地法规为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 16 · 成本构成 ══════════════════ -->
+  <section class="scene" data-sec="全球落地" data-nav="成本构成">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--blue)"><i></i><span>全球落地 · 02</span></div>
+        <h1>云上的账单由哪几块组成：<span class="g">别只看每 GB 单价</span></h1>
+        <p class="lead">勾选方案里用到的部分，下方列出要向云厂商和 NetApp 确认的费用项。具体价格按区域和合同而定，本页不给出数字。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s">
+          <h3>方案里用到了</h3>
+          <div class="ckgrid" id="costChk">
+            <label><input type="checkbox" checked data-cost="容量：按服务级别或存储层计费的预配容量|云厂商">云上 ONTAP 服务的容量</label>
+            <label><input type="checkbox" checked data-cost="性能：吞吐或 IOPS 档位（部分服务与容量绑定）|云厂商">性能档位</label>
+            <label><input type="checkbox" data-cost="复制：跨区域、跨云的数据传输费|云厂商">跨区域或跨云复制</label>
+            <label><input type="checkbox" data-cost="出站流量：数据从云上流回本地或其他云|云厂商">数据回流本地</label>
+            <label><input type="checkbox" data-cost="Cloud Tiering 许可：分层到公有云时按 GB 计费|NetApp">FabricPool 分层到公有云</label>
+            <label><input type="checkbox" data-cost="对象存储：分层或备份占用的对象存储容量与请求费|云厂商">对象存储</label>
+            <label><input type="checkbox" data-cost="Console 代理：在云上运行代理的计算资源|云厂商">Console 代理</label>
+            <label><input type="checkbox" data-cost="ONTAP 许可：Cloud Volumes ONTAP 的容量许可|NetApp">Cloud Volumes ONTAP</label>
+            <label><input type="checkbox" data-cost="计算：运行 Cloud Volumes ONTAP 的虚拟机与磁盘|云厂商">CVO 的虚拟机与磁盘</label>
+            <label><input type="checkbox" data-cost="专线：Direct Connect、ExpressRoute、Interconnect 端口与流量|云厂商与运营商">专线</label>
+          </div>
+        </div>
+        <div class="panel tint an" style="--d:.18s">
+          <h3>需要确认的费用项</h3>
+          <div id="costList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 17 · 方案自检 ══════════════════ -->
+  <section class="scene" data-sec="全球落地" data-nav="方案自检">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--blue)"><i></i><span>全球落地 · 03</span></div>
+        <h1>上云之前：<span class="g">十项自检</span></h1>
+        <p class="lead">勾选已经确认的项目，右侧列出缺口和对应的章节，点击可跳转。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s" id="chk">
+          <div class="chkg"><span class="tag b">目标与选型</span>
+            <label><input type="checkbox" data-gap="没说清用云做什么 → 四种用法" data-go="2">明确了用云做哪件事：分层、算力、迁移还是容灾</label>
+            <label><input type="checkbox" data-gap="服务还没选 → 选型决策器" data-go="5">选定了云上服务，并确认它支持所需的协议与功能</label>
+            <label><input type="checkbox" data-gap="区域可用性没确认 → 区域与合规" data-go="15">确认目标区域提供所需服务与服务级别</label></div>
+          <div class="chkg"><span class="tag b">网络与数据</span>
+            <label><input type="checkbox" data-gap="专线与路由没规划 → 网络与连接" data-go="10">本地与云之间的专线、集群间路由与 DNS 已规划</label>
+            <label><input type="checkbox" data-gap="冷数据分层策略没定 → 分层策略" data-go="6">各卷的分层策略与冷却期已确定</label>
+            <label><input type="checkbox" data-gap="迁移方式没定 → 迁移路径" data-go="11">按来源选定了 SnapMirror 或 Data Migrator</label>
+            <label><input type="checkbox" data-gap="AD 域问题没解决 → Data Migrator" data-go="12">源与目标的 AD 域一致，或已有解决方案</label></div>
+          <div class="chkg"><span class="tag b">保护、管理与成本</span>
+            <label><input type="checkbox" data-gap="云上数据没有第二份 → 容灾与备份" data-go="13">云上数据也有跨区域副本或备份</label>
+            <label><input type="checkbox" data-gap="Console 部署模式没确认 → 统一管理" data-go="14">Console 的部署模式与云上服务的管理方式已确认</label>
+            <label><input type="checkbox" data-gap="费用项没列全 → 成本构成" data-go="16">容量、性能、流量、许可等费用项已逐项确认</label></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s"><div class="kpi g"><b id="chkScore">0 / 10</b><span>已确认</span></div></div>
+          <div class="panel tint an" style="--d:.22s"><h3>还没确认</h3><div id="chkGaps"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 18 · 价值总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="价值总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary</span></div>
+        <h1>一种 ONTAP，<span class="g">本地与三大云之间自由流动</span></h1>
+        <p class="lead">选对云上服务，冷数据下沉、算力上云、迁移与容灾都用同一套 ONTAP 能力完成；各地工厂按自己的规模和规则选组合。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">选型</span><div class="t">三种托管 + 一种自管</div><div class="d">FSx for ONTAP、Azure NetApp Files、NetApp Volumes，或完整控制的 Cloud Volumes ONTAP。</div></div>
+        <div class="vc"><span class="k">冷数据</span><div class="t">FabricPool</div><div class="d">按策略和冷却期下沉，StorageGRID 不收分层费用。</div></div>
+        <div class="vc"><span class="k">算力</span><div class="t">FlexCache</div><div class="d">云上计算读本地数据，不用整体拷贝。</div></div>
+        <div class="vc"><span class="k">迁移</span><div class="t">SnapMirror · Data Migrator</div><div class="d">新 ONTAP 块级复制，其他来源文件级迁移。</div></div>
+      </div>
+      <div class="g23" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>对跨国制造企业的意义</h3>
+          <div class="li ok"><b>新工厂快速投产</b>：没有机房也能用云上 ONTAP 先跑起来</div>
+          <div class="li ok"><b>项目高峰不卡算力</b>：仿真和分析临时上云，数据留在本地</div>
+          <div class="li ok"><b>全闪只放热数据</b>：多年的旧图纸与影像自动下沉</div>
+          <div class="li ok"><b>各地规则各自满足</b>：按区域选服务和副本位置</div>
+        </div>
+        <div class="panel tint an" style="--d:.24s">
+          <h3>参考资料</h3>
+          <div class="li">NetApp 文档：Amazon FSx for NetApp ONTAP 概述；Cloud Volumes ONTAP 中的 FlexCache</div>
+          <div class="li">NetApp Cloud Tiering 概述与技术常见问题</div>
+          <div class="li">NetApp Data Migrator：支持矩阵；选择 Data Migrator 还是 SnapMirror</div>
+          <div class="li">Microsoft Azure NetApp Files 文档；Google Cloud NetApp Volumes 功能文档</div>
+          <p class="note">云服务的功能、区域与价格持续变化，以云厂商与 NetApp 当前文档为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  // 网址带幕号：刷新后停在当前幕，也能直接分享某一幕。replaceState 不新增浏览记录，返回键仍回到上一个页面
+  try{ history.replaceState(null, '', '#scene-' + (idx+1)); }catch(e){}
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+const li = (arr, cls)=> arr.map(t=> '<div class="li' + (cls ? ' ' + cls : '') + '">' + t + '</div>').join('');
+
+/* ═══════════ 幕 2 · 四种用法 ═══════════ */
+const USE = {
+  tier:{w:'本地全闪被多年不再访问的数据占满。把冷数据块移到对象存储，性能层只留活跃数据，应用看到的目录不变。', c:['多年的 PLM 图纸与工艺文件','历史质检影像','已结项的研发数据'], k:['FabricPool 分层策略与冷却期','StorageGRID 或公有云对象存储'], go:6},
+  burst:{w:'项目高峰期本地算力不够，但数据量大、不方便整体搬上云。云上计算节点通过缓存按需读取本地数据。', c:['新车型 CAE 仿真高峰','产品渲染与可视化','月末批量分析'], k:['FlexCache 缓存卷','FSx for ONTAP、Cloud Volumes ONTAP 等作为缓存'], go:9},
+  mig:{w:'把某些工作负载整体搬到云上运行，例如海外新工厂直接在云上起步，或把文件服务从老 NAS 迁到云上。', c:['海外新工厂的文件与应用','总部老 NAS 退役','云上开发测试环境'], k:['SnapMirror（ONTAP 9.10.1 及以上）','NetApp Data Migrator（其他来源）'], go:11},
+  dr:{w:'不再自建第二个机房，把容灾副本放到云上；平时用容灾环境跑测试和分析。', c:['海外工厂的容灾站点','总部核心系统的异地副本','跨云的第二份数据'], k:['SnapMirror 复制到云上 ONTAP','跨区域、跨云复制'], go:13}
+};
+$$('[data-use]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-use', b); const d = USE[b.dataset.use];
+  $('#useWhat').textContent = d.w; $('#useCase').innerHTML = li(d.c,'ok'); $('#useCap').innerHTML = li(d.k); $('#useGo').dataset.go = d.go;
+}));
+$('#useGo').addEventListener('click', e=> go(+e.currentTarget.dataset.go));
+
+/* ═══════════ 幕 3 · 海外工厂形态 ═══════════ */
+const FAC = {
+  big:{t:'大型工厂：本地为主，云做补充', b:'有机房和本地 IT 团队，生产系统跑在本地 ONTAP 上。云承担容灾副本、冷数据分层和高峰算力。', on:[1,1,1], n:'本地承担生产，云承担容灾、分层与算力'},
+  mid:{t:'中型工厂：小本地 + 云备份', b:'机房小、IT 人员少。本地保留产线必需的数据和系统，备份和冷数据放到总部或云上对象存储。', on:[1,0,1], n:'本地承担生产，对象存储承担备份与冷数据'},
+  small:{t:'新建或小型工厂：云为主', b:'没有机房，文件服务和应用直接跑在云上 ONTAP 服务里；产线边缘只保留必要的缓存。规模长大后可把数据用 SnapMirror 搬回本地。', on:[0,1,1], n:'生产放在云上，对象存储承担备份'}
+};
+$$('[data-fac]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-fac', b); const d = FAC[b.dataset.fac];
+  const box = (x,t,s,on,c)=> '<g opacity="'+(on?1:.25)+'"><rect x="'+x+'" y="60" width="170" height="100" rx="13" fill="'+(on?c:'#fff')+'" stroke="#c9d4e6"/><text x="'+(x+85)+'" y="100" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">'+t+'</text><text x="'+(x+85)+'" y="124" text-anchor="middle" font-size="11.5" fill="#5c6a8a">'+s+'</text></g>';
+  let h = box(20,'本地 ONTAP','生产系统',d.on[0],'#eaf2fd') + box(225,'云上 ONTAP','文件 · 应用 · 容灾',d.on[1],'#f3f0fd') + box(430,'对象存储','备份 · 冷数据',d.on[2],'#f0faf5');
+  h += '<path d="M190 110 L225 110" stroke="#8d97b2" stroke-width="2"/><path d="M395 110 L430 110" stroke="#8d97b2" stroke-width="2"/>';
+  h += '<text x="310" y="200" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0e9a62">'+d.n+'</text>';
+  $('#facSvg').innerHTML = h; $('#facTitle').textContent = d.t; $('#facBody').textContent = d.b;
+}));
+
+/* ═══════════ 幕 4 · 服务对照高亮 ═══════════ */
+$$('table.svc thead th[data-c]').forEach(th=> th.addEventListener('click', ()=>{
+  const c = th.dataset.c, on = !th.classList.contains('pick');
+  $$('table.svc [data-c]').forEach(x=> x.classList.toggle('pick', on && x.dataset.c===c));
+}));
+
+/* ═══════════ 幕 5 · 选型决策器 ═══════════ */
+const NAME = {aws:'FSx for NetApp ONTAP', az:'Azure NetApp Files', gcp:'Google Cloud NetApp Volumes'};
+const q = {c:'aws', m:'cloud', f:'no'};
+function drawQ(){
+  let r, w, n = [];
+  if(q.m==='self'){ r = 'Cloud Volumes ONTAP'; w = '需要完整的 ONTAP 控制权，由自己的团队运维；三朵云都可部署，功能与本地 ONTAP 一致。'; n.push('要自己负责虚拟机、升级与高可用配置'); if(q.f==='yes') n.push('FlexCache 需在 Cloud Volumes ONTAP 上激活许可'); }
+  else if(q.f==='yes' && q.c==='az'){ r = 'Azure NetApp Files 缓存卷'; w = 'Azure NetApp Files 提供缓存卷，源可以是本地 ONTAP，读取未命中时从源拉取，新写入异步回写源。'; n.push('发布状态（预览或正式）在 Azure 各文档中说法不一，以 Azure 当前文档为准'); n.push('需要 ExpressRoute 或 VPN；源卷使用率需低于 80%'); n.push('需要完整 FlexCache 功能控制时，也可在 Azure 上部署 Cloud Volumes ONTAP'); }
+  else { r = NAME[q.c]; w = '由云厂商全托管并提供支持，与本地 ONTAP 之间可用 SnapMirror。';
+    if(q.c==='aws') n.push('技术支持通过 AWS 支持中心受理');
+    if(q.c==='az') n.push('从本地迁入用迁移助手，基于 SnapMirror，源需 ONTAP 9.10.0 及以上');
+    if(q.c==='gcp' && q.f==='yes') n.push('缓存本地卷为名单制 GA，限 Premium 与 Extreme 级别，需先申请');
+    if(q.c==='gcp') n.push('iSCSI、NVMe/TCP 与 S3 多协议在 Flex Unified 的相应模式下提供');
+    if(q.f==='yes' && q.c==='aws') n.push('FSx for ONTAP 支持 FlexCache');
+  }
+  n.push('目标区域是否提供该服务和所需级别，以云厂商区域列表为准');
+  $('#qRes').textContent = r; $('#qWhy').textContent = w; $('#qNote').innerHTML = li(n,'warn');
+}
+[['data-qc','c'],['data-qm','m'],['data-qf','f']].forEach(([a,k])=> $$('['+a+']').forEach(b=> b.addEventListener('click', ()=>{ toggleOn(a,b); q[k] = b.getAttribute(a); drawQ(); })));
+
+/* ═══════════ 幕 6 · 分层策略 ═══════════ */
+const TP = {
+  none:{t:'none：不分层', b:['任何数据都不移到对象存储','适合对延迟极敏感、不允许任何取回延迟的卷'], hot:[1,1,1,1,1,1,1,1], snap:[1,1]},
+  snap:{t:'snapshot-only：只分层快照独占的冷块', b:['只移动不与活动文件系统共享的冷快照块','默认冷却期 2 天','活动数据不受影响，是最稳妥的起点'], hot:[1,1,1,1,1,1,1,1], snap:[0,0]},
+  auto:{t:'auto：冷的快照块和冷的用户数据', b:['快照块和用户数据冷却后都会分层','默认冷却期 31 天','适合大多数文件共享与归档类卷'], hot:[1,1,1,0,1,0,0,1], snap:[0,0]},
+  all:{t:'all：所有数据都视为冷数据', b:['新写入的数据立即分层，已有的块 48 小时后变冷','读取的数据不写回本地','适合纯归档卷；要注意对 SnapMirror 和备份的影响'], hot:[0,0,0,0,0,0,0,0], snap:[0,0]}
+};
+$$('[data-tp]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-tp', b); const d = TP[b.dataset.tp];
+  let h = '<rect x="20" y="20" width="370" height="110" rx="12" fill="#eaf2fd" stroke="#93b6e4"/><text x="34" y="42" font-size="12.5" font-weight="780" fill="#123a7a">本地性能层</text>'
+        + '<rect x="420" y="20" width="180" height="180" rx="12" fill="#f0faf5" stroke="rgba(14,154,98,.5)"/><text x="434" y="42" font-size="12.5" font-weight="780" fill="#0e7a4e">对象存储</text>'
+        + '<rect x="20" y="150" width="370" height="50" rx="12" fill="#f5f8fd" stroke="#c9d4e6"/><text x="34" y="171" font-size="12" font-weight="750" fill="#5c6a8a">快照独占块</text>';
+  let ox = 0;
+  d.hot.forEach((hot,i)=>{
+    const x = hot ? 34 + i*44 : 434 + (ox%4)*40, y = hot ? 58 : 58 + Math.floor(ox/4)*40;
+    if(!hot) ox++;
+    h += '<rect x="'+x+'" y="'+y+'" width="34" height="30" rx="6" fill="'+(i===3||i===5||i===6?'#b9c6dd':'#0067c5')+'" opacity=".8"/>';
+  });
+  d.snap.forEach((s,i)=>{
+    const x = s ? 130 + i*44 : 434 + (ox%4)*40, y = s ? 160 : 58 + Math.floor(ox/4)*40;
+    if(!s) ox++;
+    h += '<rect x="'+x+'" y="'+y+'" width="34" height="30" rx="6" fill="#6a5ad4" opacity=".75"/>';
+  });
+  h += '<text x="20" y="216" font-size="11" fill="#8d97b2">蓝：用户数据（浅色为冷） · 紫：快照独占块</text>';
+  $('#tpSvg').innerHTML = h; $('#tpTitle').textContent = d.t; $('#tpBody').innerHTML = li(d.b);
+}));
+
+/* ═══════════ 幕 7 · 聚合使用率 ═══════════ */
+function drawAg(){
+  const u = +$('#agUse').value; $('#agUseV').textContent = u + '%';
+  let h = '<rect x="20" y="30" width="580" height="34" rx="8" fill="#f5f8fd" stroke="#c9d4e6"/>'
+        + '<rect x="20" y="30" width="'+(580*u/100)+'" height="34" rx="8" fill="'+(u>70?'#d5820f':u>50?'#0c8e86':'#93b6e4')+'" opacity=".75"/>';
+  [50,70].forEach(t=>{ const x = 20+580*t/100; h += '<path d="M'+x+' 22 L'+x+' 72" stroke="#152341" stroke-dasharray="3 3"/><text x="'+x+'" y="90" text-anchor="middle" font-size="11.5" font-weight="700" fill="#152341">'+t+'%</text>'; });
+  $('#agSvg').innerHTML = h;
+  const r = $('#agRes');
+  if(u<=50){ r.className='verdict ok'; r.innerHTML='<b>50% 以下</b>：本地空间宽裕，snapshot-only 与 auto 策略暂不分层。'; }
+  else if(u<=70){ r.className='verdict ok'; r.innerHTML='<b>50%–70%</b>：开始分层冷数据；读到已分层的数据时，变热的块在空间允许时写回本地。'; }
+  else { r.className='verdict warn'; r.innerHTML='<b>70% 以上</b>：已分层的数据被读取时直接从对象存储读，不再写回本地，避免把本地写满。'; }
+}
+$('#agUse').addEventListener('input', drawAg); drawAg();
+
+/* ═══════════ 幕 9 · 云上突发 ═══════════ */
+let bsT = null;
+function drawBs(p){
+  const nodes = 6;
+  let h = '<rect x="20" y="70" width="160" height="90" rx="13" fill="#eaf2fd" stroke="#93b6e4"/><text x="100" y="106" text-anchor="middle" font-size="13.5" font-weight="780" fill="#123a7a">本地源卷</text><text x="100" y="128" text-anchor="middle" font-size="11.5" fill="#5c6a8a">模型与仿真数据</text>'
+        + '<path d="M180 115 L270 115" stroke="'+(p<1?'#0067c5':'#c9d4e6')+'" stroke-width="2.6" stroke-dasharray="8 6" class="'+(p>0&&p<1?'flowp':'')+'"/>'
+        + '<text x="225" y="104" text-anchor="middle" font-size="10.5" fill="#5c6a8a">首次读取时拉取</text>'
+        + '<rect x="270" y="60" width="150" height="110" rx="13" fill="#f3f0fd" stroke="#6a5ad4"/><text x="345" y="88" text-anchor="middle" font-size="13" font-weight="780" fill="#6a5ad4">云上缓存卷</text>'
+        + '<rect x="290" y="104" width="110" height="20" rx="6" fill="#fff" stroke="#c9d4e6"/><rect x="290" y="104" width="'+(110*p)+'" height="20" rx="6" fill="#6a5ad4" opacity=".6"/>'
+        + '<text x="345" y="148" text-anchor="middle" font-size="11.5" fill="#5c6a8a">缓存命中 '+Math.round(p*100)+'%</text>';
+  for(let i=0;i<nodes;i++){ const x = 450 + (i%3)*52, y = 64 + Math.floor(i/3)*54; h += '<rect x="'+x+'" y="'+y+'" width="44" height="44" rx="8" fill="'+(p>0?'#fff4e5':'#fff')+'" stroke="'+(p>0?'#d5820f':'#c9d4e6')+'"/><text x="'+(x+22)+'" y="'+(y+27)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="#152341">计算</text>'; }
+  h += '<path d="M420 115 L450 115" stroke="#d5820f" stroke-width="2.4"/>';
+  h += '<text x="310" y="205" text-anchor="middle" font-size="12" font-weight="700" fill="'+(p>=1?'#0e9a62':'#5c6a8a')+'">'+(p===0?'云上计算节点就绪，等待作业':p<1?'首轮读取：未命中的数据从本地拉取':'后续读取几乎全部命中缓存，跨网流量很少')+'</text>';
+  $('#bsSvg').innerHTML = h;
+  $('#bsState').textContent = p===0 ? '' : p<1 ? '缓存逐步变热' : '作业结束可直接删除缓存与计算节点';
+}
+$('#bsRun').addEventListener('click', ()=>{ clearInterval(bsT); let p = 0; drawBs(0); bsT = setInterval(()=>{ p = Math.min(1, p+.1); drawBs(p); if(p>=1) clearInterval(bsT); }, 260); });
+drawBs(0);
+
+/* ═══════════ 幕 11 · 迁移路径矩阵 ═══════════ */
+const SM = 'SnapMirror', DM = 'NetApp Data Migrator';
+const MAT = { o10:{fsx:SM, anf:SM, gcnv:SM, flex:DM, cvo:SM}, o9:{fsx:DM, anf:DM, gcnv:DM, flex:DM, cvo:DM}, nn:{fsx:DM, anf:DM, gcnv:DM, flex:DM, cvo:DM}, np:{fsx:DM, anf:DM, gcnv:DM, flex:DM, cvo:DM} };
+const mq = {s:'o10', t:'fsx'};
+function drawM(){
+  const r = MAT[mq.s][mq.t]; $('#mRes').textContent = r;
+  let w;
+  if(r===SM) w = mq.t==='anf' ? '源为 ONTAP 9.10.1 及以上，用 SnapMirror；在 Azure NetApp Files 上通过迁移助手建立关系，保留快照与元数据。' : '源为 ONTAP 9.10.1 及以上，用 SnapMirror 块级复制，保留快照和存储效率，增量同步后割接。';
+  else if(mq.s==='o10') w = 'NetApp Volumes Flex 这一目标在选择表中推荐使用 Data Migrator，即使源是较新的 ONTAP。';
+  else if(mq.s==='o9') w = 'ONTAP 9.9.1 及更早的版本，选择表推荐用 Data Migrator 做文件级迁移；也可以先把源升级到 9.10.1 以上再用 SnapMirror。';
+  else if(mq.s==='nn') w = '非 NetApp 存储没有 SnapMirror，用 Data Migrator 按 NFS / SMB 文件级迁移。';
+  else w = '不需要保留权限信息时，选择表对所有目标都推荐 Data Migrator。';
+  $('#mWhy').textContent = w;
+}
+[['data-ms','s'],['data-mt','t']].forEach(([a,k])=> $$('['+a+']').forEach(b=> b.addEventListener('click', ()=>{ toggleOn(a,b); mq[k] = b.getAttribute(a); drawM(); })));
+
+/* ═══════════ 幕 15 · 区域 ═══════════ */
+const RG = {
+  apac:{t:'亚太', b:['工厂分布在多个国家时，按国家分别确认数据保护法规与出境要求','选离工厂最近、提供所需服务的区域，降低复制和缓存的延迟','容灾副本可以放在同一国家的另一个区域，或经批准的邻近区域']},
+  jp:{t:'日本', b:['三大云在日本都有东京与大阪两个区域，适合在国内做跨区域容灾','确认所需服务与服务级别在两个区域都提供','与总部之间的复制按企业的数据出境制度审批']},
+  eu:{t:'欧洲', b:['个人数据受欧盟 GDPR 约束，数据存放与跨境传输需法务确认','优先选择欧盟境内的区域，容灾副本也留在欧盟内','部分云厂商提供面向欧洲的主权云，所需服务是否可用以云厂商和 NetApp 当前文档为准']},
+  cn:{t:'中国', b:['中国区的公有云由当地运营方运营，服务与全球区域不同，以云厂商中国区当前的服务列表为准','数据出境需按国内法规办理，与海外工厂之间的复制要事先评估','在国内以本地 ONTAP 与 StorageGRID 为主时，本页的分层、备份与迁移方法同样适用']}
+};
+$$('[data-rg]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-rg', b); const d = RG[b.dataset.rg]; $('#rgTitle').textContent = d.t; $('#rgBody').innerHTML = li(d.b); }));
+
+/* ═══════════ 幕 16 · 成本构成 ═══════════ */
+function drawCost(){
+  const items = $$('#costChk input:checked').map(x=> x.dataset.cost.split('|'));
+  $('#costList').innerHTML = items.length ? items.map(([t,who])=> '<div class="li"><b>'+t.split('：')[0]+'</b>：'+t.split('：')[1]+' <span class="tag n">'+who+'</span></div>').join('')
+    : '<p style="font-size:13px;color:var(--dim)">勾选左侧用到的部分。</p>';
+}
+$$('#costChk input').forEach(x=> x.addEventListener('change', drawCost)); drawCost();
+
+/* ═══════════ 幕 17 · 方案自检 ═══════════ */
+const boxes = $$('#chk input[type=checkbox]');
+function drawChk(){
+  const miss = boxes.filter(b=> !b.checked);
+  $('#chkScore').textContent = (boxes.length - miss.length) + ' / ' + boxes.length;
+  $('#chkGaps').innerHTML = miss.length
+    ? miss.map(b=> '<div class="gapi" data-go="'+b.dataset.go+'">'+b.dataset.gap+'</div>').join('')
+    : '<div class="gapi ok">十项都已确认，可以进入试点。</div>';
+  $$('#chkGaps [data-go]').forEach(g=> g.addEventListener('click', ()=> go(+g.dataset.go)));
+}
+boxes.forEach(b=> b.addEventListener('change', drawChk)); drawChk();
+
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '云上突发') setTimeout(()=> $('#bsRun').click(), 500);
+}
+
+/* 初始化 */
+// 按网址里的幕号打开：认 #scene-5，也认 #5、#05；超出范围时打开封面
+function sceneFromHash(){
+  const m = /^#(?:scene-)?(\d+)$/.exec(location.hash);
+  const n = m ? +m[1] : 0;
+  return n >= 1 && n <= N ? n-1 : 0;
+}
+// 只响应幕号格式的网址，页面里其他 #锚点 不会把人带回封面
+window.addEventListener('hashchange', ()=>{ if(/^#(?:scene-)?\d+$/.test(location.hash)) go(sceneFromHash()); });
+go(sceneFromHash(), true);
+})();
+</script>
+</body>
+</html>

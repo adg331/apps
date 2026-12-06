@@ -386,7 +386,7 @@ var _hmt = _hmt || [];
 
   <section class="grp closed" id="g-data" aria-labelledby="g-data-t">
     <div class="sec-head">
-      <h2 id="g-data-t"><button class="grp-btn" type="button" aria-expanded="false" aria-controls="g-data-list">AI 数据管理与智能运维<span class="cnt">8</span></button></h2>
+      <h2 id="g-data-t"><button class="grp-btn" type="button" aria-expanded="false" aria-controls="g-data-list">AI 数据管理与智能运维<span class="cnt">9</span></button></h2>
       <span class="mono">DATA · AGENTS · OPS</span>
     </div>
 
@@ -493,6 +493,20 @@ var _hmt = _hmt || [];
           <div class="acts">
             <a class="act demo" href="./k8s-data/" target="_blank" rel="noopener" aria-label="交互演示：容器与 AI 智能体数据底座（在新标签页打开）">交互演示</a>
             <button class="act vid" type="button" data-video="./k8s-data/k8s-deep.mp4" data-title="容器与 AI 智能体数据底座">视频解说</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="slot" id="bay26">
+        <div class="addr mono"><b>Bay 26</b><span class="tag">工业视觉</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/vision-qc-preview.svg" alt="产线边缘、中心 ONTAP、GPU 训练与 StorageGRID 组成的质检数据闭环示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>工业视觉 AI 质检数据链路</h3>
+          <p>19 幕：沿一张质检图像的路线配存储，边缘 ONTAP Select 断网缓冲与回传带宽估算、FlexCache 模型下发，中心 NAS 与 S3 同一份数据、快照与 FlexClone 管数据集版本、难例回流，StorageGRID 按大小与时间分层、判定记录对象锁定；含容量估算、分阶段落地与方案自检。</p>
+          <div class="acts">
+            <a class="act demo" href="./vision-qc/" target="_blank" rel="noopener" aria-label="交互演示：工业视觉 AI 质检数据链路（在新标签页打开）">交互演示</a>
           </div>
         </div>
       </article>
@@ -625,7 +639,7 @@ var _hmt = _hmt || [];
 
   <section class="grp closed" id="g-protect" aria-labelledby="g-protect-t">
     <div class="sec-head">
-      <h2 id="g-protect-t"><button class="grp-btn" type="button" aria-expanded="false" aria-controls="g-protect-list">数据保护与安全<span class="cnt">5</span></button></h2>
+      <h2 id="g-protect-t"><button class="grp-btn" type="button" aria-expanded="false" aria-controls="g-protect-list">数据保护与安全<span class="cnt">6</span></button></h2>
       <span class="mono">DATA PROTECTION · SECURITY</span>
     </div>
 
@@ -705,12 +719,26 @@ var _hmt = _hmt || [];
           </div>
         </div>
       </article>
+
+      <article class="slot" id="bay24">
+        <div class="addr mono"><b>Bay 24</b><span class="tag">备份与磁带</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/backup-tape-preview.svg" alt="生产 ONTAP 数据分层保护到锁定快照、SnapMirror 二级副本、对象备份 DataLock 和出库离线磁带的示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>分层备份与磁带归档</h3>
+          <p>19 幕：按 3-2-1-1-0 设计备份，讲清五类事故分别从哪一层恢复，快照锁定、SnapMirror 扇出与级联、对象备份 DataLock 与四种不可变副本；磁带部分对照 dump 与 SMTape、三种接入拓扑、LTO 容量估算与轮换出库；以及按制造业数据类型定保留期、恢复演练和方案自检。</p>
+          <div class="acts">
+            <a class="act demo" href="./backup-tape/" target="_blank" rel="noopener" aria-label="交互演示：分层备份与磁带归档（在新标签页打开）">交互演示</a>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 
   <section class="grp closed" id="g-ontap" aria-labelledby="g-ontap-t">
     <div class="sec-head">
-      <h2 id="g-ontap-t"><button class="grp-btn" type="button" aria-expanded="false" aria-controls="g-ontap-list">企业负载与 ONTAP 版本<span class="cnt">4</span></button></h2>
+      <h2 id="g-ontap-t"><button class="grp-btn" type="button" aria-expanded="false" aria-controls="g-ontap-list">企业负载与 ONTAP 版本<span class="cnt">8</span></button></h2>
       <span class="mono">ONTAP · ENTERPRISE WORKLOADS</span>
     </div>
 
@@ -772,6 +800,62 @@ var _hmt = _hmt || [];
           <div class="acts">
             <a class="act demo" href="./san-db/" target="_blank" rel="noopener" aria-label="交互演示：关键业务块存储与数据库（在新标签页打开）">交互演示</a>
             <button class="act vid" type="button" data-video="./san-db/db-deep.mp4" data-title="关键业务块存储与数据库">视频解说</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="slot" id="bay25">
+        <div class="addr mono"><b>Bay 25</b><span class="tag">换代与迁移</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/storage-refresh-preview.svg" alt="老 ONTAP、第三方 SAN 和第三方 NAS 分别经 ARL 与 vol move、FLI、XCP 迁移到新 ONTAP 的示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>存储换代与数据迁移</h3>
+          <p>19 幕：按「从哪来、迁什么」选迁移路径的决策器；ONTAP 之间用 ARL、vol move、SVM 迁移与 SnapMirror 换代，第三方 SAN 用 FLI 在线或离线导入，第三方 NAS 用 XCP 增量同步；按制造业排程定割接窗口、分批顺序与回退方案，含 FLI 工作量估算与迁移前自检。</p>
+          <div class="acts">
+            <a class="act demo" href="./storage-refresh/" target="_blank" rel="noopener" aria-label="交互演示：存储换代与数据迁移（在新标签页打开）">交互演示</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="slot" id="bay27">
+        <div class="addr mono"><b>Bay 27</b><span class="tag">混合云</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/hybrid-cloud-preview.svg" alt="本地 ONTAP 与 AWS、Azure、Google Cloud 上的 ONTAP 服务相连，冷数据分层到对象存储的示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>混合云 ONTAP</h3>
+          <p>19 幕：FSx for ONTAP、Azure NetApp Files、Google Cloud NetApp Volumes 与 Cloud Volumes ONTAP 对照和选型决策器；FabricPool 分层策略、使用率阈值与分层费用，FlexCache 云上算力突发与网络规划；按来源选 SnapMirror 或 Data Migrator 迁移上云；亚太、日本、欧洲的区域与合规要点、成本构成与方案自检。</p>
+          <div class="acts">
+            <a class="act demo" href="./hybrid-cloud/" target="_blank" rel="noopener" aria-label="交互演示：混合云 ONTAP（在新标签页打开）">交互演示</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="slot" id="bay28">
+        <div class="addr mono"><b>Bay 28</b><span class="tag">效率与 TCO</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/efficiency-tco-preview.svg" alt="逻辑数据经去重压缩后占用更少物理容量，老设备整合与五年累计成本对比的示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>容量效率、能耗与总拥有成本</h3>
+          <p>19 幕：2026 年闪存与内存涨价背景；写入路径上的去重、压缩与合并动画，温度敏感存储效率，快照与克隆、精简配置的容量对比，看懂效率比的口径；冷数据下沉与老设备整合；能耗计算器、可持续性仪表板与三条评分规则；有效容量换算、五年总拥有成本对比、评估步骤与方案自检。计算器均按使用者填入的设备数据计算。</p>
+          <div class="acts">
+            <a class="act demo" href="./efficiency-tco/" target="_blank" rel="noopener" aria-label="交互演示：容量效率、能耗与总拥有成本（在新标签页打开）">交互演示</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="slot" id="bay29">
+        <div class="addr mono"><b>Bay 29</b><span class="tag">全球研发协同</span><span class="state">在线</span></div>
+        <div class="visual">
+          <img src="./assets/global-collab-preview.svg" alt="上海源卷与东京、慕尼黑、泰国工厂和云上缓存之间就近读取同一份数据的示意图" width="800" height="450" loading="lazy">
+        </div>
+        <div class="body">
+          <h3>全球研发协同</h3>
+          <p>19 幕：跨洲打开装配体的时延账，PLM 自带多站点机制与 FlexCache 的分工；FlexCache 原理、write-around 与 write-back、全局文件锁的收益与代价、源卷与缓存的功能边界；源卷拓扑、预热窗口、源站故障自动切换、安全与数据范围控制、云上缓存站点；含团队等待时间估算、分阶段落地与方案自检。</p>
+          <div class="acts">
+            <a class="act demo" href="./global-collab/" target="_blank" rel="noopener" aria-label="交互演示：全球研发协同（在新标签页打开）">交互演示</a>
           </div>
         </div>
       </article>
@@ -1136,7 +1220,7 @@ if (renderer) {
   <header><h2 id="wnTitle">更新记录<small>WHAT'S NEW</small></h2><span class="legend" aria-hidden="true"><span class="lg"><i class="update"></i>更新</span><span class="lg"><i class="new"></i>新增</span></span><button class="x" type="button" aria-label="关闭更新记录">✕</button></header>
   <div class="wlist" id="wnList"></div>
 </dialog>
-<script src="./assets/changelog.js?v=2026-12-06.2"></script>
+<script src="./assets/changelog.js?v=2026-12-06.3"></script>
 <script>
 /* ══ 头图右侧统计：数字取自页面本身与更新记录，不用手工维护 ══ */
 (() => {

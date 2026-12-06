@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>容量效率、能耗与总拥有成本 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip;min-height:0}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+
+.vc.jmp{cursor:pointer}
+.vc .go2{font-size:11.5px;color:var(--blue);font-weight:650;margin-top:8px}
+.res .rt{font-size:19px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ckgrid label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);cursor:pointer}
+.ckgrid input{accent-color:var(--blue)}
+.verdict{font-size:13.2px;border-radius:11px;padding:11px 14px;line-height:1.65}
+.verdict.ok{background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.3);color:#0b7a4e}
+.verdict.warn{background:rgba(213,130,15,.08);border:1px solid rgba(213,130,15,.3);color:#9a5d08}
+.verdict.no{background:rgba(211,58,92,.07);border:1px solid rgba(211,58,92,.28);color:#a3283b}
+.verdict b{font-size:14px}
+.flowp{animation:flow 1.1s linear infinite}
+.rg{grid-template-columns:120px 1fr 96px}
+.rg2{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;font-size:12.5px;color:var(--dim);margin-bottom:8px}
+.rg2 input{width:100%;font:inherit;font-family:var(--mono);padding:5px 8px;border:1px solid var(--line2);border-radius:8px;text-align:right;color:var(--ink);background:var(--panel)}
+</style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  if (location.hostname !== "adg331.github.io") return;   // 只统计线上访问，本地预览不上报
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?0a7443d4f6cacdefbb3711234e999137";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>容量效率、能耗与总拥有成本</b><span>EFFICIENCY · ENERGY · TCO</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">EFFICIENCY · ENERGY · TCO</span></div>
+          <div class="big an" style="--d:.14s">容量效率<br>能耗与总拥有成本</div>
+          <div class="sub an" style="--d:.26s">少放几台设备，比任何节能措施都有效</div>
+          <p class="desc an" style="--d:.34s">数据写入前先压缩、再去重、再合并，快照和克隆不复制数据，冷数据下沉到对象存储，老设备整合到一套系统里。存储占用的机柜、电力和制冷随之下降。本页讲这些机制怎么起作用，再用你自己的设备数据算一笔能耗与五年总拥有成本的账。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="4">效率机制</div>
+            <div class="chip" data-jump="9">分层与整合</div>
+            <div class="chip" data-jump="11">能耗与碳</div>
+            <div class="chip" data-jump="14">总拥有成本</div>
+            <div class="chip" data-jump="16">落地</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="逻辑数据经去重、压缩、合并后占用更少的物理容量与机柜">
+            <text x="120" y="40" text-anchor="middle" font-size="13" font-weight="780" fill="#5c6a8a">应用写入的逻辑数据</text>
+            <g><rect x="40" y="70" width="74" height="64" rx="9" fill="#0067c5" opacity="0.8"/><rect x="124" y="70" width="74" height="64" rx="9" fill="#0067c5" opacity="0.8"/><rect x="40" y="146" width="74" height="64" rx="9" fill="#0067c5" opacity="0.55"/><rect x="124" y="146" width="74" height="64" rx="9" fill="#0067c5" opacity="0.8"/><rect x="40" y="222" width="74" height="64" rx="9" fill="#0067c5" opacity="0.8"/><rect x="124" y="222" width="74" height="64" rx="9" fill="#0067c5" opacity="0.55"/><rect x="40" y="298" width="74" height="64" rx="9" fill="#0067c5" opacity="0.8"/><rect x="124" y="298" width="74" height="64" rx="9" fill="#0067c5" opacity="0.55"/></g>
+            <rect x="250" y="70" width="140" height="300" rx="16" fill="#eaf2fd" stroke="#93b6e4"/>
+            <text x="320" y="108" text-anchor="middle" font-size="14" font-weight="800" fill="#123a7a">ONTAP</text>
+            <g font-size="12" font-weight="700" fill="#152341">
+              <rect x="266" y="128" width="108" height="40" rx="9" fill="#fff" stroke="#c9d4e6"/><text x="320" y="153" text-anchor="middle">零块去重</text>
+              <rect x="266" y="180" width="108" height="40" rx="9" fill="#fff" stroke="#c9d4e6"/><text x="320" y="205" text-anchor="middle">内联压缩</text>
+              <rect x="266" y="232" width="108" height="40" rx="9" fill="#fff" stroke="#c9d4e6"/><text x="320" y="257" text-anchor="middle">内联去重</text>
+              <rect x="266" y="284" width="108" height="40" rx="9" fill="#fff" stroke="#c9d4e6"/><text x="320" y="309" text-anchor="middle">压缩合并</text>
+            </g>
+            <text x="520" y="40" text-anchor="middle" font-size="13" font-weight="780" fill="#5c6a8a">落到盘上的物理数据</text>
+            <g class="cv-ok">
+              <rect x="450" y="70" width="140" height="300" rx="14" fill="#fff" stroke="#c9d4e6" stroke-dasharray="5 4"/>
+              <text x="520" y="230" text-anchor="middle" font-size="12.5" fill="#8d97b2">整合前：多台老设备</text>
+              <g fill="#b9c6dd"><rect x="466" y="86" width="108" height="44" rx="7"/><rect x="466" y="138" width="108" height="44" rx="7"/><rect x="466" y="250" width="108" height="44" rx="7"/><rect x="466" y="302" width="108" height="44" rx="7"/></g>
+            </g>
+            <g class="cv-f">
+              <rect x="450" y="70" width="140" height="300" rx="14" fill="#fff" stroke="#c9d4e6" stroke-dasharray="5 4"/>
+              <rect x="466" y="282" width="108" height="64" rx="7" fill="#0e9a62" opacity=".7"/>
+              <text x="520" y="318" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">新系统</text>
+              <text x="520" y="190" text-anchor="middle" font-size="13" font-weight="800" fill="#0e9a62">腾出的机柜</text>
+              <text x="520" y="212" text-anchor="middle" font-size="12" fill="#5c6a8a">电力 · 制冷 · 空间</text>
+            </g>
+            <path d="M200 220 L250 220" stroke="#0067c5" stroke-width="2.6" stroke-dasharray="8 6" class="flowp"/>
+            <path d="M390 220 L450 220" stroke="#0e9a62" stroke-width="2.6" stroke-dasharray="8 6" class="flowp"/>
+            <rect x="60" y="400" width="520" height="50" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="320" y="431" text-anchor="middle" font-size="13" font-weight="780" fill="#152341">逻辑容量 / 物理容量 = 数据缩减比</text>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>4 KB</b><span>内联去重的块粒度</span></div>
+        <div class="kpi v"><b>9.8</b><span>ONTAP 起提供温度敏感存储效率</span></div>
+        <div class="kpi t"><b>默认开启</b><span>AFF 上的去重、压缩、合并与精简配置</span></div>
+        <div class="kpi g"><b>3 条规则</b><span>可持续性评分：进风温度 · 容量利用率 · 钛金电源</span></div>
+        <div class="kpi o"><b>你的数据</b><span>能耗与总拥有成本按你填入的设备值计算</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 1 · 总览 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="总览">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>Overview</span></div>
+        <h1>先看机制，再算账：<span class="g">两个计算器都用你的数据</span></h1>
+        <p class="lead">点击卡片跳转。本页的计算器不内置任何型号的功耗或价格，默认值只是示例，请换成设备铭牌、实测值或报价。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g5 an" style="--d:.12s">
+        <div class="dc" data-jump="2" style="--ac:var(--red)"><div class="hd"><span class="nm">为什么</span><span class="ct">2 幕</span></div><ul><li>三重压力</li><li>总拥有成本由什么组成</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="4" style="--ac:var(--blue)"><div class="hd"><span class="nm">效率机制</span><span class="ct">5 幕</span></div><ul><li>写入路径</li><li>温度敏感效率</li><li>快照与克隆</li><li>精简配置</li><li>看懂效率比</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="9" style="--ac:var(--green)"><div class="hd"><span class="nm">分层与整合</span><span class="ct">2 幕</span></div><ul><li>冷数据下沉</li><li>整合老设备</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="11" style="--ac:var(--teal)"><div class="hd"><span class="nm">能耗与碳</span><span class="ct">3 幕</span></div><ul><li>能耗计算器</li><li>可持续性仪表板</li><li>三条评分规则</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="14" style="--ac:var(--violet)"><div class="hd"><span class="nm">成本与落地</span><span class="ct">5 幕</span></div><ul><li>有效容量换算</li><li>五年总拥有成本</li><li>评估步骤、自检、总结</li></ul><div class="go">进入 →</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3>与其他展位的分工</h3>
+        <div class="g3">
+          <div class="li"><b>存储效率保证条款</b>：各平台 SAN / NAS 的保证比例，见 <a class="xl" href="../biz-continuity/" target="_blank" rel="noopener">Bay 19 ↗</a></div>
+          <div class="li"><b>冷数据分层到对象存储与公有云</b>：策略与费用，见 <a class="xl" href="../hybrid-cloud/" target="_blank" rel="noopener">Bay 27 ↗</a></div>
+          <div class="li"><b>找出冷数据与无主数据</b>：全厂数据盘点，见 <a class="xl" href="../aide-v1.3/" target="_blank" rel="noopener">Bay 01 ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 三重压力 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="三重压力">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 01</span></div>
+        <h1>数据在涨，机房不涨，<span class="g">报告还要写</span></h1>
+        <p class="lead">制造企业的存储面临三重压力，它们指向同一个答案：用更少的物理设备承载更多的数据。选一项看具体表现。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:13px">
+        <button class="btn on" data-pr="grow" data-toggle-group="pr">容量增长</button>
+        <button class="btn" data-pr="dc" data-toggle-group="pr">机房电力与空间</button>
+        <button class="btn" data-pr="esg" data-toggle-group="pr">ESG 与能耗报告</button>
+      </div>
+      <div class="g2">
+        <div class="panel an" style="--d:.14s"><h3>现场表现</h3><div id="prSig"></div></div>
+        <div class="panel tint an" style="--d:.18s"><h3>存储能做的</h3><div id="prDo"></div></div>
+      </div>
+      <div class="panel an" style="--d:.24s;margin-top:13px">
+        <h3>2026 年的新变量：闪存与内存在涨价 <span class="tag warn">市场数据</span></h3>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 1.4fr;gap:12px;align-items:stretch">
+          <div class="kpi o"><b>+472%</b><span>30 TB 企业级 TLC NVMe，2025 年第 2 季度到 2026 年第 1 季度</span></div>
+          <div class="kpi o"><b>+90～95%</b><span>DRAM 合约价，2026 年第 1 季度环比</span></div>
+          <div class="kpi"><b>2～4 个季度</b><span>硬件交付周期，厂商按两年期预测分配供货（一家企业用户的经验）</span></div>
+          <div style="display:flex;flex-direction:column;justify-content:center">
+            <div class="li ok"><b>省下的每块盘更值钱</b>：缩减、精简配置和冷数据下沉挣出来的有效容量，比多买盘划算</div>
+            <div class="li ok"><b>扩容要提前</b>：按增长预测排采购，留出交付周期</div>
+            <div class="li">AI 数据为什么过半适合放冷层，见 <a class="xl" href="../ai-storage-myths/" target="_blank" rel="noopener">Bay 33 ↗</a></div>
+          </div>
+        </div>
+        <p class="note">依据 SNIA SDC 2026 场次资料《Boring is Brilliant: Building Supply-Resilient Enterprise Storage in a Constrained Flash Market》第 2、9 页；价格数据引用 TrendForce、Counterpoint Research 等机构（截至 2026-08-27），不代表任何具体产品的报价。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · 总拥有成本构成 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="成本构成">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 02</span></div>
+        <h1>采购价只是开头：<span class="g">五年里真正花钱的地方</span></h1>
+        <p class="lead">比较方案时，把整个使用周期的费用都列出来。点击每一项看它和存储效率的关系。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g3 an" style="--d:.12s" id="tcoItems">
+        <div class="vc jmp" data-k="0"><span class="k">一次性</span><div class="t">采购</div><div class="d">控制器、盘柜、盘、软件许可。</div></div>
+        <div class="vc jmp" data-k="1"><span class="k">每年</span><div class="t">电力</div><div class="d">设备功耗 × 运行时长 × 电价。</div></div>
+        <div class="vc jmp" data-k="2"><span class="k">每年</span><div class="t">制冷</div><div class="d">通常用 PUE 把设备电力折算成机房总电力。</div></div>
+        <div class="vc jmp" data-k="3"><span class="k">每年</span><div class="t">机柜空间</div><div class="d">自有机房的面积折旧，或托管机房的机柜租金。</div></div>
+        <div class="vc jmp" data-k="4"><span class="k">每年</span><div class="t">维保与支持</div><div class="d">过保后通常明显上涨。</div></div>
+        <div class="vc jmp" data-k="5"><span class="k">人力与迁移</span><div class="t">运维与换代</div><div class="d">管理多少套系统，下次换代迁移要多久。</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.18s;margin-top:13px">
+        <h3 id="tcoT">采购</h3>
+        <p id="tcoB" style="font-size:13px;color:var(--dim)"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 写入路径 ══════════════════ -->
+  <section class="scene" data-sec="效率机制" data-nav="写入路径">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>效率机制 · 01</span></div>
+        <h1>数据写进盘之前：<span class="g">在内存里先瘦身</span></h1>
+        <p class="lead">AFF 上，零块去重、内联压缩、内联去重、压缩合并依次在数据写入盘之前、在内存中完成，默认开启。按「写入」看八个 4 KB 块经过每一步后还剩多少。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="wpRun">▶ 写入</button>
+            <button class="btn sm" id="wpReset">重置</button>
+            <span class="hint" style="margin-left:auto" id="wpState"></span>
+          </div>
+          <svg viewBox="0 0 620 250" id="wpSvg" style="max-height:310px"></svg>
+          <p class="note">示意：块数与压缩后的大小仅用于说明机制，实际缩减比取决于数据类型。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>四步</h3>
+            <div class="li"><b>① 零块去重</b>：全是 0 的块直接识别掉，不写盘</div>
+            <div class="li"><b>② 内联压缩</b>：把数据压缩成压缩组</div>
+            <div class="li"><b>③ 内联去重</b>：识别重复的块，只保留一份，其余改为引用；可跨同一聚合内的卷</div>
+            <div class="li"><b>④ 压缩合并</b>：把多个不足 4 KB 的压缩片段装进同一个 4 KB 块，不浪费盘上空间</div>
+            <div class="li">此外，精简配置按实际写入分配空间，不预留未使用的容量</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>写入后</h3>
+            <div class="li">后台去重与后处理压缩可按计划或按需再做一遍，进一步缩小占用</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · TSSE ══════════════════ -->
+  <section class="scene" data-sec="效率机制" data-nav="温度敏感效率">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>效率机制 · 02</span></div>
+        <h1>热数据轻压缩，冷数据重压缩：<span class="g">温度敏感存储效率</span></h1>
+        <p class="lead">ONTAP 9.8 起，温度敏感存储效率（TSSE）对热数据用较小的压缩单位，保证访问性能；数据变冷后再用较大的压缩单位，压得更狠。拖动「数据冷却」看变化。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <label class="rg"><span>数据冷却程度</span><input type="range" id="tsT" min="0" max="100" step="1" value="20"><b id="tsTV" class="mono"></b></label>
+          <svg viewBox="0 0 620 200" id="tsSvg" style="max-height:250px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>哪些系统用 TSSE</h3>
+            <div class="li">新建的精简配置 AFF 卷自动启用；厚配置卷不支持</div>
+            <div class="li">C 系列从相应版本起默认启用</div>
+            <div class="li">9.13.1 起加入顺序打包，升级后自动启用；已有数据需手动重新打包</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>新一代平台的做法</h3>
+            <div class="li">AFF A1K、A90、A70、A50、A30，AFF C80、C60、C30，FAS90、FAS70、FAS50 不用 TSSE，改用 CPU 或专用卸载处理器完成存储效率</div>
+            <div class="li">9.15.1 起，这些平台自动启用带顺序打包的压缩</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · 快照与克隆 ══════════════════ -->
+  <section class="scene" data-sec="效率机制" data-nav="快照与克隆">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>效率机制 · 03</span></div>
+        <h1>测试环境要十份数据库：<span class="g">克隆只占变化的部分</span></h1>
+        <p class="lead">FlexClone 基于快照元数据创建可写副本，和源共享数据块，只为元数据和之后的修改占空间。调整份数和修改比例，对比完整拷贝与克隆的占用。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入</h3>
+          <label class="rg"><span>源数据库大小</span><input type="range" id="clSize" min="1" max="50" step="1" value="4"><b id="clSizeV" class="mono"></b></label>
+          <label class="rg"><span>副本份数</span><input type="range" id="clN" min="1" max="30" step="1" value="10"><b id="clNV" class="mono"></b></label>
+          <label class="rg"><span>每份修改比例</span><input type="range" id="clCh" min="1" max="50" step="1" value="5"><b id="clChV" class="mono"></b></label>
+          <svg viewBox="0 0 560 110" id="clSvg" style="width:100%;margin-top:6px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi o"><b id="clFull">—</b><span>完整拷贝占用</span></div>
+            <div class="kpi g"><b id="clClone">—</b><span>FlexClone 占用（约）</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>制造业常见用法</h3>
+            <div class="li ok">ERP 升级前克隆生产库做测试，月结数据原样可用</div>
+            <div class="li ok">MES 新版本在克隆上验证，不影响产线</div>
+            <div class="li ok">质检模型实验用克隆的数据集，见 <a class="xl" href="../vision-qc/" target="_blank" rel="noopener">Bay 26 ↗</a></div>
+            <p class="note">估算忽略元数据开销；修改比例越高，克隆的节省越少。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 精简配置 ══════════════════ -->
+  <section class="scene" data-sec="效率机制" data-nav="精简配置">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>效率机制 · 04</span></div>
+        <h1>分给应用的容量，<span class="g">不等于真正要买的容量</span></h1>
+        <p class="lead">各部门申请容量时习惯多报。精简配置只按实际写入占用空间，物理容量按实际使用加余量来买。拖动滑块看差距。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <label class="rg"><span>已分配给应用</span><input type="range" id="tpAlloc" min="50" max="2000" step="10" value="500"><b id="tpAllocV" class="mono"></b></label>
+          <label class="rg"><span>实际使用比例</span><input type="range" id="tpUse" min="10" max="100" step="1" value="45"><b id="tpUseV" class="mono"></b></label>
+          <label class="rg"><span>预留余量</span><input type="range" id="tpHead" min="10" max="50" step="5" value="25"><b id="tpHeadV" class="mono"></b></label>
+          <svg viewBox="0 0 620 110" id="tpSvg" style="max-height:140px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="tpBuy">—</b><span>精简配置下需要的物理容量</span></div>
+            <div class="kpi g"><b id="tpSave">—</b><span>相比按分配量购买少买</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>要配套的</h3>
+            <div class="li warn">设置容量告警和卷自动扩容，避免聚合被写满</div>
+            <div class="li">按实际增长趋势定期复核，而不是按申请量</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 看懂效率比 ══════════════════ -->
+  <section class="scene" data-sec="效率机制" data-nav="看懂效率比">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>效率机制 · 05</span></div>
+        <h1>同样叫「效率比」，<span class="g">算法可能差好几倍</span></h1>
+        <p class="lead">比较方案或核对效果时，先问清楚分子分母里算了什么。勾选计入的项目，看同一套数据报出的比例怎么变。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s">
+          <h3>同一套系统（示例数据）</h3>
+          <div class="tw" style="box-shadow:none;margin-bottom:12px">
+            <table class="dt"><tbody>
+              <tr><td class="h" style="width:200px">活动数据（逻辑）</td><td>100 TB</td></tr>
+              <tr><td class="h">快照引用的逻辑数据</td><td>200 TB</td></tr>
+              <tr><td class="h">FlexClone 引用的逻辑数据</td><td>150 TB</td></tr>
+              <tr><td class="h">物理占用</td><td>40 TB</td></tr>
+            </tbody></table>
+          </div>
+          <div class="ckgrid">
+            <label><input type="checkbox" id="erSnap">把快照算进逻辑容量</label>
+            <label><input type="checkbox" id="erClone">把克隆算进逻辑容量</label>
+          </div>
+          <div class="kpis" style="margin-top:12px"><div class="kpi v"><b id="erRatio">—</b><span>报出的效率比</span></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>核对时问三个问题</h3>
+            <div class="li"><b>只算数据缩减吗</b>：去重、压缩、合并带来的缩减，和快照、克隆的「省」要分开</div>
+            <div class="li"><b>分母是什么</b>：物理已用、可用容量还是裸容量</div>
+            <div class="li"><b>是什么数据</b>：数据库、虚拟机、文件、影像的缩减比差别很大，已压缩的图像和视频几乎压不动</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>保证条款</h3>
+            <div class="li">各平台按 SAN / NAS 的效率保证比例与适用条件，见 <a class="xl" href="../biz-continuity/" target="_blank" rel="noopener">Bay 19 ↗</a>；以官方计划条款为准</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 冷数据下沉 ══════════════════ -->
+  <section class="scene" data-sec="分层与整合" data-nav="冷数据下沉">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>分层与整合 · 01</span></div>
+        <h1>全闪只放热数据：<span class="g">冷数据下沉到对象存储</span></h1>
+        <p class="lead">多数企业的存储里，长期没人访问的数据占很大比例。FabricPool 把冷数据块移到对象存储，全闪的容量、功耗和机柜只花在活跃数据上。拖动冷数据比例看性能层能缩小多少。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <label class="rg"><span>总数据量</span><input type="range" id="fpTot" min="20" max="2000" step="10" value="400"><b id="fpTotV" class="mono"></b></label>
+          <label class="rg"><span>冷数据比例</span><input type="range" id="fpCold" min="0" max="90" step="1" value="60"><b id="fpColdV" class="mono"></b></label>
+          <svg viewBox="0 0 620 120" id="fpSvg" style="max-height:150px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="fpHot">—</b><span>留在全闪性能层</span></div>
+            <div class="kpi g"><b id="fpObj">—</b><span>下沉到对象存储</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>先知道有多少冷数据</h3>
+            <div class="li">冷数据比例先用盘点工具实测，见 <a class="xl" href="../aide-v1.3/" target="_blank" rel="noopener">Bay 01 ↗</a></div>
+            <div class="li">分层策略、使用率阈值与分层到公有云的费用，见 <a class="xl" href="../hybrid-cloud/" target="_blank" rel="noopener">Bay 27 ↗</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · 整合老设备 ══════════════════ -->
+  <section class="scene" data-sec="分层与整合" data-nav="整合老设备">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>分层与整合 · 02</span></div>
+        <h1>五套老设备变一套：<span class="g">机柜、电力和管理面一起减少</span></h1>
+        <p class="lead">多年积累下来，不同部门、不同年份买的存储各自占着机柜。把它们整合到一套 ONTAP 上，用 SVM 隔离各部门的数据和权限。填入现有设备的机柜单元数，看能腾出多少空间。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>现有设备（填入你的数值）</h3>
+          <label class="rg"><span>老设备套数</span><input type="range" id="csN" min="1" max="20" step="1" value="5"><b id="csNV" class="mono"></b></label>
+          <label class="rg"><span>每套平均占用</span><input type="range" id="csU" min="2" max="42" step="1" value="12"><b id="csUV" class="mono"></b></label>
+          <label class="rg"><span>新系统占用</span><input type="range" id="csNew" min="2" max="84" step="1" value="10"><b id="csNewV" class="mono"></b></label>
+          <svg viewBox="0 0 560 120" id="csSvg" style="width:100%;margin-top:6px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="csFree">—</b><span>腾出的机柜单元</span></div>
+            <div class="kpi v"><b id="csSys">—</b><span>要管理的系统数</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>整合怎么做</h3>
+            <div class="li">迁移路径（ONTAP 换代、FLI、XCP）与割接窗口，见 <a class="xl" href="../storage-refresh/" target="_blank" rel="noopener">Bay 25 ↗</a></div>
+            <div class="li">各部门一个 SVM，独立的管理员、网络和权限</div>
+            <div class="li">新系统的占用按有效容量需求和效率比估算，见「有效容量换算」一幕</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · 能耗计算器 ══════════════════ -->
+  <section class="scene" data-sec="能耗与碳" data-nav="能耗计算器">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>能耗与碳 · 01</span></div>
+        <h1>整合前后的能耗：<span class="g">用你的设备数据算</span></h1>
+        <p class="lead">填入现有设备与新系统的平均功耗、机房 PUE、电价和当地电网的排放因子。默认值只是示例，功耗请用设备实测值或厂商规格中的典型功耗。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入（示例值，请替换）</h3>
+          <label class="rg"><span>现有总功耗</span><input type="range" id="enOld" min="0.5" max="60" step="0.5" value="8"><b id="enOldV" class="mono"></b></label>
+          <label class="rg"><span>新系统功耗</span><input type="range" id="enNew" min="0.5" max="60" step="0.5" value="3"><b id="enNewV" class="mono"></b></label>
+          <label class="rg"><span>机房 PUE</span><input type="range" id="enPue" min="1.1" max="2.5" step="0.05" value="1.5"><b id="enPueV" class="mono"></b></label>
+          <label class="rg"><span>电价 / kWh</span><input type="range" id="enPrice" min="0.05" max="0.6" step="0.01" value="0.15"><b id="enPriceV" class="mono"></b></label>
+          <label class="rg"><span>排放因子</span><input type="range" id="enCo2" min="0.05" max="1" step="0.01" value="0.5"><b id="enCo2V" class="mono"></b></label>
+          <p class="note">电价按当地货币单位理解；排放因子单位为 kg CO₂e / kWh，按当地电网或企业采购的绿电情况取值。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="enKwh">—</b><span>每年少用电（含制冷）</span></div>
+            <div class="kpi g"><b id="enCost">—</b><span>每年电费节省</span></div>
+            <div class="kpi t"><b id="enT">—</b><span>每年减少排放</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>口径</h3>
+            <div class="li">年用电 = 功耗 × 8,760 小时 × PUE</div>
+            <div class="li">只计存储设备本身；整合带来的交换机、服务器减少未计入</div>
+            <div class="li">已部署的 NetApp 设备可在可持续性仪表板查看功耗与碳排放预测，开启实时功耗后更准确</div>
+            <p class="note">计算结果取决于输入，仅供方案比较参考。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 12 · 可持续性仪表板 ══════════════════ -->
+  <section class="scene" data-sec="能耗与碳" data-nav="可持续性仪表板">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>能耗与碳 · 02</span></div>
+        <h1>已经在用的设备：<span class="g">仪表板上看评分和预测</span></h1>
+        <p class="lead">Digital Advisor 的可持续性仪表板按集群给出可持续性评分、功耗、直接碳排放和散热的预测，并列出提高评分的建议操作。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">评分</span><div class="t">可持续性评分</div><div class="d">总评分与区间，最近 5 周的周趋势，悬停可看分数变化的原因。</div></div>
+        <div class="vc"><span class="k">预测</span><div class="t">功耗 · 碳排放 · 散热</div><div class="d">按月、季、年查看，基于实际或典型功耗。</div></div>
+        <div class="vc"><span class="k">减排</span><div class="t">碳减排百分比</div><div class="d">按站点或城市显示，可调整基准。</div></div>
+        <div class="vc"><span class="k">行动</span><div class="t">建议操作</div><div class="d">每项操作显示预计的评分提升，可立即处理或推迟 30 天。</div></div>
+      </div>
+      <div class="g2" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>覆盖的系统</h3>
+          <div class="li">AFF A 系列与 C 系列、FAS、E-Series、StorageGRID、Cloud Volumes ONTAP</div>
+        </div>
+        <div class="panel tint an" style="--d:.22s">
+          <h3>让数据更准</h3>
+          <div class="li warn">开启 AutoSupport；未开启时用典型值或规格值估算</div>
+          <div class="li">接入 Data Infrastructure Insights 后可在集群级看到实时功耗</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 三条评分规则 ══════════════════ -->
+  <section class="scene" data-sec="能耗与碳" data-nav="三条评分规则">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>能耗与碳 · 03</span></div>
+        <h1>评分看什么：<span class="g">进风温度、容量利用率、电源</span></h1>
+        <p class="lead">可持续性评分由若干规则计算，下面是文档列出的三条。点击每条看它的含义和改进方向。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="rl">
+          <div class="st on" data-h="进风温度" data-p="机房送风温度过低意味着制冷在做多余的功。在设备规格允许的范围内适当提高进风温度，可以降低制冷能耗。|改进方向：与机房运维一起核对送风温度设定，并以设备环境规格为上限"><div class="n">规则 1</div><div class="l">进风温度</div></div>
+          <div class="st" data-h="容量利用率" data-p="买了不用的容量也在耗电。利用率过低说明配置偏大，过高又没有余量。存储效率、精简配置和冷数据分层都能提高有效利用率。|改进方向：回收无用数据，冷数据下沉，新采购按实际增长定容量"><div class="n">规则 2</div><div class="l">容量利用率</div></div>
+          <div class="st" data-h="钛金电源" data-p="电源模块的转换效率等级越高，同样的负载从电网取的电越少。钛金级是较高的效率等级。|改进方向：新采购与换代时选择钛金级电源配置"><div class="n">规则 3</div><div class="l">钛金电源</div></div>
+        </div>
+        <div class="stbody" id="rlBody"></div>
+      </div>
+      <p class="note an" style="--d:.2s">评分规则以 Digital Advisor 当前文档为准，可能不止这三条。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 14 · 有效容量换算 ══════════════════ -->
+  <section class="scene" data-sec="成本与落地" data-nav="有效容量换算">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>成本与落地 · 01</span></div>
+        <h1>裸容量 → 可用容量 → 有效容量：<span class="g">按需求倒推要买多少</span></h1>
+        <p class="lead">先确定要存多少逻辑数据，再按数据缩减比和可用率倒推需要的裸容量。缩减比用你的数据类型的实测值或保证条款中的值。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <label class="rg"><span>要存的逻辑数据</span><input type="range" id="ecNeed" min="10" max="2000" step="10" value="300"><b id="ecNeedV" class="mono"></b></label>
+          <label class="rg"><span>数据缩减比</span><input type="range" id="ecDrr" min="1" max="6" step="0.1" value="2"><b id="ecDrrV" class="mono"></b></label>
+          <label class="rg"><span>可用 / 裸容量</span><input type="range" id="ecUsable" min="50" max="90" step="1" value="70"><b id="ecUsableV" class="mono"></b></label>
+          <label class="rg"><span>增长余量</span><input type="range" id="ecHead" min="0" max="100" step="5" value="30"><b id="ecHeadV" class="mono"></b></label>
+          <svg viewBox="0 0 620 120" id="ecSvg" style="max-height:150px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi"><b id="ecPhys">—</b><span>需要的可用（物理）容量</span></div>
+            <div class="kpi v"><b id="ecRaw">—</b><span>需要的裸容量</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>口径</h3>
+            <div class="li">可用 / 裸容量的比例取决于 RAID 方式、盘数、热备与系统开销，以配置工具的结果为准</div>
+            <div class="li">缩减比按数据类型分别估算再加权，影像与已压缩文件按 1:1 计</div>
+            <p class="note">结果为方向性参考，以正式配置报价为准。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 15 · 五年总拥有成本 ══════════════════ -->
+  <section class="scene" data-sec="成本与落地" data-nav="五年总拥有成本">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>成本与落地 · 02</span></div>
+        <h1>继续用老设备，还是整合换代：<span class="g">五年累计对比</span></h1>
+        <p class="lead">填入两种方案的一次性投入和每年费用（单位一致即可，例如万元）。默认值只是示例，请替换为报价、电费和维保合同中的数字。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <div class="g2" style="gap:6px 16px">
+            <div><h3>继续用老设备</h3>
+              <label class="rg2"><span>一次性（扩容等）</span><input type="number" id="toCap" value="20" min="0"></label>
+              <label class="rg2"><span>每年维保</span><input type="number" id="toMnt" value="30" min="0"></label>
+              <label class="rg2"><span>每年电力与制冷</span><input type="number" id="toPwr" value="12" min="0"></label>
+              <label class="rg2"><span>每年机柜空间</span><input type="number" id="toSpc" value="8" min="0"></label>
+              <label class="rg2"><span>每年运维人力</span><input type="number" id="toOps" value="15" min="0"></label>
+            </div>
+            <div><h3>整合换代</h3>
+              <label class="rg2"><span>一次性（采购 + 迁移）</span><input type="number" id="tnCap" value="120" min="0"></label>
+              <label class="rg2"><span>每年维保</span><input type="number" id="tnMnt" value="10" min="0"></label>
+              <label class="rg2"><span>每年电力与制冷</span><input type="number" id="tnPwr" value="5" min="0"></label>
+              <label class="rg2"><span>每年机柜空间</span><input type="number" id="tnSpc" value="3" min="0"></label>
+              <label class="rg2"><span>每年运维人力</span><input type="number" id="tnOps" value="6" min="0"></label>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="viz an" style="--d:.16s"><svg viewBox="0 0 620 210" id="toSvg" style="max-height:250px"></svg></div>
+          <div class="verdict an" id="toRes" style="--d:.2s"></div>
+          <p class="note an" style="--d:.22s">简单累计，未计折现、税务与残值；示例值不代表任何具体产品的价格。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 16 · 评估步骤 ══════════════════ -->
+  <section class="scene" data-sec="成本与落地" data-nav="评估步骤">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>成本与落地 · 03</span></div>
+        <h1>从测量开始：<span class="g">四步做一次效率与能耗评估</span></h1>
+        <p class="lead">先拿到真实数据，计算器里的每个输入才有依据。点击每一步看要准备什么。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="as">
+          <div class="st on" data-h="测量现状" data-p="列出所有存储设备的型号、年份、占用的机柜单元、实测或典型功耗、维保到期日和年费。NetApp 设备开启 AutoSupport，在可持续性仪表板上看功耗与碳排放预测。|产出：设备清单与能耗基线"><div class="n">01</div><div class="l">测量现状</div></div>
+          <div class="st" data-h="盘点数据" data-p="按应用统计逻辑数据量、增长率和冷热分布，识别可以回收的无主数据和可以下沉的冷数据。|产出：数据分类与冷数据比例"><div class="n">02</div><div class="l">盘点数据</div></div>
+          <div class="st" data-h="估算新方案" data-p="按数据类型估算缩减比，倒推需要的容量与机柜；冷数据单独规划分层目标；用新方案的规格值估算功耗。|产出：新方案的容量、机柜与功耗"><div class="n">03</div><div class="l">估算方案</div></div>
+          <div class="st" data-h="对比与验证" data-p="用五年总拥有成本对比两种方案；新系统上线后用实测数据回头核对，更新评估模型。|产出：总拥有成本对比与上线后的实测核对"><div class="n">04</div><div class="l">对比验证</div></div>
+        </div>
+        <div class="stbody" id="asBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 17 · 方案自检 ══════════════════ -->
+  <section class="scene" data-sec="成本与落地" data-nav="方案自检">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>成本与落地 · 04</span></div>
+        <h1>十项自检：<span class="g">效率、能耗、成本都查到</span></h1>
+        <p class="lead">勾选已经具备的项目，右侧列出缺口和对应的章节，点击可跳转。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s" id="chk">
+          <div class="chkg"><span class="tag b">效率</span>
+            <label><input type="checkbox" data-gap="去重压缩是否开启没核对 → 写入路径" data-go="4">确认去重、压缩、合并在所有卷上开启</label>
+            <label><input type="checkbox" data-gap="测试环境还在完整拷贝 → 快照与克隆" data-go="6">测试与开发副本用克隆，不做完整拷贝</label>
+            <label><input type="checkbox" data-gap="按申请量买容量 → 精简配置" data-go="7">精简配置，并设置容量告警与自动扩容</label>
+            <label><input type="checkbox" data-gap="效率比口径不清 → 看懂效率比" data-go="8">比较方案时统一了效率比的计算口径</label></div>
+          <div class="chkg"><span class="tag b">分层与整合</span>
+            <label><input type="checkbox" data-gap="冷数据还在全闪上 → 冷数据下沉" data-go="9">冷数据已分层到对象存储</label>
+            <label><input type="checkbox" data-gap="多套老设备未整合 → 整合老设备" data-go="10">评估过老设备整合的空间与管理收益</label></div>
+          <div class="chkg"><span class="tag b">能耗与成本</span>
+            <label><input type="checkbox" data-gap="没有能耗基线 → 能耗计算器" data-go="11">有现有设备的能耗基线</label>
+            <label><input type="checkbox" data-gap="AutoSupport 未开启 → 可持续性仪表板" data-go="12">NetApp 设备开启 AutoSupport，可查看可持续性评分</label>
+            <label><input type="checkbox" data-gap="评分建议未处理 → 三条评分规则" data-go="13">处理了进风温度、利用率与电源方面的建议</label>
+            <label><input type="checkbox" data-gap="只比较了采购价 → 五年总拥有成本" data-go="15">用五年总拥有成本比较方案</label></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s"><div class="kpi g"><b id="chkScore">0 / 10</b><span>已具备</span></div></div>
+          <div class="panel tint an" style="--d:.22s"><h3>还没覆盖的缺口</h3><div id="chkGaps"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 18 · 价值总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="价值总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary</span></div>
+        <h1>存得更省，<span class="g">机房和报告都轻松</span></h1>
+        <p class="lead">数据先瘦身再落盘，副本不复制，冷数据下沉，老设备整合。物理设备少了，电力、制冷、空间和运维都跟着少；可持续性仪表板把结果量化出来。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">缩减</span><div class="t">去重 · 压缩 · 合并</div><div class="d">AFF 默认开启，写入前在内存中完成。</div></div>
+        <div class="vc"><span class="k">不复制</span><div class="t">快照 · FlexClone</div><div class="d">副本只占变化的部分。</div></div>
+        <div class="vc"><span class="k">下沉</span><div class="t">FabricPool</div><div class="d">全闪只放热数据。</div></div>
+        <div class="vc"><span class="k">量化</span><div class="t">可持续性仪表板</div><div class="d">评分、功耗与碳排放预测，附建议操作。</div></div>
+      </div>
+      <div class="g23" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>对制造企业的意义</h3>
+          <div class="li ok"><b>机房不必扩建</b>：腾出的机柜和电力留给产线系统与 AI</div>
+          <div class="li ok"><b>ESG 报告有数据</b>：存储的能耗与排放有基线、有变化</div>
+          <div class="li ok"><b>采购花在刀刃上</b>：按有效容量和实际增长买，不按申请量</div>
+          <div class="li ok"><b>运维更简单</b>：多套老设备变一套，一种管理方式</div>
+        </div>
+        <div class="panel tint an" style="--d:.24s">
+          <h3>参考资料</h3>
+          <div class="li">ONTAP 文档：存储效率概述；温度敏感存储效率；去重、压缩与合并</div>
+          <div class="li">Digital Advisor 文档：可持续性仪表板概述；提高可持续性评分</div>
+          <div class="li">NetApp Cloud Tiering 概述</div>
+          <p class="note">计算器结果取决于输入，不代表任何具体产品的功耗、价格或效率承诺；保证条款以官方计划为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  // 网址带幕号：刷新后停在当前幕，也能直接分享某一幕。replaceState 不新增浏览记录，返回键仍回到上一个页面
+  try{ history.replaceState(null, '', '#scene-' + (idx+1)); }catch(e){}
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+const li = (arr, cls)=> arr.map(t=> '<div class="li' + (cls ? ' ' + cls : '') + '">' + t + '</div>').join('');
+const fmt = (v, d)=> v>=100 ? Math.round(v).toLocaleString() : v.toFixed(d===undefined?1:d);
+const tb = v=> v>=1000 ? (v/1000).toFixed(2)+' PB' : fmt(v)+' TB';
+function bind(ids, fn){ ids.forEach(s=> $(s).addEventListener('input', fn)); fn(); }
+
+/* 步骤条 */
+$$('[data-steps]').forEach(box=>{
+  const body = $('#' + box.dataset.steps + 'Body'), sts = $$('.st', box);
+  const show = st=>{ sts.forEach(x=> x.classList.toggle('on', x===st)); const [p,o] = st.dataset.p.split('|');
+    body.innerHTML = '<h4>'+st.dataset.h+'</h4><p>'+p+'</p>'+(o?'<p style="margin-top:6px;color:var(--teal);font-weight:650">'+o+'</p>':''); };
+  sts.forEach(st=> st.addEventListener('click', ()=> show(st))); show(sts[0]);
+});
+
+/* 幕 2 · 三重压力 */
+const PR = {
+  grow:{s:['质检影像、设备数据、AI 数据集每年持续增长','2026 年闪存、内存价格大幅上涨，同样的预算买到的容量变少','每个项目各自申请容量，利用率参差不齐','老设备扩容受限，只能再买一套'], d:['写入前去重压缩，同样的盘装更多数据','精简配置按实际使用分配','冷数据下沉，性能层只放热数据']},
+  dc:{s:['机柜已满，新增设备要排队','供电或制冷接近上限，新的 AI 服务器放不下','多代设备混放，单位容量的功耗高'], d:['整合老设备，腾出机柜','用更少的设备承载同样的有效容量','把电力和空间留给产线系统与 AI']},
+  esg:{s:['集团要求报告 IT 能耗与碳排放','客户审核开始问供应商的减排措施','缺少设备级的能耗数据'], d:['可持续性仪表板给出功耗与碳排放预测','整合前后有可对比的能耗基线','按建议操作逐项改进评分']}
+};
+$$('[data-pr]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-pr', b); const d = PR[b.dataset.pr]; $('#prSig').innerHTML = li(d.s,'warn'); $('#prDo').innerHTML = li(d.d,'ok'); }));
+
+/* 幕 3 · 成本构成 */
+const TCO = [
+  ['采购','控制器、盘柜和盘按物理容量计价。数据缩减比越高，同样的有效容量需要的盘越少；冷数据下沉后，全闪部分还能再小。2026 年闪存价格大幅上涨（见第 3 幕），这一项的分量更重了。'],
+  ['电力','功耗主要来自控制器和盘柜，与设备数量直接相关。整合和缩减让盘柜变少，电力随之下降。'],
+  ['制冷','制冷电力通常和设备电力成比例，用 PUE 折算：设备每少用 1 kWh，机房总电力少用 PUE 倍。'],
+  ['机柜空间','自有机房按面积折旧或扩建成本计，托管机房按机柜月租计。腾出的机柜可以留给 AI 服务器。'],
+  ['维保与支持','老设备过保后维保费通常明显上涨，备件也更难找。这一项常常是换代的直接触发点。'],
+  ['运维与换代','系统套数越多，升级、监控、故障处理的人力越多；下一次换代时，统一平台可以用不停机方式迁移。']
+];
+$$('#tcoItems .vc').forEach(c=> c.addEventListener('click', ()=>{ $$('#tcoItems .vc').forEach(x=> x.style.borderColor = x===c ? 'var(--blue)' : ''); const t = TCO[+c.dataset.k]; $('#tcoT').textContent = t[0]; $('#tcoB').textContent = t[1]; }));
+$('#tcoItems .vc').click();
+
+/* 幕 4 · 写入路径 */
+let wpT = null;
+const WP = [
+  {n:'应用写入 8 个 4 KB 块', b:[1,1,1,1,1,1,1,1], dup:[], w:[1,1,1,1,1,1,1,1], pack:false},
+  {n:'内联压缩：8 块各自压缩', b:[1,1,1,1,1,1,1,1], dup:[], w:[.5,.4,.5,.6,.45,.4,.35,.6], pack:false},
+  {n:'内联去重：3 个重复块改为引用', b:[1,1,1,1,1,1,1,1], dup:[2,5,7], w:[.5,.4,.5,.6,.45,.4,.35,.6], pack:false},
+  {n:'压缩合并：装进 3 个 4 KB 块写盘', b:[1,1,1,1,1,1,1,1], dup:[2,5,7], w:[.5,.4,.5,.6,.45,.4,.35,.6], pack:true}
+];
+function drawWp(s){
+  const d = WP[s]; let h = '<text x="20" y="22" font-size="12" font-weight="750" fill="#5c6a8a">内存中</text>';
+  d.b.forEach((_,i)=>{
+    const x = 20 + i*72, isDup = d.dup.includes(i);
+    h += '<rect x="'+x+'" y="34" width="62" height="46" rx="8" fill="#fff" stroke="#c9d4e6"/>';
+    if(isDup) h += '<text x="'+(x+31)+'" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="#8d97b2">→ 引用</text>';
+    else h += '<rect x="'+(x+4)+'" y="'+(38+38*(1-d.w[i]))+'" width="54" height="'+(38*d.w[i])+'" rx="6" fill="#0067c5" opacity=".75"/>';
+  });
+  h += '<text x="20" y="128" font-size="12" font-weight="750" fill="#5c6a8a">写到盘上</text>';
+  const n = d.pack ? 3 : 8 - d.dup.length;
+  for(let i=0;i<n;i++){ const x = 20 + i*72; h += '<rect x="'+x+'" y="140" width="62" height="46" rx="8" fill="'+(d.pack?'#0e9a62':'#0067c5')+'" opacity="'+(d.pack?.8:.35)+'"/>'; }
+  h += '<text x="310" y="226" text-anchor="middle" font-size="13" font-weight="780" fill="'+(s===3?'#0e9a62':'#152341')+'">'+d.n+(s===3?' · 8 → 3':'')+'</text>';
+  $('#wpSvg').innerHTML = h; $('#wpState').textContent = '第 '+s+' / 3 步';
+}
+$('#wpRun').addEventListener('click', ()=>{ clearInterval(wpT); let s = 0; drawWp(0); wpT = setInterval(()=>{ s++; drawWp(s); if(s>=3) clearInterval(wpT); }, 1000); });
+$('#wpReset').addEventListener('click', ()=>{ clearInterval(wpT); drawWp(0); });
+drawWp(0);
+
+/* 幕 5 · TSSE */
+function drawTs(){
+  const t = +$('#tsT').value; $('#tsTV').textContent = t<35 ? '热' : t<70 ? '变冷中' : '冷';
+  const cold = t>=70, w = cold ? .28 : t>=35 ? .42 : .55;
+  let h = '<text x="20" y="22" font-size="12" font-weight="750" fill="#5c6a8a">压缩单位：'+(cold?'较大（冷数据）':'较小（热数据）')+'</text>';
+  const unit = cold ? 4 : 1;
+  for(let i=0;i<8;i+=unit){ const x = 20 + i*72, wd = unit*72-10; h += '<rect x="'+x+'" y="36" width="'+wd+'" height="50" rx="8" fill="#fff" stroke="#c9d4e6"/><rect x="'+(x+4)+'" y="'+(40+42*(1-w))+'" width="'+(wd-8)+'" height="'+(42*w)+'" rx="6" fill="'+(cold?'#0c8e86':'#0067c5')+'" opacity=".75"/>'; }
+  const col = '#'+(cold?'0e9a62':'152341');
+  h += '<rect x="20" y="110" width="580" height="20" rx="6" fill="#f5f8fd" stroke="#c9d4e6"/><rect x="20" y="110" width="'+(580*w)+'" height="20" rx="6" fill="'+(cold?'#0c8e86':'#0067c5')+'" opacity=".6"/>';
+  h += '<text x="20" y="152" font-size="12" fill="#5c6a8a">示意：落盘占用约为原始数据的 '+Math.round(w*100)+'%</text>';
+  h += '<text x="310" y="186" text-anchor="middle" font-size="12.5" font-weight="760" fill="'+col+'">'+(cold?'冷数据用大单位压缩，压得更多；读到时再解压':'热数据用小单位压缩，读取时只解压需要的部分')+'</text>';
+  $('#tsSvg').innerHTML = h;
+}
+bind(['#tsT'], drawTs);
+
+/* 幕 6 · 克隆 */
+function drawCl(){
+  const s = +$('#clSize').value, n = +$('#clN').value, c = +$('#clCh').value;
+  $('#clSizeV').textContent = s+' TB'; $('#clNV').textContent = n+' 份'; $('#clChV').textContent = c+'%';
+  const full = s*n, clone = s*n*c/100;
+  $('#clFull').textContent = tb(full); $('#clClone').textContent = tb(clone);
+  const W = 520, wc = Math.max(4, W*clone/full);
+  $('#clSvg').innerHTML = '<text x="0" y="16" font-size="12" fill="#5c6a8a">完整拷贝</text><rect x="0" y="24" width="'+W+'" height="24" rx="6" fill="#d5820f" opacity=".7"/>'
+    + '<text x="0" y="74" font-size="12" fill="#5c6a8a">FlexClone</text><rect x="0" y="82" width="'+wc+'" height="24" rx="6" fill="#0e9a62" opacity=".8"/>';
+}
+bind(['#clSize','#clN','#clCh'], drawCl);
+
+/* 幕 7 · 精简配置 */
+function drawTp(){
+  const a = +$('#tpAlloc').value, u = +$('#tpUse').value, hd = +$('#tpHead').value;
+  $('#tpAllocV').textContent = a+' TB'; $('#tpUseV').textContent = u+'%'; $('#tpHeadV').textContent = hd+'%';
+  const used = a*u/100, buy = Math.min(a, used*(1+hd/100));
+  $('#tpBuy').textContent = tb(buy); $('#tpSave').textContent = tb(a-buy);
+  const W = 580;
+  $('#tpSvg').innerHTML = '<text x="20" y="18" font-size="12" fill="#5c6a8a">已分配 '+a+' TB</text><rect x="20" y="26" width="'+W+'" height="28" rx="7" fill="#f5f8fd" stroke="#c9d4e6" stroke-dasharray="4 3"/>'
+    + '<rect x="20" y="26" width="'+(W*buy/a)+'" height="28" rx="7" fill="#0067c5" opacity=".25"/><rect x="20" y="26" width="'+(W*used/a)+'" height="28" rx="7" fill="#0067c5" opacity=".75"/>'
+    + '<text x="20" y="80" font-size="12" fill="#5c6a8a">深色：实际使用 · 浅色：加上余量后要买的物理容量</text>';
+}
+bind(['#tpAlloc','#tpUse','#tpHead'], drawTp);
+
+/* 幕 8 · 效率比 */
+function drawEr(){
+  const l = 100 + ($('#erSnap').checked?200:0) + ($('#erClone').checked?150:0);
+  $('#erRatio').textContent = (l/40).toFixed(1)+' : 1';
+}
+['#erSnap','#erClone'].forEach(s=> $(s).addEventListener('change', drawEr)); drawEr();
+
+/* 幕 9 · 冷数据 */
+function drawFp(){
+  const t = +$('#fpTot').value, c = +$('#fpCold').value; $('#fpTotV').textContent = t+' TB'; $('#fpColdV').textContent = c+'%';
+  const hot = t*(100-c)/100, cold = t-hot; $('#fpHot').textContent = tb(hot); $('#fpObj').textContent = tb(cold);
+  const W = 580;
+  $('#fpSvg').innerHTML = '<rect x="20" y="20" width="'+(W*(100-c)/100)+'" height="34" rx="7" fill="#0067c5" opacity=".75"/><rect x="'+(20+W*(100-c)/100)+'" y="20" width="'+(W*c/100)+'" height="34" rx="7" fill="#0e9a62" opacity=".6"/>'
+    + '<text x="20" y="80" font-size="12" fill="#5c6a8a">蓝：全闪性能层 · 绿：对象存储</text>';
+}
+bind(['#fpTot','#fpCold'], drawFp);
+
+/* 幕 10 · 整合 */
+function drawCs(){
+  const n = +$('#csN').value, u = +$('#csU').value, nw = +$('#csNew').value;
+  $('#csNV').textContent = n+' 套'; $('#csUV').textContent = u+' U'; $('#csNewV').textContent = nw+' U';
+  const old = n*u, free = old-nw;
+  $('#csFree').textContent = (free>=0?free:0)+' U'; $('#csSys').textContent = n+' → 1';
+  const W = 520, sc = W/Math.max(old,nw);
+  $('#csSvg').innerHTML = '<text x="0" y="16" font-size="12" fill="#5c6a8a">现有 '+old+' U</text><rect x="0" y="24" width="'+(old*sc)+'" height="26" rx="6" fill="#b9c6dd"/>'
+    + '<text x="0" y="78" font-size="12" fill="#5c6a8a">整合后 '+nw+' U</text><rect x="0" y="86" width="'+(nw*sc)+'" height="26" rx="6" fill="#0e9a62" opacity=".8"/>';
+}
+bind(['#csN','#csU','#csNew'], drawCs);
+
+/* 幕 11 · 能耗 */
+function drawEn(){
+  const o = +$('#enOld').value, n = +$('#enNew').value, p = +$('#enPue').value, pr = +$('#enPrice').value, f = +$('#enCo2').value;
+  $('#enOldV').textContent = o+' kW'; $('#enNewV').textContent = n+' kW'; $('#enPueV').textContent = p.toFixed(2); $('#enPriceV').textContent = pr.toFixed(2); $('#enCo2V').textContent = f.toFixed(2);
+  const kwh = (o-n)*8760*p;
+  $('#enKwh').textContent = (kwh/1000).toFixed(kwh>=1e5?0:1)+' MWh'; $('#enCost').textContent = Math.round(kwh*pr).toLocaleString();
+  $('#enT').textContent = (kwh*f/1000).toFixed(1)+' t CO₂e';
+}
+bind(['#enOld','#enNew','#enPue','#enPrice','#enCo2'], drawEn);
+
+/* 幕 14 · 有效容量 */
+function drawEc(){
+  const need = +$('#ecNeed').value, d = +$('#ecDrr').value, us = +$('#ecUsable').value, hd = +$('#ecHead').value;
+  $('#ecNeedV').textContent = need+' TB'; $('#ecDrrV').textContent = d.toFixed(1)+' : 1'; $('#ecUsableV').textContent = us+'%'; $('#ecHeadV').textContent = hd+'%';
+  const phys = need*(1+hd/100)/d, raw = phys/(us/100);
+  $('#ecPhys').textContent = tb(phys); $('#ecRaw').textContent = tb(raw);
+  const W = 580, m = Math.max(need*(1+hd/100), raw), sc = W/m;
+  $('#ecSvg').innerHTML = [['逻辑需求（含余量）',need*(1+hd/100),'#6a5ad4'],['物理可用',phys,'#0067c5'],['裸容量',raw,'#0c8e86']]
+    .map((r,i)=> '<text x="20" y="'+(14+i*36)+'" font-size="11.5" fill="#5c6a8a">'+r[0]+'</text><rect x="140" y="'+(2+i*36)+'" width="'+Math.max(3, r[1]/m*430)+'" height="18" rx="5" fill="'+r[2]+'" opacity=".75"/>').join('');
+}
+bind(['#ecNeed','#ecDrr','#ecUsable','#ecHead'], drawEc);
+
+/* 幕 15 · 五年总拥有成本 */
+function drawTo(){
+  const v = id=> Math.max(0, +$(id).value || 0);
+  const oA = v('#toMnt')+v('#toPwr')+v('#toSpc')+v('#toOps'), nA = v('#tnMnt')+v('#tnPwr')+v('#tnSpc')+v('#tnOps');
+  const old = [], nw = [];
+  for(let y=0;y<=5;y++){ old.push(v('#toCap') + oA*y); nw.push(v('#tnCap') + nA*y); }
+  const mx = Math.max(old[5], nw[5], 1), X = y=> 50 + y*104, Y = c=> 170 - 140*c/mx;
+  let h = '<path d="M50 170 L570 170" stroke="#8d97b2"/>';
+  for(let y=0;y<=5;y++) h += '<text x="'+X(y)+'" y="188" text-anchor="middle" font-size="11" fill="#8d97b2">'+(y===0?'起点':'第 '+y+' 年')+'</text>';
+  const line = (a,c)=> '<path d="'+a.map((p,i)=>(i?'L':'M')+X(i)+' '+Y(p)).join(' ')+'" stroke="'+c+'" stroke-width="3" fill="none"/>' + a.map((p,i)=>'<circle cx="'+X(i)+'" cy="'+Y(p)+'" r="4" fill="'+c+'"/>').join('');
+  h += line(old,'#d5820f') + line(nw,'#0e9a62');
+  h += '<text x="560" y="'+(Y(old[5])-8)+'" text-anchor="end" font-size="12" font-weight="750" fill="#d5820f">老设备 '+Math.round(old[5])+'</text><text x="560" y="'+(Y(nw[5])+18)+'" text-anchor="end" font-size="12" font-weight="750" fill="#0e9a62">整合换代 '+Math.round(nw[5])+'</text>';
+  $('#toSvg').innerHTML = h;
+  let be = -1; for(let y=0;y<=5;y++){ if(nw[y] <= old[y]){ be = y; break; } }
+  const r = $('#toRes');
+  if(be===-1){ r.className='verdict warn'; r.innerHTML='<b>五年内整合换代的累计成本仍更高</b>：差额 '+Math.round(nw[5]-old[5])+'。检查每年费用的估计是否完整。'; }
+  else { r.className='verdict ok'; r.innerHTML='<b>'+(be===0?'起点即':'第 '+be+' 年')+'累计成本持平</b>，五年累计少 '+Math.round(old[5]-nw[5])+'。'; }
+}
+$$('#toCap,#toMnt,#toPwr,#toSpc,#toOps,#tnCap,#tnMnt,#tnPwr,#tnSpc,#tnOps').forEach(x=> x.addEventListener('input', drawTo)); drawTo();
+
+/* 幕 17 · 方案自检 */
+const boxes = $$('#chk input[type=checkbox]');
+function drawChk(){
+  const miss = boxes.filter(b=> !b.checked);
+  $('#chkScore').textContent = (boxes.length - miss.length) + ' / ' + boxes.length;
+  $('#chkGaps').innerHTML = miss.length ? miss.map(b=> '<div class="gapi" data-go="'+b.dataset.go+'">'+b.dataset.gap+'</div>').join('') : '<div class="gapi ok">十项都已具备。上线后用实测数据回头核对。</div>';
+  $$('#chkGaps [data-go]').forEach(g=> g.addEventListener('click', ()=> go(+g.dataset.go)));
+}
+boxes.forEach(b=> b.addEventListener('change', drawChk)); drawChk();
+
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '写入路径') setTimeout(()=> $('#wpRun').click(), 500);
+}
+
+/* 初始化 */
+// 按网址里的幕号打开：认 #scene-5，也认 #5、#05；超出范围时打开封面
+function sceneFromHash(){
+  const m = /^#(?:scene-)?(\d+)$/.exec(location.hash);
+  const n = m ? +m[1] : 0;
+  return n >= 1 && n <= N ? n-1 : 0;
+}
+// 只响应幕号格式的网址，页面里其他 #锚点 不会把人带回封面
+window.addEventListener('hashchange', ()=>{ if(/^#(?:scene-)?\d+$/.test(location.hash)) go(sceneFromHash()); });
+go(sceneFromHash(), true);
+})();
+</script>
+</body>
+</html>

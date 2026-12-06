@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>分层备份与磁带归档 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip;min-height:0}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.gfs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.gfs .d{border-radius:8px;border:1px solid var(--line);background:var(--panel);height:46px;padding:4px 6px;font-family:var(--mono);font-size:10px;color:var(--faint);transition:.25s;position:relative}
+.gfs .d.on.inc{background:#e6ecf6;border-color:#b9c6dd;color:var(--dim)}
+.gfs .d.on.wk{background:rgba(12,142,134,.14);border-color:var(--teal);color:var(--teal);font-weight:700}
+.gfs .d.on.mo{background:rgba(106,90,212,.14);border-color:var(--violet);color:var(--violet);font-weight:700}
+.gfs .d .t{position:absolute;left:6px;bottom:4px;font-family:inherit;font-size:10.5px}
+.gfs .hd{font-size:10.5px;color:var(--faint);text-align:center;font-family:var(--mono)}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+table.eng th,table.eng td{transition:background .2s}
+table.eng .pick{background:rgba(14,154,98,.07)}
+table.eng thead th.pick{color:var(--green)}
+table.eng tr.hl-lock.pickrow td{background:rgba(14,154,98,.1)}
+table.ret tbody tr{transition:opacity .2s}
+table.ret tbody tr.dim{opacity:.32}
+table.ret tbody tr.hit{background:rgba(106,90,212,.06)}
+.rsr{display:grid;grid-template-columns:120px 74px 1fr;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.rsr:last-child{border-bottom:none}
+.rsr .nm{font-weight:700;color:var(--ink)}
+.rsr .bar{height:10px;border-radius:9px;background:var(--panel3);position:relative;overflow:hidden}
+.rsr .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;transition:width .5s cubic-bezier(.2,.7,.3,1)}
+.rsr .why{grid-column:3;font-size:11.8px;color:var(--faint);margin-top:-4px}
+</style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  if (location.hostname !== "adg331.github.io") return;   // 只统计线上访问，本地预览不上报
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?0a7443d4f6cacdefbb3711234e999137";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>分层备份与磁带归档</b><span>SNAPSHOT · SNAPMIRROR · OBJECT · TAPE</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">BACKUP · IMMUTABLE · TAPE ARCHIVE</span></div>
+          <div class="big an" style="--d:.14s">分层备份<br>与磁带归档</div>
+          <div class="sub an" style="--d:.26s">3-2-1-1-0：每一类事故都有一份能用的副本</div>
+          <p class="desc an" style="--d:.34s">本地快照、SnapMirror 二级副本、对象备份和磁带各管一段：快照找回误删，二级副本扛住阵列故障，不可变副本挡住拿到管理员权限的攻击者，离线磁带承担多年留存与物理隔离。本页讲每一层放什么、保留多久、出事时从哪一层恢复。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="2">事故与副本</div>
+            <div class="chip" data-jump="4">分层架构</div>
+            <div class="chip" data-jump="8">磁带归档</div>
+            <div class="chip" data-jump="13">保留与恢复</div>
+            <div class="chip" data-jump="16">落地</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="生产数据分层保护到快照、二级副本、对象备份与离线磁带">
+            <rect x="200" y="22" width="425" height="318" rx="16" fill="rgba(0,103,197,.035)" stroke="#93b6e4" stroke-dasharray="6 5"/>
+            <text x="216" y="44" font-size="11.5" font-weight="700" fill="#5c6a8a" class="cv-ok">在线副本 · 网络可达</text>
+            <rect x="200" y="22" width="425" height="30" rx="14" fill="#d33a5c" class="cv-f"/>
+            <text x="412" y="42" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff" class="cv-f">攻击者拿到管理员权限，开始加密与删除</text>
+
+            <rect x="16" y="186" width="150" height="104" rx="14" fill="#eaf2fd" stroke="#93b6e4"/>
+            <text x="91" y="228" text-anchor="middle" font-size="15" font-weight="800" fill="#123a7a">生产 ONTAP</text>
+            <text x="91" y="250" text-anchor="middle" font-size="11.5" fill="#5c6a8a">MES · ERP · PLM</text>
+            <text x="91" y="268" text-anchor="middle" font-size="11.5" fill="#5c6a8a">质检影像 · 追溯记录</text>
+
+            <path d="M166 220 C190 220 196 96 222 96" stroke="#0067c5" stroke-width="2.2" fill="none"/>
+            <path d="M166 236 C190 236 196 180 222 180" stroke="#0067c5" stroke-width="2.2" fill="none"/>
+            <path d="M166 252 C190 252 196 264 222 264" stroke="#0067c5" stroke-width="2.2" fill="none"/>
+            <path d="M166 270 C188 270 196 404 222 404" stroke="#0e9a62" stroke-width="2.2" fill="none" stroke-dasharray="5 4"/>
+
+            <rect x="222" y="66" width="388" height="60" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="240" y="92" font-size="13.5" font-weight="780" fill="#152341">① 本地快照 · 快照锁定</text>
+            <text x="240" y="112" font-size="11.5" fill="#5c6a8a">找回误删，最近、最快</text>
+            <text x="596" y="104" text-anchor="end" font-size="12" font-weight="750" fill="#0e9a62" class="cv-ok">✓ 可用</text>
+            <text x="596" y="104" text-anchor="end" font-size="12" font-weight="750" fill="#d5820f" class="cv-f">普通快照被删 · 锁定的还在</text>
+
+            <rect x="222" y="150" width="388" height="60" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="240" y="176" font-size="13.5" font-weight="780" fill="#152341">② SnapMirror 二级副本 · 隔离库</text>
+            <text x="240" y="196" font-size="11.5" fill="#5c6a8a">扛住阵列故障，保留得比生产更久</text>
+            <text x="596" y="188" text-anchor="end" font-size="12" font-weight="750" fill="#0e9a62" class="cv-ok">✓ 可用</text>
+            <text x="596" y="188" text-anchor="end" font-size="12" font-weight="750" fill="#0e9a62" class="cv-f">SnapLock 隔离库不可删</text>
+
+            <rect x="222" y="234" width="388" height="60" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="240" y="260" font-size="13.5" font-weight="780" fill="#152341">③ 对象备份 · DataLock</text>
+            <text x="240" y="280" font-size="11.5" fill="#5c6a8a">另一种介质，永久增量</text>
+            <text x="596" y="272" text-anchor="end" font-size="12" font-weight="750" fill="#0e9a62" class="cv-ok">✓ 可用</text>
+            <text x="596" y="272" text-anchor="end" font-size="12" font-weight="750" fill="#0e9a62" class="cv-f">锁定期内不可删改</text>
+
+            <rect x="222" y="374" width="388" height="60" rx="12" fill="#f0faf5" stroke="rgba(14,154,98,.5)"/>
+            <text x="240" y="400" font-size="13.5" font-weight="780" fill="#152341">④ 磁带 · 出库离线保管</text>
+            <text x="240" y="420" font-size="11.5" fill="#5c6a8a">多年留存，物理隔离</text>
+            <text x="596" y="412" text-anchor="end" font-size="12" font-weight="750" fill="#0e9a62" class="cv-ok">✓ 在库 / 出库</text>
+            <text x="596" y="412" text-anchor="end" font-size="12" font-weight="800" fill="#0e9a62" class="cv-f">离线：网络上不可触达</text>
+            <text x="412" y="362" text-anchor="middle" font-size="11" fill="#8d97b2">— 网络边界之外 —</text>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>3-2-1-1-0</b><span>副本、介质、异地、不可变、恢复零错误</span></div>
+        <div class="kpi v"><b>9.12.1</b><span>ONTAP 起支持快照锁定（防篡改快照）</span></div>
+        <div class="kpi t"><b>4,000</b><span>单卷对象备份份数上限</span></div>
+        <div class="kpi g"><b>30 TB</b><span>LTO-10 单盘原生容量</span></div>
+        <div class="kpi o"><b>WORM</b><span>快照、隔离库、对象、磁带都可做不可改写</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 1 · 总览 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="总览">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>Overview</span></div>
+        <h1>五个章节：从「为什么分层」到<span class="g">一张带库配置单</span></h1>
+        <p class="lead">点击卡片跳转。每一章对应 3-2-1-1-0 里的一到两条，最后用自检清单把缺口找出来。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g5 an" style="--d:.12s">
+        <div class="dc" data-jump="2" style="--ac:var(--red)"><div class="hd"><span class="nm">为什么</span><span class="ct">2 幕</span></div><ul><li>五类事故分别从哪一层恢复</li><li>3-2-1-1-0 每一条的含义</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="4" style="--ac:var(--blue)"><div class="hd"><span class="nm">分层架构</span><span class="ct">4 幕</span></div><ul><li>快照锁定</li><li>SnapMirror 扇出与级联</li><li>对象备份与 DataLock</li><li>隔离库的位置</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="8" style="--ac:var(--teal)"><div class="hd"><span class="nm">磁带归档</span><span class="ct">5 幕</span></div><ul><li>为什么还要磁带</li><li>dump 与 SMTape</li><li>接入拓扑</li><li>LTO 容量估算</li><li>轮换与出库</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="13" style="--ac:var(--violet)"><div class="hd"><span class="nm">保留与恢复</span><span class="ct">3 幕</span></div><ul><li>按数据类型定保留期</li><li>各层能恢复什么</li><li>恢复演练</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="16" style="--ac:var(--green)"><div class="hd"><span class="nm">落地与总结</span><span class="ct">3 幕</span></div><ul><li>方案自检</li><li>从需求到配置单</li><li>价值总结</li></ul><div class="go">进入 →</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3>与其他展位的分工</h3>
+        <div class="g3">
+          <div class="li"><b>勒索检测与干净恢复</b>：ARP/AI 实时检测、隔离库搭建步骤、隔离恢复环境，见 <a class="xl" href="../arp-ai-manufacturing/" target="_blank" rel="noopener">Bay 08 ↗</a></div>
+          <div class="li"><b>按 RTO 选备份介质</b>：机械盘与闪存的恢复时长、AFF C 系列与 FAS 作备份目标，见 <a class="xl" href="../biz-continuity/" target="_blank" rel="noopener">Bay 19 ↗</a></div>
+          <div class="li"><b>带库配置计算</b>：驱动器、槽位、扩展柜与物料清单，见 <a class="xl" href="../ts4300/" target="_blank" rel="noopener">TS4300 带库配置工具 ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 事故与恢复来源 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="事故与副本">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 01</span></div>
+        <h1>没有一层副本能覆盖<span class="g">所有事故</span></h1>
+        <p class="lead">选一类事故，看每一层副本还能不能用。快照最快但跟生产在一起，磁带最慢但离网络最远，各层互相补位。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-inc="del" data-toggle-group="inc">误删文件</button>
+            <button class="btn" data-inc="hw" data-toggle-group="inc">阵列故障</button>
+            <button class="btn" data-inc="rw" data-toggle-group="inc">勒索 + 账号被盗</button>
+            <button class="btn" data-inc="site" data-toggle-group="inc">整站灾难</button>
+            <button class="btn" data-inc="audit" data-toggle-group="inc">多年后调阅</button>
+          </div>
+          <svg viewBox="0 0 620 300" id="incSvg" style="max-height:420px"></svg>
+          <div class="lg">
+            <span><i style="background:#0e9a62"></i>首选恢复来源</span>
+            <span><i style="background:#0067c5"></i>可用</span>
+            <span><i style="background:#d5820f"></i>有条件</span>
+            <span><i style="background:#d33a5c"></i>不可用</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3 id="incTitle">误删文件</h3>
+            <p id="incBody" style="font-size:13px;color:var(--dim)"></p>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>放到制造现场</h3>
+            <div class="li ok"><b>误删</b>：工程师覆盖了一版 CAD 图纸，从小时级快照找回</div>
+            <div class="li ok"><b>阵列故障</b>：MES 数据库切到二级副本，产线报工不中断太久</div>
+            <div class="li ok"><b>勒索</b>：生产网与办公网相通，管理员账号失守时，锁定的副本是最后防线</div>
+            <div class="li ok"><b>调阅</b>：客户审核或召回时，按批次调出多年前的质量记录</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · 3-2-1-1-0 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="3-2-1-1-0">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 02</span></div>
+        <h1>3-2-1-1-0：在 3-2-1 之上<span class="g">加一份不可变、加一次验证</span></h1>
+        <p class="lead">3-2-1 解决的是硬件和站点故障；后面的「1」针对能删除在线副本的攻击者，「0」针对从来没真正恢复过的备份。点击每一条看它在 ONTAP 体系里怎么落地。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="r321">
+          <div class="st on" data-h="3 份副本：生产数据加两份独立副本" data-p="生产卷算一份，SnapMirror 二级副本算一份，对象备份或磁带再算一份。本地快照和生产在同一套系统上，系统整体不可用时一起不可用，所以不计入独立副本。"><div class="n">3</div><div class="l">份副本</div></div>
+          <div class="st" data-h="2 种介质：别让同一个缺陷同时打掉所有副本" data-p="块和文件副本放在 ONTAP 盘上，另一份放在对象存储（StorageGRID）或磁带上。介质不同，故障模式和攻击路径也不同。"><div class="n">2</div><div class="l">种介质</div></div>
+          <div class="st" data-h="1 份异地：机房级事故后还有数据" data-p="二级集群放在另一园区或分厂机房，对象存储做多站点，或磁带出库送到异地保管。距离按火灾、水浸、停电的影响范围来定。"><div class="n">1</div><div class="l">份异地</div></div>
+          <div class="st" data-h="1 份不可变或离线：管理员账号失守也删不掉" data-p="四种做法可组合：快照锁定（ONTAP 9.12.1 起）、SnapMirror vault 到 SnapLock Compliance 隔离库、对象备份开 DataLock、磁带出库离线。前三种是逻辑隔离，磁带是物理隔离。"><div class="n">1</div><div class="l">份不可变 / 离线</div></div>
+          <div class="st" data-h="0 恢复错误：备份只有恢复成功才算数" data-p="定期抽样恢复并验证应用可用，记录实测恢复时长，和目标对照。SMTape 本身不做备份文件校验，更需要靠恢复演练来证明磁带可用。"><div class="n">0</div><div class="l">恢复错误</div></div>
+        </div>
+        <div class="stbody" id="r321Body"></div>
+      </div>
+      <div class="g5 an" style="--d:.2s;margin-top:13px">
+        <div class="vc"><span class="k">本页落法</span><div class="t">生产 + 二级 + 对象 / 磁带</div><div class="d">三份数据，相互不依赖同一套硬件。</div></div>
+        <div class="vc"><span class="k">本页落法</span><div class="t">ONTAP 盘 + 对象 / 磁带</div><div class="d">至少两种存储介质。</div></div>
+        <div class="vc"><span class="k">本页落法</span><div class="t">二级站点或磁带出库</div><div class="d">至少一份不在生产机房。</div></div>
+        <div class="vc"><span class="k">本页落法</span><div class="t">锁定 · 隔离库 · DataLock · 离线</div><div class="d">至少一份在保留期内删不掉。</div></div>
+        <div class="vc"><span class="k">本页落法</span><div class="t">恢复演练</div><div class="d">按月、季、年分级抽样。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 快照锁定 ══════════════════ -->
+  <section class="scene" data-sec="分层架构" data-nav="快照锁定">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>分层架构 · 01</span></div>
+        <h1>第一层：本地快照，<span class="g">锁定后管理员也删不掉</span></h1>
+        <p class="lead">快照是最快的恢复来源，但普通快照可以被有权限的人删除。快照锁定给每个快照加上保留期，期内任何人都无法删除。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-lock="off" data-toggle-group="lock">普通快照</button>
+            <button class="btn on" data-lock="on" data-toggle-group="lock">锁定快照</button>
+            <button class="btn dg" id="lockAttack">模拟：被盗账号删除全部快照</button>
+          </div>
+          <svg viewBox="0 0 620 250" id="lockSvg" style="max-height:330px"></svg>
+          <p class="note" id="lockNote">示意：每小时一个快照，保留期按策略设定。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>要点</h3>
+            <div class="li"><b>版本</b>：快照锁定从 ONTAP 9.12.1 起提供，需要 SnapLock 许可并初始化合规时钟</div>
+            <div class="li"><b>位置</b>：可用于主存储，也可用于二级存储上的快照</div>
+            <div class="li"><b>恢复</b>：锁定的快照就在生产系统上，不需要另建 SnapLock 目标卷即可直接恢复</div>
+            <div class="li"><b>配套加固</b>：多管理员验证（删除等高危操作需第二人批准）、多因素认证、角色分权、审计日志</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>局限</h3>
+            <div class="li warn">和生产在同一套系统上，阵列整体故障或机房事故时一起不可用，所以还需要后面几层</div>
+            <div class="li warn">保留期内快照占用的空间无法释放，保留期要和容量规划一起定</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · SnapMirror 二级副本 ══════════════════ -->
+  <section class="scene" data-sec="分层架构" data-nav="二级副本">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>分层架构 · 02</span></div>
+        <h1>第二层：SnapMirror 二级副本，<span class="g">扇出还是级联</span></h1>
+        <p class="lead">二级副本放在另一套 ONTAP 上，扛住阵列和机房故障。再叠加对象备份时有两种拓扑，所有传输在首次基线之后都只传增量。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-topo="fan" data-toggle-group="topo">扇出（fan-out）</button>
+            <button class="btn" data-topo="cas" data-toggle-group="topo">级联（cascade）</button>
+          </div>
+          <svg viewBox="0 0 620 250" style="max-height:330px">
+            <rect x="20" y="95" width="150" height="70" rx="12" fill="#eaf2fd" stroke="#93b6e4"/>
+            <text x="95" y="126" text-anchor="middle" font-size="14" font-weight="780" fill="#123a7a">生产 ONTAP</text>
+            <text x="95" y="146" text-anchor="middle" font-size="11.5" fill="#5c6a8a">快照</text>
+            <rect x="420" y="30" width="180" height="70" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="510" y="61" text-anchor="middle" font-size="14" font-weight="780" fill="#152341">二级 ONTAP</text>
+            <text x="510" y="81" text-anchor="middle" font-size="11.5" fill="#5c6a8a">SnapMirror · vault 策略</text>
+            <rect x="420" y="160" width="180" height="70" rx="12" fill="#fff" stroke="#c9d4e6"/>
+            <text x="510" y="191" text-anchor="middle" font-size="14" font-weight="780" fill="#152341">对象存储</text>
+            <text x="510" y="211" text-anchor="middle" font-size="11.5" fill="#5c6a8a">StorageGRID 等</text>
+            <path id="tpA" d="M170 115 L420 65" stroke="#0067c5" stroke-width="2.6" fill="none"/>
+            <path id="tpB" d="M170 145 L420 195" stroke="#6a5ad4" stroke-width="2.6" fill="none"/>
+            <path id="tpC" d="M510 100 L510 160" stroke="#6a5ad4" stroke-width="2.6" fill="none" opacity="0"/>
+            <text id="tpMsg" x="290" y="246" text-anchor="middle" font-size="12" fill="#5c6a8a"></text>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3 id="tpTitle">扇出</h3>
+            <p id="tpBody" style="font-size:13px;color:var(--dim)"></p>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>vault 策略：目标端保留得更久</h3>
+            <div class="li">SnapMirror 用 vault 策略复制时，目标端可以按自己的规则保留更多、更久的快照，生产端只留短期快照</div>
+            <div class="li">vault 目标卷建在 SnapLock Compliance 聚合上，就是隔离库（见「隔离库的位置」一幕）</div>
+            <div class="li">SnapVault 自 ONTAP 9.3 起由 SnapMirror vault 策略取代</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · 对象备份 ══════════════════ -->
+  <section class="scene" data-sec="分层架构" data-nav="对象备份">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>分层架构 · 03</span></div>
+        <h1>第三层：备份到对象存储，<span class="g">DataLock 锁住备份本身</span></h1>
+        <p class="lead">NetApp Backup and Recovery 把 ONTAP 卷备份到 StorageGRID 或其他对象存储，换了一种介质。开启 DataLock 后，备份在锁定期内不能删除或修改，并会扫描备份中的勒索迹象。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-dl="off" data-toggle-group="dl">DataLock 关闭</button>
+            <button class="btn on" data-dl="on" data-toggle-group="dl">DataLock 开启</button>
+            <button class="btn dg" id="dlAttack">模拟：删除或篡改备份</button>
+          </div>
+          <svg viewBox="0 0 620 240" id="dlSvg" style="max-height:320px">
+            <rect x="20" y="80" width="140" height="80" rx="12" fill="#eaf2fd" stroke="#93b6e4"/>
+            <text x="90" y="116" text-anchor="middle" font-size="14" font-weight="780" fill="#123a7a">ONTAP 卷</text>
+            <text x="90" y="138" text-anchor="middle" font-size="11.5" fill="#5c6a8a">基于快照</text>
+            <path d="M160 120 L300 120" stroke="#0067c5" stroke-width="2.4" fill="none" stroke-dasharray="6 5" class="flow"/>
+            <text x="230" y="108" text-anchor="middle" font-size="11" fill="#5c6a8a">首次全量，之后只传增量</text>
+            <text x="230" y="140" text-anchor="middle" font-size="11" fill="#5c6a8a">TLS 1.2 传输</text>
+            <rect x="300" y="30" width="300" height="180" rx="14" fill="#fff" stroke="#c9d4e6"/>
+            <text x="450" y="54" text-anchor="middle" font-size="13.5" font-weight="780" fill="#152341">对象存储桶 · AES-256 静态加密</text>
+            <g id="dlObjs"></g>
+            <text id="dlMsg" x="450" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#5c6a8a"></text>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>要点</h3>
+            <div class="li"><b>3-2-1 编排</b>：同一策略里可以同时选快照、复制到二级 ONTAP 和备份到对象，组成扇出或级联</div>
+            <div class="li"><b>规模</b>：单卷最多保留 4,000 份对象备份，可选客户自管密钥</div>
+            <div class="li"><b>DataLock 与勒索防护</b>：备份到 StorageGRID 时要求 StorageGRID 11.6.0.3 及以上、ONTAP 9.11.1 及以上</div>
+            <div class="li"><b>恢复</b>：整卷、目录或单文件，可恢复到原系统或另一套 ONTAP；支持快速恢复，让卷尽快可用</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>对制造业的价值</h3>
+            <div class="li ok"><b>质检影像</b>：量大、增量为主，适合永久增量到对象存储</div>
+            <div class="li ok"><b>恢复前体检</b>：SQL Server、Hyper-V 从锁定备份恢复时会提示再做一次完整性检查</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 隔离库的位置 ══════════════════ -->
+  <section class="scene" data-sec="分层架构" data-nav="隔离库的位置">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>分层架构 · 04</span></div>
+        <h1>四种「删不掉的副本」，<span class="g">各在哪一层</span></h1>
+        <p class="lead">3-2-1-1-0 里的不可变副本可以有多种做法，可以组合使用。下表按恢复由快到慢排列；隔离库的搭建步骤和干净恢复流程在 Bay 08 详细讲。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="tw an" style="--d:.12s">
+        <table class="dt">
+          <thead><tr><th style="width:170px">做法</th><th>所在层</th><th>保留期内能否被管理员删除</th><th>网络上是否可达</th><th>恢复相对速度</th><th>适合</th></tr></thead>
+          <tbody>
+            <tr><td class="h">快照锁定</td><td>① 生产或二级 ONTAP</td><td><span class="tag ok">不能</span></td><td>可达，逻辑锁定</td><td><span class="spd" style="--w:100%"></span>最快</td><td>近期勒索回退、误操作</td></tr>
+            <tr><td class="h">SnapLock 隔离库</td><td>② SnapMirror vault 目标</td><td><span class="tag ok">不能</span>Compliance 模式下 NetApp 支持也不能</td><td>可达，逻辑气隙；管理员账号与生产分开</td><td><span class="spd" style="--w:78%"></span>快</td><td>勒索兜底、合规副本</td></tr>
+            <tr><td class="h">对象备份 DataLock</td><td>③ StorageGRID 等对象存储</td><td><span class="tag ok">不能</span></td><td>可达，逻辑锁定</td><td><span class="spd" style="--w:52%"></span>中</td><td>中长期保留、换介质</td></tr>
+            <tr style="background:rgba(14,154,98,.05)"><td class="h" style="color:var(--green)">磁带出库</td><td>④ 带库之外的保管库</td><td><span class="tag ok">物理上触达不到</span></td><td><b style="color:var(--green)">不可达，物理气隙</b></td><td><span class="spd" style="--w:22%"></span>最慢</td><td>多年留存、最坏情况兜底</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="g2" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>怎么组合</h3>
+          <div class="li"><b>起步</b>：快照锁定 + SnapLock 隔离库，全部用 ONTAP 自带能力，不依赖额外软件</div>
+          <div class="li"><b>换介质</b>：再加对象备份 DataLock，满足「2 种介质」</div>
+          <div class="li"><b>长期与物理隔离</b>：月度或季度全量写磁带并出库，满足多年留存</div>
+        </div>
+        <div class="panel tint an" style="--d:.24s">
+          <h3>延伸阅读</h3>
+          <div class="li">隔离库三步搭建、主动扫描、隔离恢复环境与干净恢复：<a class="xl" href="../arp-ai-manufacturing/" target="_blank" rel="noopener">Bay 08 制造业勒索软件检测与恢复 ↗</a></div>
+          <p class="note">「恢复相对速度」只表示排序，实际时长取决于数据量、介质和网络。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 为什么还要磁带 ══════════════════ -->
+  <section class="scene" data-sec="磁带归档" data-nav="为什么还要磁带">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>磁带归档 · 01</span></div>
+        <h1>在线的副本再安全也在网络上，<span class="g">出库的磁带不在</span></h1>
+        <p class="lead">不可变副本挡得住删除，但仍在网络可达范围内。磁带写完出库后，攻击者在网络上无法触达，这是唯一的物理气隙。切换两种状态，对比攻击面。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-gap="on" data-toggle-group="gap">只有在线不可变副本</button>
+            <button class="btn on" data-gap="off" data-toggle-group="gap">再加一份出库磁带</button>
+          </div>
+          <svg viewBox="0 0 620 260" style="max-height:340px">
+            <ellipse cx="120" cy="130" rx="95" ry="70" fill="rgba(211,58,92,.07)" stroke="rgba(211,58,92,.5)" stroke-dasharray="5 4"/>
+            <text x="120" y="124" text-anchor="middle" font-size="13.5" font-weight="780" fill="#d33a5c">攻击者</text>
+            <text x="120" y="144" text-anchor="middle" font-size="11.5" fill="#5c6a8a">已在内网 · 持有管理员账号</text>
+            <rect x="300" y="20" width="190" height="46" rx="10" fill="#fff" stroke="#c9d4e6"/><text x="395" y="48" text-anchor="middle" font-size="12.5" font-weight="700" fill="#152341">锁定快照</text>
+            <rect x="300" y="78" width="190" height="46" rx="10" fill="#fff" stroke="#c9d4e6"/><text x="395" y="106" text-anchor="middle" font-size="12.5" font-weight="700" fill="#152341">SnapLock 隔离库</text>
+            <rect x="300" y="136" width="190" height="46" rx="10" fill="#fff" stroke="#c9d4e6"/><text x="395" y="164" text-anchor="middle" font-size="12.5" font-weight="700" fill="#152341">对象备份 DataLock</text>
+            <path d="M215 120 L300 43" stroke="#d5820f" stroke-width="2" stroke-dasharray="4 4"/>
+            <path d="M215 128 L300 101" stroke="#d5820f" stroke-width="2" stroke-dasharray="4 4"/>
+            <path d="M215 136 L300 159" stroke="#d5820f" stroke-width="2" stroke-dasharray="4 4"/>
+            <text x="560" y="105" text-anchor="middle" font-size="11.5" fill="#d5820f" font-weight="700">可达</text>
+            <text x="560" y="122" text-anchor="middle" font-size="11" fill="#5c6a8a">删不掉，但能</text>
+            <text x="560" y="138" text-anchor="middle" font-size="11" fill="#5c6a8a">被探测、被干扰</text>
+            <g id="gapTape">
+              <rect x="300" y="200" width="190" height="46" rx="10" fill="#f0faf5" stroke="rgba(14,154,98,.6)"/>
+              <text x="395" y="228" text-anchor="middle" font-size="12.5" font-weight="780" fill="#0e9a62">出库磁带 · 异地保管</text>
+              <path d="M215 150 L290 215" stroke="#8d97b2" stroke-width="2" stroke-dasharray="3 5"/>
+              <text x="258" y="196" font-size="18" font-weight="800" fill="#0e9a62">✕</text>
+              <text x="560" y="228" text-anchor="middle" font-size="11.5" fill="#0e9a62" font-weight="800">不可达</text>
+            </g>
+          </svg>
+          <p class="note" id="gapNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>磁带在这套架构里的三个角色</h3>
+            <div class="li"><b>物理气隙</b>：出库后不在任何网络上，最坏情况下的最后一份</div>
+            <div class="li"><b>长期留存</b>：多年保存的数据大多不再读取，放在带库或保管库里不占用在线容量</div>
+            <div class="li"><b>介质级不可改写</b>：TS4300 配置可选 LTO-8、LTO-9 的 WORM 磁带</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>制造业常见的留存需求</h3>
+            <div class="li ok"><b>批次追溯与质量记录</b>：应对客户审核、产品召回，按行业规定与客户合同保存</div>
+            <div class="li ok"><b>设计与工艺版本</b>：PLM 图纸、工艺文件的历史版本</div>
+            <div class="li ok"><b>财务月结与年结</b>：ERP 期末数据按审计要求保存</div>
+            <p class="note">留存年限以企业制度、行业法规和客户合同为准。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · dump vs SMTape ══════════════════ -->
+  <section class="scene" data-sec="磁带归档" data-nav="dump 与 SMTape">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>磁带归档 · 02</span></div>
+        <h1>ONTAP 写磁带的两种引擎：<span class="g">dump 与 SMTape</span></h1>
+        <p class="lead">两者都通过 NDMP v4 由备份软件驱动，都基于快照、支持全量、差异和增量备份。选哪个取决于恢复时要找回什么。先选需求，表格会标出推荐的引擎。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <span class="hint" style="margin-right:4px">我的需求：</span>
+        <button class="btn on" data-eng="file" data-toggle-group="eng">找回单个文件或目录</button>
+        <button class="btn" data-eng="dr" data-toggle-group="eng">整卷灾难恢复、大卷</button>
+        <button class="btn" data-eng="lock" data-toggle-group="eng">SnapLock 合规卷归档</button>
+      </div>
+      <div class="tw an" style="--d:.14s">
+        <table class="dt eng">
+          <thead><tr><th style="width:150px">维度</th><th class="c-dump">dump</th><th class="c-smt">SMTape</th></tr></thead>
+          <tbody>
+            <tr><td class="h">备份粒度</td><td class="c-dump">卷、qtree 或子目录</td><td class="c-smt">只能整卷</td></tr>
+            <tr><td class="h">文件级恢复</td><td class="c-dump"><span class="tag ok">支持</span> 含直接访问恢复（DAR），只读取需要的文件</td><td class="c-smt">恢复整卷</td></tr>
+            <tr><td class="h">排除规则</td><td class="c-dump"><span class="tag ok">支持</span></td><td class="c-smt">不适用</td></tr>
+            <tr><td class="h">去重与压缩</td><td class="c-dump">按文件写出</td><td class="c-smt"><span class="tag ok">恢复后保留</span> 按块写出，适合大卷</td></tr>
+            <tr><td class="h">快照</td><td class="c-dump">从快照读取当前数据</td><td class="c-smt">可连同快照一起备份，最多 255 个</td></tr>
+            <tr><td class="h">恢复限制</td><td class="c-dump">—</td><td class="c-smt">可跨最多两个连续的 ONTAP 大版本恢复；基线恢复目标需为受限状态的 DP 卷</td></tr>
+            <tr><td class="h">NDMP 模式</td><td class="c-dump">SVM 范围或节点范围</td><td class="c-smt">仅 SVM 范围</td></tr>
+            <tr><td class="h">不支持</td><td class="c-dump">—</td><td class="c-smt">断点续传、备份文件校验</td></tr>
+            <tr class="hl-lock"><td class="h">SnapLock 卷</td><td class="c-dump"><span class="tag ok">支持</span> 保留文件 WORM 属性；只有恢复到 SnapLock 卷时才强制执行</td><td class="c-smt"><span class="tag n">文档未列入</span> 不作为 SnapLock 卷的归档方式</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3 id="engTitle">推荐</h3>
+        <p id="engBody" style="font-size:13px;color:var(--dim)"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · 接入拓扑 ══════════════════ -->
+  <section class="scene" data-sec="磁带归档" data-nav="接入拓扑">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>磁带归档 · 03</span></div>
+        <h1>带库接在哪里：<span class="g">三种数据路径</span></h1>
+        <p class="lead">控制路径总是备份软件经网络下发 NDMP 指令，区别在于数据走哪条路。切换看数据流向。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-path="local" data-toggle-group="path">本地：带库直连 ONTAP</button>
+            <button class="btn" data-path="three" data-toggle-group="path">三方：经网络写到别处的带库</button>
+            <button class="btn" data-path="d2d2t" data-toggle-group="path">先盘后带（D2D2T）</button>
+          </div>
+          <svg viewBox="0 0 620 270" style="max-height:350px">
+            <rect x="225" y="10" width="170" height="44" rx="10" fill="#f5f8fd" stroke="#c9d4e6"/>
+            <text x="310" y="37" text-anchor="middle" font-size="12.5" font-weight="750" fill="#5c6a8a">备份软件（控制）</text>
+            <path d="M310 54 L310 82" stroke="#8d97b2" stroke-width="1.6" stroke-dasharray="3 4"/>
+            <text x="318" y="74" font-size="10.5" fill="#8d97b2">NDMP 控制</text>
+            <rect x="20" y="100" width="160" height="70" rx="12" fill="#eaf2fd" stroke="#93b6e4"/>
+            <text x="100" y="131" text-anchor="middle" font-size="14" font-weight="780" fill="#123a7a">生产 ONTAP</text>
+            <text x="100" y="151" text-anchor="middle" font-size="11" fill="#5c6a8a">SVM 范围 NDMP</text>
+            <rect x="230" y="100" width="160" height="70" rx="12" fill="#fff" stroke="#c9d4e6" id="ptMid"/>
+            <text x="310" y="131" text-anchor="middle" font-size="13.5" font-weight="760" fill="#152341" id="ptMidT">二级 ONTAP / 对象</text>
+            <text x="310" y="151" text-anchor="middle" font-size="11" fill="#5c6a8a" id="ptMidS"></text>
+            <rect x="440" y="100" width="160" height="70" rx="12" fill="#f0faf5" stroke="rgba(14,154,98,.55)"/>
+            <text x="520" y="131" text-anchor="middle" font-size="14" font-weight="780" fill="#0e9a62">TS4300 带库</text>
+            <text x="520" y="151" text-anchor="middle" font-size="11" fill="#5c6a8a" id="ptLibS">FC 驱动器</text>
+            <path id="ptLocal" d="M100 170 C100 240 520 240 520 170" stroke="#0e9a62" stroke-width="3" fill="none" class="flow"/>
+            <path id="ptA" d="M180 135 L230 135" stroke="#0067c5" stroke-width="3" fill="none" class="flow"/>
+            <path id="ptB" d="M390 135 L440 135" stroke="#0e9a62" stroke-width="3" fill="none" class="flow"/>
+            <text id="ptMsg" x="310" y="262" text-anchor="middle" font-size="12" fill="#5c6a8a"></text>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3 id="ptTitle">本地</h3>
+            <p id="ptBody" style="font-size:13px;color:var(--dim)"></p>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>接入前确认</h3>
+            <div class="li"><b>NDMP 模式</b>：推荐 SVM 范围，需要备份软件支持集群感知备份（CAB）</div>
+            <div class="li"><b>FC 带库</b>：直连或经 FC 交换机接到集群，至少一个设备要呈现 LUN 0</div>
+            <div class="li"><b>驱动器接口</b>：TS4300 有 FC 和 SAS 驱动器；直连 ONTAP 用 FC，SAS 驱动器接备份服务器</div>
+            <div class="li warn"><b>兼容性</b>：备份软件、带库与 ONTAP 版本的组合以联想和 NetApp 兼容性列表为准</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · LTO 容量估算 ══════════════════ -->
+  <section class="scene" data-sec="磁带归档" data-nav="LTO 容量估算">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>磁带归档 · 04</span></div>
+        <h1>先估磁带数量，<span class="g">再用工具出配置单</span></h1>
+        <p class="lead">输入每次归档的数据量、频率和保留年限，按 LTO 原生容量估算需要多少盘磁带、单台驱动器写一次要多久。驱动器数、槽位和扩展柜交给 TS4300 配置工具计算。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入</h3>
+          <div class="btnrow" style="margin-bottom:14px">
+            <span class="hint">LTO 代次：</span>
+            <button class="btn sm" data-lto="8" data-toggle-group="lto">LTO-8</button>
+            <button class="btn sm" data-lto="9" data-toggle-group="lto">LTO-9</button>
+            <button class="btn sm on" data-lto="10" data-toggle-group="lto">LTO-10</button>
+          </div>
+          <label class="rg"><span>每次归档数据量</span><input type="range" id="ltoData" min="10" max="2000" step="10" value="300"><b id="ltoDataV" class="mono"></b></label>
+          <label class="rg"><span>每年归档次数</span><input type="range" id="ltoFreq" min="1" max="12" step="1" value="12"><b id="ltoFreqV" class="mono"></b></label>
+          <label class="rg"><span>保留年限</span><input type="range" id="ltoYears" min="1" max="10" step="1" value="3"><b id="ltoYearsV" class="mono"></b></label>
+          <label class="rg"><span>每次写几份</span><input type="range" id="ltoCopies" min="1" max="2" step="1" value="2"><b id="ltoCopiesV" class="mono"></b></label>
+          <p class="note">两份时，一份留在带库供恢复，一份出库异地保管。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi t"><b id="ltoPer">—</b><span>每次归档需要的磁带（单份）</span></div>
+            <div class="kpi"><b id="ltoTotal">—</b><span>保留期内累计磁带</span></div>
+            <div class="kpi v"><b id="ltoHours">—</b><span>单台全高驱动器写一份所需时间</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>口径</h3>
+            <div class="li">单盘可用容量按 TS4300 工具数据：LTO-8 11.6 TB、LTO-9 17.4 TB、LTO-10 29 TB，不计压缩</div>
+            <div class="li">写入时间按全高驱动器原生速率估算（LTO-8 360 MB/s，LTO-9 / LTO-10 400 MB/s），实际受源端读取和网络影响</div>
+            <div class="li">LTO-10 只有全高（FH）驱动器；多台驱动器并行写入可按台数缩短时间</div>
+            <div class="btnrow" style="margin-top:10px"><a class="btn on" href="../ts4300/" target="_blank" rel="noopener">打开 TS4300 带库配置工具 ↗</a></div>
+            <p class="note">估算结果为方向性参考，不是配置承诺。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 12 · 轮换与出库 ══════════════════ -->
+  <section class="scene" data-sec="磁带归档" data-nav="轮换与出库">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>磁带归档 · 05</span></div>
+        <h1>祖父-父-子轮换：<span class="g">每月一份全量离开机房</span></h1>
+        <p class="lead">日常恢复由快照、二级副本和对象备份承担，磁带只做周和月的全量。按「播放」看一个月里磁带怎么写、怎么出库。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="gfsPlay">▶ 播放一个月</button>
+            <span class="hint" style="margin-left:auto" id="gfsDay"></span>
+          </div>
+          <div class="gfs" id="gfsGrid"></div>
+          <div class="lg">
+            <span><i style="background:#b9c6dd"></i>日：快照 / 二级 / 对象增量（不写磁带）</span>
+            <span><i style="background:#0c8e86"></i>周全量（父）：留在带库</span>
+            <span><i style="background:#6a5ad4"></i>月全量（祖父）：出库</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>一盘出库磁带的生命周期</h3>
+            <div class="steps" data-steps="tape" style="flex-direction:column;margin-bottom:10px">
+              <div class="st on" data-h="写入" data-p="备份窗口内按计划写入。安排在换班或周末低负载时段，避免和产线报工、月结争抢资源。"><div class="n">01</div><div class="l">写入</div></div>
+              <div class="st" data-h="校验" data-p="写完后由备份软件校验或抽样读回。SMTape 不做备份文件校验，用 SMTape 时更要安排读回验证。"><div class="n">02</div><div class="l">校验</div></div>
+              <div class="st" data-h="出库与运送" data-p="从带库导出到出入口（I/O 站），登记条码，交接运送到异地保管库，全程留记录。"><div class="n">03</div><div class="l">出库与运送</div></div>
+              <div class="st" data-h="保管与回收" data-p="按保留期保管。到期后回收复用或销毁；需要恢复时按条码调回，导入带库读取。"><div class="n">04</div><div class="l">保管与回收</div></div>
+            </div>
+            <div class="stbody" id="tapeBody" style="min-height:70px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 保留策略 ══════════════════ -->
+  <section class="scene" data-sec="保留与恢复" data-nav="保留策略">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>保留与恢复 · 01</span></div>
+        <h1>按数据类型定保留期，<span class="g">不是所有数据都要上磁带</span></h1>
+        <p class="lead">下表是一组起点示例：越靠左频率越高、保留越短，越靠右频率越低、保留越长。选数据类型高亮对应行。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <button class="btn on" data-ret="all" data-toggle-group="ret">全部</button>
+        <button class="btn" data-ret="db" data-toggle-group="ret">MES / ERP 数据库</button>
+        <button class="btn" data-ret="plm" data-toggle-group="ret">PLM / CAD 图纸</button>
+        <button class="btn" data-ret="img" data-toggle-group="ret">质检影像</button>
+        <button class="btn" data-ret="trace" data-toggle-group="ret">批次追溯记录</button>
+        <button class="btn" data-ret="office" data-toggle-group="ret">办公文件</button>
+      </div>
+      <div class="tw an" style="--d:.14s">
+        <table class="dt ret">
+          <thead><tr><th style="width:150px">数据</th><th>① 快照</th><th>② 二级副本</th><th>③ 对象备份</th><th>④ 磁带</th></tr></thead>
+          <tbody>
+            <tr data-r="db"><td class="h">MES / ERP 数据库</td><td>每小时，锁定，保留数天</td><td>每日，保留数周</td><td>每日，DataLock，保留数月</td><td>月末全量，按财务与审计要求保留</td></tr>
+            <tr data-r="plm"><td class="h">PLM / CAD 图纸</td><td>每小时，保留数天</td><td>每日，保留数月</td><td>每周，保留一年</td><td>版本发布或季度全量，长期保留</td></tr>
+            <tr data-r="img"><td class="h">质检影像</td><td>每日，保留数天</td><td>按需</td><td>每日增量，DataLock，保留数月</td><td>按批次或按月归档，按质量体系要求保留</td></tr>
+            <tr data-r="trace"><td class="h">批次追溯记录</td><td>放在 SnapLock 卷，文件写入即锁定</td><td>SnapMirror 到 SnapLock 目标，模式一致</td><td>按需</td><td>dump 写磁带，保留 WORM 属性；必须恢复到 SnapLock 卷才强制执行</td></tr>
+            <tr data-r="office"><td class="h">办公文件</td><td>每小时，保留数天</td><td>每日，保留数周</td><td>每周，保留数月</td><td>通常不需要</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note an" style="--d:.2s">示例为规划起点，频率与保留期以企业数据分级制度、行业法规和客户合同为准；SnapLock 卷之间复制要求源与目标同为 Compliance 或同为 Enterprise 模式。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 14 · 恢复路径 ══════════════════ -->
+  <section class="scene" data-sec="保留与恢复" data-nav="恢复路径">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>保留与恢复 · 02</span></div>
+        <h1>要恢复什么，<span class="g">决定从哪一层取</span></h1>
+        <p class="lead">选恢复对象，看每一层能不能恢复、相对快慢。规律是：越靠近生产越快，越远越能扛大事故。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-rs="file" data-toggle-group="rs">单个文件 / 目录</button>
+            <button class="btn" data-rs="vol" data-toggle-group="rs">单个卷</button>
+            <button class="btn" data-rs="app" data-toggle-group="rs">整个应用</button>
+            <button class="btn" data-rs="site" data-toggle-group="rs">整个站点</button>
+          </div>
+          <div id="rsRows"></div>
+          <p class="note">条形长度只表示相对快慢，不代表具体时长。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3 id="rsTitle">单个文件 / 目录</h3>
+            <p id="rsBody" style="font-size:13px;color:var(--dim)"></p>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>各层的恢复方式</h3>
+            <div class="li"><b>快照</b>：直接回滚卷，或从快照目录取回文件</div>
+            <div class="li"><b>二级副本</b>：反向同步回生产，或直接在二级站点提供服务</div>
+            <div class="li"><b>对象备份</b>：浏览或搜索目录后恢复整卷、目录、文件，可恢复到另一套 ONTAP</div>
+            <div class="li"><b>磁带</b>：dump 可按文件恢复；SMTape 恢复整卷</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 15 · 恢复演练 ══════════════════ -->
+  <section class="scene" data-sec="保留与恢复" data-nav="恢复演练">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>保留与恢复 · 03</span></div>
+        <h1>「0 错误」靠演练证明，<span class="g">不靠备份任务的绿灯</span></h1>
+        <p class="lead">备份任务成功只说明数据写出去了。能不能读回、应用能不能起来、要花多久，只有恢复一次才知道。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="drill">
+          <div class="st on" data-h="定范围" data-p="每次演练选一层副本和一类数据：本月从对象备份恢复一个 MES 数据库卷，下月从磁带恢复一批追溯记录，轮流覆盖每一层。"><div class="n">01</div><div class="l">定范围</div></div>
+          <div class="st" data-h="隔离恢复" data-p="恢复到隔离的测试卷或测试集群，不覆盖生产。用 FlexClone 从快照或二级副本快速拉起测试副本，不额外占用整份容量。"><div class="n">02</div><div class="l">隔离恢复</div></div>
+          <div class="st" data-h="验证可用" data-p="不只看文件是否齐全：数据库要能启动并通过一致性检查，应用要能登录、查询一张近期工单或一个批次。"><div class="n">03</div><div class="l">验证可用</div></div>
+          <div class="st" data-h="记录实测" data-p="记录从发起到应用可用的实测时长，和恢复时间目标对照。差距大时回头调整：介质、保留位置或恢复顺序。"><div class="n">04</div><div class="l">记录实测</div></div>
+          <div class="st" data-h="修正策略" data-p="把发现的问题落到策略里，例如磁带调回流程太慢、某个卷漏了备份、恢复手册步骤过时。"><div class="n">05</div><div class="l">修正策略</div></div>
+        </div>
+        <div class="stbody" id="drillBody"></div>
+      </div>
+      <div class="g3 an" style="--d:.2s;margin-top:13px">
+        <div class="vc"><span class="k">每月</span><div class="t">抽样文件与单卷</div><div class="d">从快照和对象备份各抽一次，安排在换班低峰。</div></div>
+        <div class="vc"><span class="k">每季度</span><div class="t">整个应用</div><div class="d">MES 或 ERP 在测试环境完整拉起一次，放在月结之后。</div></div>
+        <div class="vc"><span class="k">每年</span><div class="t">整站与磁带调回</div><div class="d">结合停产检修窗口，演练二级站点接管和异地磁带调回。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 16 · 方案自检 ══════════════════ -->
+  <section class="scene" data-sec="落地" data-nav="方案自检">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>落地 · 01</span></div>
+        <h1>对照 3-2-1-1-0，<span class="g">勾出现状</span></h1>
+        <p class="lead">勾选已经具备的项目，右侧列出还没覆盖的缺口和对应的章节。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s" id="chk">
+          <div class="chkg"><span class="tag b">3 份</span>
+            <label><input type="checkbox" data-gap="关键卷没有独立于生产的二级副本 → 分层架构 · 二级副本" data-go="5">关键卷有 SnapMirror 二级副本</label>
+            <label><input type="checkbox" data-gap="除生产和二级外没有第三份 → 分层架构 · 对象备份" data-go="6">还有对象备份或磁带作为第三份</label></div>
+          <div class="chkg"><span class="tag b">2 种介质</span>
+            <label><input type="checkbox" data-gap="所有副本都在 ONTAP 盘上 → 对象备份或磁带" data-go="6">至少一份在对象存储或磁带上</label></div>
+          <div class="chkg"><span class="tag b">1 份异地</span>
+            <label><input type="checkbox" data-gap="没有副本在生产机房之外 → 二级站点或磁带出库" data-go="12">至少一份在另一机房或异地保管</label></div>
+          <div class="chkg"><span class="tag b">1 份不可变 / 离线</span>
+            <label><input type="checkbox" data-gap="快照可以被管理员删除 → 快照锁定" data-go="4">生产快照已锁定</label>
+            <label><input type="checkbox" data-gap="没有隔离库或 DataLock → 隔离库的位置" data-go="7">有 SnapLock 隔离库或对象 DataLock</label>
+            <label><input type="checkbox" data-gap="备份系统与生产共用管理员账号 → 快照锁定 · 配套加固" data-go="4">备份与隔离库的管理员账号与生产分开，启用多管理员验证</label>
+            <label><input type="checkbox" data-gap="没有离线副本 → 为什么还要磁带" data-go="8">定期有磁带出库离线</label></div>
+          <div class="chkg"><span class="tag b">0 错误</span>
+            <label><input type="checkbox" data-gap="没有按计划做恢复演练 → 恢复演练" data-go="15">按月、季、年做恢复演练并记录实测时长</label>
+            <label><input type="checkbox" data-gap="保留期没有按数据类型区分 → 保留策略" data-go="13">保留期按数据类型分别规定</label></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi g"><b id="chkScore">0 / 10</b><span>已具备</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>还没覆盖的缺口</h3>
+            <div id="chkGaps"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 17 · 从需求到配置单 ══════════════════ -->
+  <section class="scene" data-sec="落地" data-nav="从需求到配置单">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>落地 · 02</span></div>
+        <h1>从需求到配置单：<span class="g">四步</span></h1>
+        <p class="lead">先把数据和保留要求理清，再分别落到 ONTAP、Backup and Recovery 和带库。点击每一步看要准备什么。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="plan">
+          <div class="st on" data-h="梳理数据与保留要求" data-p="按应用列出卷、数据量、年增长率、变化率；按数据类型定各层频率与保留期（参考「保留策略」一幕）；明确恢复时间目标和哪些数据有合规留存要求。"><div class="n">01</div><div class="l">梳理需求</div></div>
+          <div class="st" data-h="ONTAP 侧" data-p="快照策略与快照锁定（SnapLock 许可与合规时钟）；SnapMirror vault 到二级或 SnapLock 隔离库；多管理员验证与独立管理员账号；需要直连带库时启用 SVM 范围 NDMP。"><div class="n">02</div><div class="l">ONTAP 侧</div></div>
+          <div class="st" data-h="Backup and Recovery 策略" data-p="选择扇出或级联；备份目标为 StorageGRID 等对象存储；按版本要求开启 DataLock 与勒索防护；配置客户自管密钥（如需要）。"><div class="n">03</div><div class="l">对象备份</div></div>
+          <div class="st" data-h="带库配置" data-p="确定 LTO 代次、驱动器接口（FC 直连 ONTAP 或 SAS 接备份服务器）、在库与出库份数；在 TS4300 工具里填写需求参数表，生成配置清单；确认备份软件兼容性。"><div class="n">04</div><div class="l">带库配置</div></div>
+        </div>
+        <div class="stbody" id="planBody"></div>
+      </div>
+      <div class="g2" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>带库需求参数（填写 TS4300 工具前准备）</h3>
+          <div class="g2" style="gap:4px 13px">
+            <div class="li">每次归档数据量与年增长率</div>
+            <div class="li">归档频率与保留年限</div>
+            <div class="li">在库份数与出库份数</div>
+            <div class="li">备份窗口长度</div>
+            <div class="li">驱动器接口：FC 或 SAS</div>
+            <div class="li">是否需要 WORM 磁带</div>
+          </div>
+        </div>
+        <div class="panel tint an" style="--d:.22s;display:flex;flex-direction:column;justify-content:center;gap:10px">
+          <a class="btn on" href="../ts4300/" target="_blank" rel="noopener" style="text-align:center">打开 TS4300 带库配置工具 ↗</a>
+          <a class="btn" href="../arp-ai-manufacturing/" target="_blank" rel="noopener" style="text-align:center">隔离库搭建与干净恢复：Bay 08 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 18 · 价值总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="价值总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary</span></div>
+        <h1>四层副本，<span class="g">每类事故都有退路</span></h1>
+        <p class="lead">快照管快、二级管阵列与机房、对象管换介质、磁带管多年与物理隔离；不可变覆盖到每一层，恢复演练证明它们真的能用。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">① 快照</span><div class="t">锁定后管理员也删不掉</div><div class="d">误删和近期勒索回退的首选，ONTAP 9.12.1 起支持。</div></div>
+        <div class="vc"><span class="k">② 二级副本</span><div class="t">SnapMirror vault · 隔离库</div><div class="d">扛住阵列和机房故障，目标端保留得比生产更久。</div></div>
+        <div class="vc"><span class="k">③ 对象备份</span><div class="t">永久增量 · DataLock</div><div class="d">换一种介质，备份本身不可删改并接受勒索扫描。</div></div>
+        <div class="vc"><span class="k">④ 磁带</span><div class="t">出库离线 · 多年留存</div><div class="d">网络上不可触达；合规卷用 dump 写带并恢复到 SnapLock 卷。</div></div>
+      </div>
+      <div class="g23" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>对制造企业的意义</h3>
+          <div class="li ok"><b>产线不长时间停摆</b>：MES 数据库从最近的可用副本恢复，而不是从最远的</div>
+          <div class="li ok"><b>勒索后有干净的数据</b>：至少一份副本在保留期内谁都删不掉</div>
+          <div class="li ok"><b>审核与召回有据可查</b>：批次追溯和质量记录按要求保存多年，可调阅</div>
+          <div class="li ok"><b>一套平台管到底</b>：快照、复制、对象备份和 NDMP 写带都由 ONTAP 体系提供</div>
+        </div>
+        <div class="panel tint an" style="--d:.24s">
+          <h3>参考资料</h3>
+          <div class="li">ONTAP 文档：Tape backup of FlexVol volumes；NDMP with SnapLock volumes；SMTape engine；Common NDMP topologies</div>
+          <div class="li">ONTAP 技术报告：Snapshot locking；Air-gapped WORM protection with cyber vaulting</div>
+          <div class="li">NetApp Backup and Recovery 文档：ONTAP 卷保护概述；备份到 StorageGRID；恢复选项</div>
+          <div class="li">NetApp 解决方案文档：ONTAP cyber vault 概述与常见问题</div>
+          <div class="li">联想 TS4300 带库配置工具（驱动器、介质与容量数据）</div>
+          <p class="note">版本要求、规格与支持矩阵以对应版本的官方文档和兼容性列表为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  // 网址带幕号：刷新后停在当前幕，也能直接分享某一幕。replaceState 不新增浏览记录，返回键仍回到上一个页面
+  try{ history.replaceState(null, '', '#scene-' + (idx+1)); }catch(e){}
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+/* ═══════════ 通用：步骤条 data-steps ═══════════ */
+$$('[data-steps]').forEach(box=>{
+  const body = $('#' + box.dataset.steps + 'Body');
+  const sts = $$('.st', box);
+  const show = st=>{
+    sts.forEach(x=> x.classList.toggle('on', x===st));
+    if(body) body.innerHTML = '<h4>' + st.dataset.h + '</h4><p>' + st.dataset.p + '</p>';
+  };
+  sts.forEach(st=> st.addEventListener('click', ()=> show(st)));
+  show(sts.find(s=> s.classList.contains('on')) || sts[0]);
+});
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+const C = {best:'#0e9a62', ok:'#0067c5', cond:'#d5820f', no:'#d33a5c'};
+const CL = {best:'首选', ok:'可用', cond:'有条件', no:'不可用'};
+
+/* ═══════════ 幕 2 · 事故与副本 ═══════════ */
+const LAYERS = ['本地快照（普通）','本地快照（锁定）','SnapMirror 二级副本','对象备份 DataLock','磁带（出库离线）'];
+const INC = {
+  del:{t:'误删文件', b:'最近的本地快照最快，可以直接从快照目录自助取回。其他各层也能恢复，但路径更长，没有必要。',
+    s:[['best','最近一个快照，取回最快'],['best','同样可用'],['ok','可用，路径更长'],['ok','可按文件恢复'],['cond','dump 可按文件恢复，需调回磁带']]},
+  hw:{t:'阵列故障', b:'生产系统整体不可用时，本地快照随之不可用。二级副本是首选：可以直接在二级上提供服务，或修复后反向同步回来。',
+    s:[['no','与生产在同一套系统'],['no','与生产在同一套系统'],['best','切换到二级或反向同步'],['ok','可恢复到另一套 ONTAP'],['ok','可恢复，耗时最长']]},
+  rw:{t:'勒索加密 + 管理员账号被盗', b:'攻击者有管理员权限时，普通快照和普通复制副本都可能被删除或被同步成加密后的数据。只有在保留期内删不掉的副本可靠：锁定快照、SnapLock 隔离库、DataLock 对象备份和离线磁带。还要先确认副本是攻击发生前的干净版本，见 Bay 08。',
+    s:[['no','可被删除'],['best','保留期内删不掉，恢复最快'],['cond','普通复制可能被删除；SnapLock 隔离库可用'],['ok','锁定期内不可删改'],['ok','离线，网络上不可触达']]},
+  site:{t:'整站灾难（火灾、水浸、长时间停电）', b:'生产机房里的一切都可能不可用。看的是副本在不在机房之外：异地二级站点首选，异地对象存储和出库磁带作补充。',
+    s:[['no','在生产机房内'],['no','在生产机房内'],['best','二级站点在异地时首选'],['cond','对象存储在异地时可用'],['cond','磁带已出库异地保管时可用']]},
+  audit:{t:'多年后调阅（客户审核、产品召回）', b:'快照和二级副本通常只保留几周到几个月。多年前的批次记录要从长期保留层取：对象备份按保留期而定，磁带最适合多年留存。合规卷用 dump 写带，并恢复到 SnapLock 卷以保持 WORM。',
+    s:[['no','保留期短'],['no','保留期短'],['cond','vault 策略保留更久时可用'],['ok','在保留期内可用'],['best','多年留存首选']]}
+};
+function drawInc(k){
+  const d = INC[k]; let h = '';
+  d.s.forEach((s,i)=>{
+    const y = 8 + i*58, c = C[s[0]];
+    h += '<rect x="10" y="'+y+'" width="600" height="48" rx="11" fill="#fff" stroke="'+(s[0]==='best'?c:'#dce3ef')+'" stroke-width="'+(s[0]==='best'?2:1)+'"/>'
+       + '<rect x="10" y="'+y+'" width="6" height="48" rx="3" fill="'+c+'"/>'
+       + '<text x="30" y="'+(y+29)+'" font-size="13.5" font-weight="750" fill="#152341">'+LAYERS[i]+'</text>'
+       + '<rect x="222" y="'+(y+12)+'" width="64" height="24" rx="12" fill="'+c+'" opacity=".12"/>'
+       + '<text x="254" y="'+(y+28)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+c+'">'+CL[s[0]]+'</text>'
+       + '<text x="302" y="'+(y+29)+'" font-size="12.5" fill="#5c6a8a">'+s[1]+'</text>';
+  });
+  $('#incSvg').innerHTML = h;
+  $('#incTitle').textContent = d.t; $('#incBody').textContent = d.b;
+}
+$$('[data-inc]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-inc', b); drawInc(b.dataset.inc); }));
+
+/* ═══════════ 幕 4 · 快照锁定 ═══════════ */
+let locked = true;
+function drawLock(attacked){
+  let h = '<text x="20" y="22" font-size="12" font-weight="700" fill="#5c6a8a">生产卷的快照（每小时）</text>';
+  for(let i=0;i<8;i++){
+    const x = 20 + i*74, gone = attacked && !locked;
+    h += '<g opacity="'+(gone?.35:1)+'"><rect x="'+x+'" y="40" width="62" height="74" rx="10" fill="'+(locked?'#f0faf5':'#fff')+'" stroke="'+(locked?'rgba(14,154,98,.55)':'#c9d4e6')+'"/>'
+       + '<text x="'+(x+31)+'" y="72" text-anchor="middle" font-size="12" font-weight="750" fill="#152341">'+String(8+i).padStart(2,'0')+':00</text>'
+       + '<text x="'+(x+31)+'" y="96" text-anchor="middle" font-size="15">'+(locked?'🔒':'📷')+'</text></g>';
+    if(gone) h += '<text x="'+(x+31)+'" y="88" text-anchor="middle" font-size="40" font-weight="800" fill="#d33a5c">✕</text>';
+    if(attacked && locked) h += '<text x="'+(x+31)+'" y="132" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0e9a62">拒绝</text>';
+  }
+  let msg, col;
+  if(!attacked){ msg = locked ? '锁定快照：每个快照带保留期，到期前任何人都无法删除' : '普通快照：有足够权限的管理员可以删除'; col = '#5c6a8a'; }
+  else if(locked){ msg = '删除请求全部被拒绝：保留期未到，快照仍可用于恢复'; col = '#0e9a62'; }
+  else { msg = '全部快照已被删除：只能从其他层恢复，恢复时间大幅拉长'; col = '#d33a5c'; }
+  h += '<rect x="20" y="160" width="580" height="60" rx="12" fill="'+(attacked?(locked?'rgba(14,154,98,.07)':'rgba(211,58,92,.07)'):'#f5f8fd')+'" stroke="'+(attacked?col:'#dce3ef')+'"/>'
+     + '<text x="310" y="196" text-anchor="middle" font-size="13.5" font-weight="760" fill="'+col+'">'+msg+'</text>';
+  $('#lockSvg').innerHTML = h;
+}
+$$('[data-lock]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-lock', b); locked = b.dataset.lock==='on'; drawLock(false); }));
+$('#lockAttack').addEventListener('click', ()=> drawLock(true));
+
+/* ═══════════ 幕 5 · 扇出 / 级联 ═══════════ */
+const TOPO = {
+  fan:{t:'扇出：生产同时向两个目标出发', b:'生产分别复制到二级 ONTAP、备份到对象存储，两份副本互不依赖：二级站点出问题不影响对象备份。代价是生产系统要承担两路传输。', m:'生产 → 二级 · 生产 → 对象（并行）'},
+  cas:{t:'级联：从二级再出发', b:'生产只复制到二级，对象备份从二级发起，生产系统只承担一路传输，适合生产负载重、备份窗口紧的场景。代价是对象备份依赖二级副本的状态。', m:'生产 → 二级 → 对象（串行）'}
+};
+$$('[data-topo]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-topo', b); const k = b.dataset.topo, d = TOPO[k];
+  $('#tpB').setAttribute('opacity', k==='fan'?1:0); $('#tpC').setAttribute('opacity', k==='cas'?1:0);
+  $('#tpTitle').textContent = d.t; $('#tpBody').textContent = d.b; $('#tpMsg').textContent = d.m;
+}));
+
+/* ═══════════ 幕 6 · DataLock ═══════════ */
+let dlOn = true;
+function drawDl(attacked){
+  let h = '';
+  for(let i=0;i<10;i++){
+    const x = 318 + (i%5)*55, y = 70 + Math.floor(i/5)*52, gone = attacked && !dlOn;
+    h += '<g opacity="'+(gone?.3:1)+'"><rect x="'+x+'" y="'+y+'" width="46" height="40" rx="8" fill="'+(dlOn?'#f0faf5':'#f5f8fd')+'" stroke="'+(dlOn?'rgba(14,154,98,.55)':'#c9d4e6')+'"/>'
+       + '<text x="'+(x+23)+'" y="'+(y+25)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#152341">'+(i===0?'全量':'增量')+'</text></g>';
+    if(gone) h += '<text x="'+(x+23)+'" y="'+(y+31)+'" text-anchor="middle" font-size="30" font-weight="800" fill="#d33a5c">✕</text>';
+  }
+  $('#dlObjs').innerHTML = h;
+  const m = $('#dlMsg');
+  if(!attacked){ m.textContent = dlOn ? 'DataLock：锁定期内不可删除、不可修改' : '未锁定：有权限即可删除备份'; m.setAttribute('fill','#5c6a8a'); }
+  else if(dlOn){ m.textContent = '删除与覆盖请求被拒绝，备份完整'; m.setAttribute('fill','#0e9a62'); }
+  else { m.textContent = '备份被删除，这一层副本失效'; m.setAttribute('fill','#d33a5c'); }
+}
+$$('[data-dl]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-dl', b); dlOn = b.dataset.dl==='on'; drawDl(false); }));
+$('#dlAttack').addEventListener('click', ()=> drawDl(true));
+
+/* ═══════════ 幕 8 · 物理气隙 ═══════════ */
+$$('[data-gap]').filter(b=> b.tagName==='BUTTON').forEach(b=> b.addEventListener('click', ()=>{
+  $$('button[data-gap]').forEach(x=> x.classList.toggle('on', x===b));
+  const tape = b.dataset.gap==='off';
+  $('#gapTape').setAttribute('opacity', tape?1:.12);
+  $('#gapNote').textContent = tape ? '出库磁带不在任何网络上：即使攻击者长期潜伏，也碰不到这一份。'
+    : '三份副本都删不掉，但都在网络可达范围内，攻击者仍可探测、干扰或尝试利用未知漏洞。';
+}));
+
+/* ═══════════ 幕 9 · 引擎推荐 ═══════════ */
+const ENG = {
+  file:{c:'dump', t:'推荐 dump', b:'需要从磁带找回单个文件或目录时用 dump：支持按 qtree 或子目录备份、排除规则，恢复时用直接访问恢复（DAR）只读取需要的文件，不必读完整盘磁带。'},
+  dr:{c:'smt', t:'推荐 SMTape', b:'整卷灾难恢复、大卷用 SMTape：按块写出，恢复后去重与压缩效果保留，还能连同快照一起备份。注意它不支持断点续传和备份文件校验，要配合读回验证；恢复跨 ONTAP 大版本有范围限制。'},
+  lock:{c:'dump', t:'SnapLock 卷用 dump', b:'官方文档说明 NDMP dump 会保留 SnapLock 卷中文件的 WORM 属性，但只有恢复到 SnapLock 卷时才强制执行；恢复到普通卷时属性保留但不生效。SMTape 用于 SnapLock 卷的情况文档未列入，不作为合规卷的归档方式。', row:true}
+};
+$$('[data-eng]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-eng', b); const d = ENG[b.dataset.eng];
+  $$('table.eng .c-dump').forEach(x=> x.classList.toggle('pick', d.c==='dump'));
+  $$('table.eng .c-smt').forEach(x=> x.classList.toggle('pick', d.c==='smt'));
+  $('table.eng tr.hl-lock').classList.toggle('pickrow', !!d.row);
+  $('#engTitle').textContent = d.t; $('#engBody').textContent = d.b;
+}));
+
+/* ═══════════ 幕 10 · 接入拓扑 ═══════════ */
+const PATH = {
+  local:{t:'本地：带库直连 ONTAP', b:'带库通过 FC 直连或经 FC 交换机接到 ONTAP 集群，数据从存储直接写到磁带，不经过备份服务器和业务网络。适合数据量大、备份窗口紧的场景。', m:'数据路径：生产 ONTAP → FC → 带库', mid:['（数据不经过）',''], lib:'FC 驱动器'},
+  three:{t:'三方：经网络写到别处的带库', b:'带库挂在另一套存储系统上，或是支持 NDMP 的网络带库，数据经 TCP 网络从生产写过去。适合多个分厂共用一台带库，但会占用网络带宽。', m:'数据路径：生产 ONTAP → TCP 网络 → 另一套系统上的带库', mid:['另一套存储系统','挂载带库'], lib:'FC 驱动器'},
+  d2d2t:{t:'先盘后带（D2D2T）', b:'日常备份先落到二级 ONTAP 或对象存储，备份软件再按月或按季把选定的备份转存到磁带。生产系统不直接参与写带，带库可以接在备份服务器上。', m:'数据路径：生产 → 二级 / 对象 → 备份服务器 → 带库', mid:['二级 ONTAP / 对象','日常备份先落这里'], lib:'FC 或 SAS 驱动器'}
+};
+$$('[data-path]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-path', b); const k = b.dataset.path, d = PATH[k];
+  $('#ptLocal').setAttribute('opacity', k==='local'?1:0);
+  $('#ptA').setAttribute('opacity', k==='local'?0:1); $('#ptB').setAttribute('opacity', k==='local'?0:1);
+  $('#ptMid').setAttribute('opacity', k==='local'?.35:1);
+  $('#ptMidT').textContent = d.mid[0]; $('#ptMidS').textContent = d.mid[1]; $('#ptLibS').textContent = d.lib;
+  $('#ptTitle').textContent = d.t; $('#ptBody').textContent = d.b; $('#ptMsg').textContent = d.m;
+}));
+
+/* ═══════════ 幕 11 · LTO 估算（数据与 TS4300 工具一致） ═══════════ */
+const LTO = {8:{u:11.6,tp:360}, 9:{u:17.4,tp:400}, 10:{u:29,tp:400}};
+let gen = 10;
+function calcLto(){
+  const data = +$('#ltoData').value, f = +$('#ltoFreq').value, y = +$('#ltoYears').value, cp = +$('#ltoCopies').value;
+  $('#ltoDataV').textContent = data + ' TB'; $('#ltoFreqV').textContent = f + ' 次';
+  $('#ltoYearsV').textContent = y + ' 年'; $('#ltoCopiesV').textContent = cp + ' 份';
+  const s = LTO[gen], per = Math.ceil(data / s.u);
+  $('#ltoPer').textContent = per + ' 盘';
+  $('#ltoTotal').textContent = (per * f * y * cp).toLocaleString() + ' 盘';
+  const hrs = data * 1e6 / s.tp / 3600;
+  $('#ltoHours').textContent = (hrs < 10 ? hrs.toFixed(1) : Math.round(hrs)) + ' 小时';
+}
+['#ltoData','#ltoFreq','#ltoYears','#ltoCopies'].forEach(s=> $(s).addEventListener('input', calcLto));
+$$('[data-lto]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-lto', b); gen = +b.dataset.lto; calcLto(); }));
+
+/* ═══════════ 幕 12 · GFS 月历 ═══════════ */
+const grid = $('#gfsGrid');
+grid.innerHTML = ['一','二','三','四','五','六','日'].map(d=> '<div class="hd">周'+d+'</div>').join('')
+  + Array.from({length:28}, (_,i)=>{
+      const d = i+1, kind = d===28 ? 'mo' : (d%7===6 ? 'wk' : 'inc');
+      const t = kind==='mo' ? '月全量 · 出库' : kind==='wk' ? '周全量' : '';
+      return '<div class="d '+kind+'"><span>'+d+'</span><span class="t">'+t+'</span></div>';
+    }).join('');
+let gfsTimer = null;
+function playGfs(){
+  clearInterval(gfsTimer);
+  const cells = $$('.d', grid); cells.forEach(c=> c.classList.remove('on'));
+  let i = 0;
+  gfsTimer = setInterval(()=>{
+    if(i >= cells.length){ clearInterval(gfsTimer); $('#gfsDay').textContent = '本月：4 份周全量在库，1 份月全量出库'; return; }
+    cells[i].classList.add('on'); $('#gfsDay').textContent = '第 ' + (i+1) + ' 天'; i++;
+  }, 110);
+}
+$('#gfsPlay').addEventListener('click', playGfs);
+
+/* ═══════════ 幕 13 · 保留策略筛选 ═══════════ */
+$$('[data-ret]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-ret', b); const k = b.dataset.ret;
+  $$('table.ret tbody tr').forEach(r=>{ r.classList.toggle('dim', k!=='all' && r.dataset.r!==k); r.classList.toggle('hit', r.dataset.r===k); });
+}));
+
+/* ═══════════ 幕 14 · 恢复路径 ═══════════ */
+const RL = ['快照','二级副本','对象备份','磁带'];
+const RS = {
+  file:{t:'单个文件 / 目录', b:'从最近的快照取回最快；快照已过期时，对象备份可按目录浏览或搜索后恢复；磁带上的 dump 备份可用直接访问恢复只读取目标文件。',
+    r:[['best',100,'快照目录直接取回'],['ok',70,'从目标卷快照取回'],['ok',50,'浏览或搜索目录后恢复'],['cond',18,'dump 可按文件恢复；SMTape 不行']]},
+  vol:{t:'单个卷', b:'快照回滚最快，前提是生产系统正常。生产不可用时，从二级反向同步或从对象备份恢复到另一套 ONTAP。',
+    r:[['best',100,'回滚到快照'],['ok',72,'反向同步'],['ok',48,'整卷恢复，可先快速恢复让卷可用'],['ok',16,'dump 或 SMTape 整卷恢复']]},
+  app:{t:'整个应用', b:'应用通常跨多个卷，要按一致性组或应用感知的方式恢复。二级站点可以直接拉起整套应用；对象备份支持 SQL Server、Hyper-V 等工作负载恢复。',
+    r:[['best',100,'一致性组快照回滚'],['best',82,'在二级站点拉起'],['ok',45,'按工作负载恢复'],['cond',12,'逐卷恢复后再拉起应用']]},
+  site:{t:'整个站点', b:'生产机房不可用时，本地快照不再可用。异地二级站点接管最快；对象存储和磁带在异地时作为兜底。',
+    r:[['no',0,'随生产机房不可用'],['best',85,'异地二级站点接管'],['cond',40,'对象存储在异地时可用'],['cond',12,'调回出库磁带后恢复']]}
+};
+function drawRs(k){
+  const d = RS[k];
+  $('#rsRows').innerHTML = d.r.map((x,i)=> '<div class="rsr"><span class="nm">'+RL[i]+'</span>'
+    + '<span class="tag" style="color:'+C[x[0]]+';background:'+C[x[0]]+'1a;border:1px solid '+C[x[0]]+'55">'+CL[x[0]]+'</span>'
+    + '<span class="bar"><i style="width:'+x[1]+'%;background:'+C[x[0]]+'"></i></span><span class="why">'+x[2]+'</span></div>').join('');
+  $('#rsTitle').textContent = d.t; $('#rsBody').textContent = d.b;
+}
+$$('[data-rs]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-rs', b); drawRs(b.dataset.rs); }));
+
+/* ═══════════ 幕 16 · 方案自检 ═══════════ */
+const boxes = $$('#chk input[type=checkbox]');
+function drawChk(){
+  const miss = boxes.filter(b=> !b.checked);
+  $('#chkScore').textContent = (boxes.length - miss.length) + ' / ' + boxes.length;
+  $('#chkGaps').innerHTML = miss.length
+    ? miss.map(b=> '<div class="gapi" data-go="'+b.dataset.go+'">'+b.dataset.gap+'</div>').join('')
+    : '<div class="gapi ok">3-2-1-1-0 已全部覆盖。保持演练，并在业务变化时复查保留策略。</div>';
+  $$('#chkGaps [data-go]').forEach(g=> g.addEventListener('click', ()=> go(+g.dataset.go)));
+}
+boxes.forEach(b=> b.addEventListener('change', drawChk));
+drawChk();
+
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  if(nav === '轮换与出库') setTimeout(playGfs, 450);
+}
+
+/* 初始化 */
+// 按网址里的幕号打开：认 #scene-5，也认 #5、#05；超出范围时打开封面
+function sceneFromHash(){
+  const m = /^#(?:scene-)?(\d+)$/.exec(location.hash);
+  const n = m ? +m[1] : 0;
+  return n >= 1 && n <= N ? n-1 : 0;
+}
+// 只响应幕号格式的网址，页面里其他 #锚点 不会把人带回封面
+window.addEventListener('hashchange', ()=>{ if(/^#(?:scene-)?\d+$/.test(location.hash)) go(sceneFromHash()); });
+go(sceneFromHash(), true);
+})();
+</script>
+</body>
+</html>

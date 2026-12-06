@@ -3,6 +3,12 @@
    kind：new = 新增展位，update = 内容更新。text 面向客户，只写展位页面或视频的内容变化；首页整理（Bay 改名、换分组、改卡片标签）和纯技术优化不记。
    改完同步把 index.html 里 changelog.js?v= 改成新值（当天日期；同一天再改加 .2、.3），否则浏览器会沿用旧缓存、弹层看不到新记录。 */
 window.DEMOBAY_CHANGELOG = [
+  { date: '2026-12-06', bay: '29', kind: 'new', text: '新增 Bay 29「全球研发协同」：跨洲打开装配体的时延估算，PLM 自带多站点机制与 FlexCache 的分工；FlexCache 原理、写回模式、全局文件锁与功能边界；源卷拓扑、预热窗口、源站故障自动切换、安全与云上缓存站点，含团队等待时间估算与方案自检，共 19 幕' },
+  { date: '2026-12-06', bay: '28', kind: 'new', text: '新增 Bay 28「容量效率、能耗与总拥有成本」：2026 年闪存与内存涨价背景，去重、压缩与合并的写入路径，温度敏感存储效率，快照与克隆、精简配置的容量对比与效率比口径；冷数据下沉与老设备整合；能耗计算器、可持续性仪表板与评分规则；有效容量换算与五年总拥有成本对比，含评估步骤与方案自检，共 19 幕' },
+  { date: '2026-12-06', bay: '27', kind: 'new', text: '新增 Bay 27「混合云 ONTAP」：FSx for ONTAP、Azure NetApp Files、Google Cloud NetApp Volumes 与 Cloud Volumes ONTAP 对照和选型决策器；FabricPool 分层策略、使用率阈值与分层费用，FlexCache 云上算力突发与网络规划；按来源选 SnapMirror 或 Data Migrator 迁移上云；亚太、日本、欧洲的区域与合规要点、成本构成与方案自检，共 19 幕' },
+  { date: '2026-12-06', bay: '26', kind: 'new', text: '新增 Bay 26「工业视觉 AI 质检数据链路」：边缘 ONTAP Select 断网缓冲与回传带宽估算、FlexCache 模型下发，中心 NAS 与 S3 同一份数据、快照与 FlexClone 管数据集版本、难例回流，StorageGRID 按图像大小与时间分层、判定记录对象锁定，含容量估算、分阶段落地与方案自检，共 19 幕' },
+  { date: '2026-12-06', bay: '25', kind: 'new', text: '新增 Bay 25「存储换代与数据迁移」：按来源与数据类型选路径的决策器；ONTAP 之间用 ARL、vol move、SVM 迁移与 SnapMirror 换代，第三方 SAN 用 FLI 在线或离线导入，第三方 NAS 用 XCP 增量同步；按制造业排程定割接窗口、分批顺序与回退方案，含 FLI 工作量估算与迁移前自检，共 19 幕' },
+  { date: '2026-12-06', bay: '24', kind: 'new', text: '新增 Bay 24「分层备份与磁带归档」：按 3-2-1-1-0 设计备份，五类事故的恢复来源，快照锁定、SnapMirror 扇出与级联、对象备份 DataLock 与四种不可变副本；ONTAP 写磁带的 dump 与 SMTape 对照（含 SnapLock 卷）、三种接入拓扑、LTO 容量估算与轮换出库；按制造业数据类型定保留期、恢复演练与方案自检，共 19 幕' },
   { date: '2026-12-06', bay: '08', kind: 'update', text: '落地路径补充：ARP 按卷检测，要定位到具体虚拟机需结合虚拟化平台的遥测，业界实测见 Bay 33' },
   { date: '2026-12-06', bay: '06', kind: 'update', text: '安全与分级授权新增业界案例：单个调用都在权限内，组合起来仍可能越界，以及对应的分层管控' },
   { date: '2026-12-06', bay: '05', kind: 'update', text: '安全护栏补充：变更类操作建议保留人工确认，附业界案例' },

@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>document.documentElement.classList.add("access-gate-pending")</script>
+<link rel="stylesheet" href="../assets/access-gate.css">
+<script defer src="../assets/access-gate.js"></script>
+<title>全球研发协同 · 交互演示</title>
+<style>
+:root{
+  --page:#f3f6fb; --panel:#ffffff; --panel2:#f5f8fd; --panel3:#eef3fb;
+  --line:#dce3ef; --line2:#c9d4e6;
+  --ink:#152341; --dim:#5c6a8a; --faint:#8d97b2;
+  --blue:#0067c5; --blue2:#2f6fe0; --deep:#123a7a;
+  --violet:#6a5ad4; --green:#0e9a62; --orange:#d5820f; --red:#d33a5c; --teal:#0c8e86;
+  --mono:'SF Mono','JetBrains Mono','Cascadia Code',Consolas,'Courier New',monospace;
+  --sh:0 1px 2px rgba(21,35,65,.05),0 8px 24px rgba(21,35,65,.06);
+  --sh2:0 2px 6px rgba(21,35,65,.07),0 18px 44px rgba(21,35,65,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 82% -12%, #dee9fb 0%, rgba(222,233,251,0) 60%),
+    radial-gradient(900px 520px at 8% 108%, #e6e2fa 0%, rgba(230,226,250,0) 58%),
+    var(--page);
+  color:var(--ink);line-height:1.6;font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+ul{list-style:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════════ 顶栏 ══════════ */
+header{
+  flex:none;height:58px;display:flex;align-items:center;gap:18px;padding:0 30px;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(94deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.6px}
+nav{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nv{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--dim);
+  font:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;transition:.18s;white-space:nowrap}
+.nv:hover{background:var(--panel3);color:var(--ink)}
+.nv.on{background:linear-gradient(94deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 3px 10px rgba(0,103,197,.28)}
+
+/* ══════════ 舞台 · 幕式横滚 ══════════ */
+.stage{flex:1;position:relative;overflow:hidden;overflow:clip;min-height:0}
+.track{display:flex;height:100%;will-change:transform;
+  transition:transform .62s cubic-bezier(.62,.02,.2,1)}
+.scene{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;padding:20px 40px 24px;scrollbar-width:thin}
+.scene::-webkit-scrollbar{width:9px}
+.scene::-webkit-scrollbar-thumb{background:#cfd9ea;border-radius:9px;border:3px solid transparent;background-clip:content-box}
+.wrap{max-width:1380px;margin:0 auto}
+
+/* 入场动画 */
+.an{opacity:0;transform:translateY(16px)}
+.scene.live .an{animation:rise .58s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* ══════════ 标题区 ══════════ */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:1.2px;color:var(--blue);background:rgba(0,103,197,.08);
+  border:1px solid rgba(0,103,197,.2);padding:3px 11px;border-radius:99px;text-transform:uppercase}
+h1{font-size:26px;font-weight:800;letter-spacing:-.2px;line-height:1.24;margin-top:8px}
+h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:13.5px;margin-top:7px;max-width:1000px}
+.hr{height:1px;background:linear-gradient(90deg,var(--line2),transparent);margin:13px 0}
+
+/* ══════════ 基础组件 ══════════ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px 18px;box-shadow:var(--sh)}
+.panel.tint{background:linear-gradient(178deg,var(--panel2),var(--panel))}
+.panel h3{font-size:14px;font-weight:750;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.panel h3::before{content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--blue),var(--violet))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g23{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+.g32{display:grid;grid-template-columns:.85fr 1.15fr;gap:13px}
+@media(max-width:1080px){.g2,.g3,.g4,.g23,.g32{grid-template-columns:1fr}}
+
+.li{position:relative;padding-left:19px;margin-bottom:7px;font-size:13px;color:var(--dim)}
+.li:last-child{margin-bottom:0}
+.li::before{content:'';position:absolute;left:3px;top:8.5px;width:6px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--violet))}
+.li b{color:var(--ink);font-weight:700}
+.li.ok::before{background:var(--green)} .li.warn::before{background:var(--orange)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 15px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:var(--mono);font-size:25px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.5px}
+.kpi span{display:block;font-size:11.8px;color:var(--dim);margin-top:3px}
+.kpi.v b{color:var(--violet)} .kpi.g b{color:var(--green)} .kpi.o b{color:var(--orange)} .kpi.t b{color:var(--teal)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;border-radius:99px;
+  padding:2px 9px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
+.tag.new{color:var(--violet);background:rgba(106,90,212,.1);border:1px solid rgba(106,90,212,.3)}
+.tag.ok{color:var(--green);background:rgba(14,154,98,.1);border:1px solid rgba(14,154,98,.3)}
+.tag.warn{color:var(--orange);background:rgba(213,130,15,.1);border:1px solid rgba(213,130,15,.3)}
+.tag.no{color:var(--red);background:rgba(211,58,92,.09);border:1px solid rgba(211,58,92,.28)}
+.tag.b{color:var(--blue);background:rgba(0,103,197,.09);border:1px solid rgba(0,103,197,.26)}
+.tag.n{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:650;padding:7px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:.18s}
+.btn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
+.btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
+.btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:11.5px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.code{font-family:var(--mono);font-size:11.8px;background:#101c33;color:#c6d6f0;border-radius:11px;
+  padding:12px 14px;overflow-x:auto;line-height:1.75;white-space:pre;border:1px solid #1e3255}
+.code .c{color:#7f95bd} .code .k{color:#79b8ff} .code .s{color:#8fd694} .code .p{color:#e0a45e}
+kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line2);
+  border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim)}
+
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+table.dt th,table.dt td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt thead th{background:var(--panel3);font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--dim);font-weight:700}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td{color:var(--dim)}
+table.dt td.h{color:var(--ink);font-weight:700}
+table.dt tbody tr:hover{background:rgba(0,103,197,.035)}
+.tw{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+
+.note{font-size:11.8px;color:var(--faint);margin-top:9px;padding-left:19px;position:relative}
+.note::before{content:'※';position:absolute;left:2px;color:var(--faint)}
+
+/* 值卡 */
+.vc{background:linear-gradient(178deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:13px;padding:13px 16px;transition:.22s;box-shadow:var(--sh)}
+.vc:hover{border-color:rgba(0,103,197,.45);transform:translateY(-3px);box-shadow:var(--sh2)}
+.vc .k{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:1px;display:block;margin-bottom:6px}
+.vc .t{font-size:14px;font-weight:750;margin-bottom:5px}
+.vc .d{font-size:12.4px;color:var(--dim);line-height:1.6}
+
+/* 领域卡（总览） */
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;
+  cursor:pointer;transition:.24s;box-shadow:var(--sh);position:relative;overflow:hidden}
+.dc::after{content:'';position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ac);opacity:.85}
+.dc:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--line2)}
+.dc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.dc .nm{font-size:15px;font-weight:780}
+.dc .ct{font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ac);border-radius:99px;padding:2px 9px}
+.dc li{font-size:12.4px;color:var(--dim);padding-left:15px;position:relative;margin-bottom:6px}
+.dc li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:99px;background:var(--ac);opacity:.7}
+.dc .go{margin-top:11px;font-size:11.5px;color:var(--blue);font-weight:650;opacity:0;transition:.24s}
+.dc:hover .go{opacity:1}
+
+/* 图表容器 */
+.viz{background:linear-gradient(178deg,#fbfcff,#f2f6fd);border:1px solid var(--line);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--sh)}
+.viz svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:11px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 步骤条 */
+.steps{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.st{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px 12px;cursor:pointer;transition:.2s;position:relative}
+.st .n{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px}
+.st .l{font-size:12.6px;font-weight:700;margin-top:2px}
+.st:hover{border-color:var(--blue2)}
+.st.on{border-color:var(--blue);background:linear-gradient(178deg,rgba(0,103,197,.07),rgba(0,103,197,.02));
+  box-shadow:0 3px 12px rgba(0,103,197,.14)}
+.st.on .n{color:var(--blue)}
+.stbody{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-height:92px;box-shadow:var(--sh)}
+.stbody h4{font-size:13.6px;font-weight:750;margin-bottom:7px}
+.stbody p{font-size:13px;color:var(--dim)}
+
+/* 底部控制条 */
+footer{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;padding:0 30px;
+  background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:40;
+}
+.nb{cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  color:var(--dim);display:grid;place-items:center;transition:.18s;font-size:15px;flex:none}
+.nb:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--panel2)}
+.nb:disabled{opacity:.32;cursor:not-allowed}
+.dots{display:flex;gap:5px;flex:1;align-items:center;overflow-x:auto;scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dot{width:9px;height:9px;border-radius:99px;background:var(--line2);cursor:pointer;transition:.22s;flex:none}
+.dot:hover{background:var(--blue2);transform:scale(1.3)}
+.dot.on{width:26px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.dot.sec{background:#b9c6dd}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.meta b{color:var(--ink);font-size:13px}
+.hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
+@media(max-width:900px){.hint{display:none}}
+.pbar{position:absolute;left:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--violet));
+  transition:width .62s cubic-bezier(.62,.02,.2,1);z-index:50}
+
+/* 封面 · 宽屏两栏（左文案 / 右机制示意图）+ 底部指标条，字号随视口放大，全屏不挤在中间 */
+.cover2{min-height:100%;max-width:min(2280px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(20px,5.5vh,84px);padding:clamp(6px,2vh,30px) clamp(0px,2.4vw,64px)}
+.cv-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,4vw,88px);align-items:center;min-height:0}
+.cv-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cover2 .big{font-size:clamp(46px,5.4vw,150px);font-weight:850;letter-spacing:-.03em;line-height:1.02;margin-top:clamp(8px,1.4vh,18px);
+  background:linear-gradient(103deg,#0b2f6b 0%,var(--blue) 42%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover2 .sub{font-size:clamp(18px,1.45vw,40px);font-weight:650;color:var(--ink);margin-top:clamp(6px,1.2vh,16px)}
+.cover2 .desc{font-size:clamp(13.5px,.98vw,25px);line-height:1.8;color:var(--dim);max-width:44em;margin-top:clamp(8px,1.4vh,18px)}
+.cover2 .chips{justify-content:flex-start;margin-top:clamp(14px,2.6vh,34px)}
+.cover2 .chip{cursor:pointer;font-size:clamp(12.5px,.86vw,21px);padding:clamp(6px,.65vh,12px) clamp(14px,1.1vw,26px)}
+.cover2 .hint{font-size:clamp(11.5px,.72vw,17px)}
+.cv-hint{margin-top:clamp(14px,2.6vh,30px)}
+.cv-art{display:flex;align-items:center;justify-content:center;min-height:0;height:100%}
+.cv-art svg{width:100%;height:auto;max-height:min(62vh,1000px)}
+.cv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1vw,18px)}
+.cv-kpis .kpi{padding:clamp(10px,1.4vh,18px) clamp(13px,1vw,20px)}
+.cv-kpis .kpi b{font-size:clamp(22px,1.75vw,48px)}
+.cv-kpis .kpi span{font-size:clamp(11.5px,.78vw,20px)}
+/* 封面示意图的循环动效：常态元素加 .cv-ok，故障态元素加 .cv-f，两组交替显示 */
+.cv-f{animation:cvF 9s ease-in-out infinite}
+.cv-ok{animation:cvOk 9s ease-in-out infinite}
+@keyframes cvF{0%,42%{opacity:0}50%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes cvOk{0%,42%{opacity:1}50%,88%{opacity:0}96%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cv-f{animation:none;opacity:0}.cv-ok{animation:none;opacity:1}}
+@media(max-width:1080px){
+  .cover2{justify-content:flex-start}
+  .cv-main{grid-template-columns:1fr}
+  .cv-txt{align-items:center;text-align:center}
+  .cover2 .chips{justify-content:center}
+  .cv-art svg{max-height:420px}
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.chip{font-size:12.5px;font-weight:650;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:6px 15px;box-shadow:var(--sh);transition:.2s}
+.chip:hover{color:var(--blue);border-color:var(--blue);transform:translateY(-2px)}
+
+/* 分节标识 */
+.secmark{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.secmark i{width:26px;height:2px;border-radius:2px;background:var(--ac,var(--blue))}
+.secmark span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--ac,var(--blue));text-transform:uppercase}
+
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--green);
+  background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.25);border-radius:9px;padding:5px 11px}
+.flag.r{color:var(--red);background:rgba(211,58,92,.07);border-color:rgba(211,58,92,.25)}
+.flag.o{color:var(--orange);background:rgba(213,130,15,.08);border-color:rgba(213,130,15,.25)}
+
+.split{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.arrowx{font-size:20px;color:var(--faint)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+
+/* ══════════ 本页扩展 ══════════ */
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1080px){.g5{grid-template-columns:1fr 1fr}}
+a.xl{color:var(--blue);font-weight:650;text-decoration:none;border-bottom:1px dashed rgba(0,103,197,.4)}
+a.xl:hover{border-bottom-style:solid}
+a.btn{text-decoration:none;display:inline-block}
+.spd{display:inline-block;vertical-align:middle;width:56px;height:7px;border-radius:9px;background:var(--panel3);margin-right:8px;position:relative;overflow:hidden}
+.spd::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,var(--teal),var(--blue))}
+.flow{animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+path.flow{stroke-dasharray:8 6}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.rg{display:grid;grid-template-columns:120px 1fr 88px;align-items:center;gap:12px;font-size:13px;color:var(--dim);margin-bottom:12px}
+.rg input{width:100%;accent-color:var(--blue)}
+.rg b{text-align:right;color:var(--ink);font-size:14px}
+.chkg{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.chkg:last-child{border-bottom:none}
+.chkg .tag{align-self:flex-start}
+.chkg label{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--dim);cursor:pointer}
+.chkg input{margin-top:4px;accent-color:var(--green)}
+.gapi{font-size:12.8px;color:var(--dim);padding:7px 10px;border-radius:9px;border:1px solid rgba(213,130,15,.28);background:rgba(213,130,15,.06);margin-bottom:6px;cursor:pointer}
+.gapi:hover{border-color:var(--orange)}
+.gapi.ok{border-color:rgba(14,154,98,.3);background:rgba(14,154,98,.07);color:var(--green);cursor:default}
+
+.vc.jmp{cursor:pointer}
+.vc .go2{font-size:11.5px;color:var(--blue);font-weight:650;margin-top:8px}
+.res .rt{font-size:19px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:4px}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ckgrid label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);cursor:pointer}
+.ckgrid input{accent-color:var(--blue)}
+.verdict{font-size:13.2px;border-radius:11px;padding:11px 14px;line-height:1.65}
+.verdict.ok{background:rgba(14,154,98,.08);border:1px solid rgba(14,154,98,.3);color:#0b7a4e}
+.verdict.warn{background:rgba(213,130,15,.08);border:1px solid rgba(213,130,15,.3);color:#9a5d08}
+.verdict.no{background:rgba(211,58,92,.07);border:1px solid rgba(211,58,92,.28);color:#a3283b}
+.verdict b{font-size:14px}
+.flowp{animation:flow 1.1s linear infinite}
+.rg{grid-template-columns:130px 1fr 96px}
+table.df tbody tr{transition:opacity .2s}
+table.df tbody tr.dim{opacity:.3}
+table.df tbody tr.hit{background:rgba(0,103,197,.05)}
+</style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  if (location.hostname !== "adg331.github.io") return;   // 只统计线上访问，本地预览不上报
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?0a7443d4f6cacdefbb3711234e999137";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+<div class="pbar" id="pbar" style="width:0"></div>
+
+<header>
+  <div class="brand"><b>全球研发协同</b><span>CAD · PLM · FLEXCACHE</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="stage">
+  <div class="track" id="track">
+
+  <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="封面">
+    <div class="cover2">
+      <div class="cv-main">
+        <div class="cv-txt">
+          <div class="an" style="--d:.05s"><span class="eyebrow">GLOBAL R&amp;D · CAD · PLM · FLEXCACHE</span></div>
+          <div class="big an" style="--d:.14s">全球研发协同</div>
+          <div class="sub an" style="--d:.26s">上海、东京、慕尼黑打开同一套图纸，都像在本地</div>
+          <p class="desc an" style="--d:.34s">跨洲打开一个大型装配体，慢的不是带宽，是来回几百次的往返时延。PLM 管理的文件用 PLM 自带的多站点机制，PLM 之外的项目共享、仿真结果和工具链用 FlexCache 就近缓存，一份数据、一个源头。本页讲两者怎么分工，以及锁、写回、容灾和安全怎么设计。</p>
+          <div class="chips an" style="--d:.44s">
+            <div class="chip" data-jump="3">时延的账</div>
+            <div class="chip" data-jump="4">方案选型</div>
+            <div class="chip" data-jump="6">FlexCache 机制</div>
+            <div class="chip" data-jump="10">设计与运维</div>
+            <div class="chip" data-jump="15">落地</div>
+          </div>
+          <div class="an cv-hint" style="--d:.56s">
+            <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
+          </div>
+        </div>
+        <div class="cv-art an" style="--d:.3s">
+          <svg viewBox="0 0 640 470" aria-label="上海源卷与东京、慕尼黑缓存之间的协同">
+            <rect x="225" y="190" width="190" height="100" rx="16" fill="#eaf2fd" stroke="#93b6e4" stroke-width="1.6"/>
+            <text x="320" y="228" text-anchor="middle" font-size="16" font-weight="850" fill="#123a7a">上海 · 源卷</text>
+            <text x="320" y="252" text-anchor="middle" font-size="12" fill="#5c6a8a">唯一的数据源头</text>
+            <text x="320" y="272" text-anchor="middle" font-size="11.5" fill="#5c6a8a">快照 · 备份 · 防病毒</text>
+
+            <rect x="20" y="40" width="170" height="90" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="105" y="74" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">东京 · 缓存</text>
+            <text x="105" y="96" text-anchor="middle" font-size="11.5" fill="#5c6a8a">设计团队</text>
+            <text x="105" y="116" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0e9a62" class="cv-ok">本地速度读取</text>
+            <text x="105" y="116" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d5820f" class="cv-f">正在编辑 · 持有锁</text>
+            <rect x="450" y="40" width="170" height="90" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="535" y="74" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">慕尼黑 · 缓存</text>
+            <text x="535" y="96" text-anchor="middle" font-size="11.5" fill="#5c6a8a">仿真团队</text>
+            <text x="535" y="116" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0e9a62" class="cv-ok">本地速度读取</text>
+            <text x="535" y="116" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6a5ad4" class="cv-f">看到最新版本</text>
+            <rect x="20" y="350" width="170" height="90" rx="13" fill="#fff" stroke="#c9d4e6"/>
+            <text x="105" y="384" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">泰国工厂 · 缓存</text>
+            <text x="105" y="406" text-anchor="middle" font-size="11.5" fill="#5c6a8a">工艺与生产</text>
+            <text x="105" y="426" text-anchor="middle" font-size="11.5" fill="#5c6a8a">只读查看图纸</text>
+            <rect x="450" y="350" width="170" height="90" rx="13" fill="#fff" stroke="#c9d4e6" stroke-dasharray="5 4"/>
+            <text x="535" y="384" text-anchor="middle" font-size="14" font-weight="800" fill="#152341">云上 · 缓存</text>
+            <text x="535" y="406" text-anchor="middle" font-size="11.5" fill="#5c6a8a">仿真高峰算力</text>
+            <text x="535" y="426" text-anchor="middle" font-size="11.5" fill="#5c6a8a">见 Bay 27</text>
+
+            <path d="M190 100 L250 190" stroke="#0067c5" stroke-width="2.4" fill="none" stroke-dasharray="8 6" class="flowp"/>
+            <path d="M450 100 L390 190" stroke="#0067c5" stroke-width="2.4" fill="none" stroke-dasharray="8 6" class="flowp"/>
+            <path d="M190 390 L250 290" stroke="#0067c5" stroke-width="2.4" fill="none" stroke-dasharray="8 6" class="flowp"/>
+            <path d="M450 390 L390 290" stroke="#8d97b2" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+            <text x="320" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0067c5" class="cv-ok">首次读取时按需拉取</text>
+            <text x="320" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d5820f" class="cv-f">锁与修改经源卷协调</text>
+          </svg>
+        </div>
+      </div>
+      <div class="cv-kpis an" style="--d:.5s">
+        <div class="kpi"><b>1 个源</b><span>所有站点读写同一份数据</span></div>
+        <div class="kpi v"><b>9.8</b><span>ONTAP 起 FlexCache 缓存端支持 SMB</span></div>
+        <div class="kpi t"><b>9.10.1</b><span>ONTAP 起提供全局文件锁</span></div>
+        <div class="kpi g"><b>9.15.1</b><span>ONTAP 起提供写回模式</span></div>
+        <div class="kpi o"><b>≤ 4</b><span>源与缓存建议的 ONTAP 版本差距</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 1 · 总览 ══════════════════ -->
+  <section class="scene" data-sec="开场" data-nav="总览">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>Overview</span></div>
+        <h1>先分清哪些文件归 PLM 管，<span class="g">再决定用什么机制跨站点</span></h1>
+        <p class="lead">点击卡片跳转。PLM 自带的多站点机制和存储层的缓存不是二选一，而是各管一块。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g5 an" style="--d:.12s">
+        <div class="dc" data-jump="2" style="--ac:var(--red)"><div class="hd"><span class="nm">为什么</span><span class="ct">2 幕</span></div><ul><li>跨国研发的四个场景</li><li>时延的账</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="4" style="--ac:var(--orange)"><div class="hd"><span class="nm">方案选型</span><span class="ct">2 幕</span></div><ul><li>三类方案对照</li><li>PLM 自带的多站点</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="6" style="--ac:var(--blue)"><div class="hd"><span class="nm">FlexCache 机制</span><span class="ct">4 幕</span></div><ul><li>原理</li><li>写模式</li><li>全局文件锁</li><li>功能边界</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="10" style="--ac:var(--teal)"><div class="hd"><span class="nm">设计与运维</span><span class="ct">5 幕</span></div><ul><li>拓扑</li><li>预热与带宽</li><li>源站故障</li><li>安全</li><li>云上站点</li></ul><div class="go">进入 →</div></div>
+        <div class="dc" data-jump="15" style="--ac:var(--violet)"><div class="hd"><span class="nm">落地</span><span class="ct">4 幕</span></div><ul><li>打开时间估算</li><li>分阶段落地</li><li>方案自检</li><li>价值总结</li></ul><div class="go">进入 →</div></div>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3>与其他展位的分工</h3>
+        <div class="g3">
+          <div class="li"><b>云上算力读本地数据</b>：FlexCache 云上突发与各云服务选型，见 <a class="xl" href="../hybrid-cloud/" target="_blank" rel="noopener">Bay 27 ↗</a></div>
+          <div class="li"><b>EDA 设计数据流</b>：芯片设计场景的存储，见 <a class="xl" href="../eda/" target="_blank" rel="noopener">Bay 10 ↗</a></div>
+          <div class="li"><b>边缘站点的 ONTAP</b>：分厂用 ONTAP Select，见 <a class="xl" href="../vision-qc/" target="_blank" rel="noopener">Bay 26 ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 2 · 四个场景 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="四个场景">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 01</span></div>
+        <h1>跨国研发的四个典型场景，<span class="g">对存储的要求各不相同</span></h1>
+        <p class="lead">选一个场景，看读写特点、对一致性的要求和推荐的机制。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:13px">
+        <button class="btn on" data-sc="co" data-toggle-group="sc">多地共同设计一个产品</button>
+        <button class="btn" data-sc="view" data-toggle-group="sc">海外工厂查看图纸</button>
+        <button class="btn" data-sc="sim" data-toggle-group="sc">仿真结果跨团队共享</button>
+        <button class="btn" data-sc="ext" data-toggle-group="sc">外部合作伙伴参与</button>
+      </div>
+      <div class="g3">
+        <div class="panel an" style="--d:.14s"><h3>读写特点</h3><div id="scRw"></div></div>
+        <div class="panel an" style="--d:.16s"><h3>一致性要求</h3><div id="scCon"></div></div>
+        <div class="panel tint an" style="--d:.18s"><h3>推荐机制</h3><div id="scRec"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 3 · 时延的账 ══════════════════ -->
+  <section class="scene" data-sec="为什么" data-nav="时延的账">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--red)"><i></i><span>为什么 · 02</span></div>
+        <h1>跨洲打开装配体慢，<span class="g">慢在往返次数，不在带宽</span></h1>
+        <p class="lead">打开一个装配体，CAD 程序要读取大量零件文件，每次打开、查询属性、加锁都是一次网络往返。往返次数乘以往返时延，就是等待的主要部分。拖动滑块看差别。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入（示意模型）</h3>
+          <div class="btnrow" style="margin-bottom:12px">
+            <span class="hint">往返时延示例：</span>
+            <button class="btn sm" data-rtt="2">同城 2 ms</button>
+            <button class="btn sm on" data-rtt="50">邻近国家 50 ms</button>
+            <button class="btn sm" data-rtt="200">跨洲 200 ms</button>
+          </div>
+          <label class="rg"><span>往返时延</span><input type="range" id="lRtt" min="1" max="300" step="1" value="50"><b id="lRttV" class="mono"></b></label>
+          <label class="rg"><span>装配体零件数</span><input type="range" id="lParts" min="10" max="5000" step="10" value="800"><b id="lPartsV" class="mono"></b></label>
+          <label class="rg"><span>每个零件往返次数</span><input type="range" id="lOps" min="2" max="40" step="1" value="12"><b id="lOpsV" class="mono"></b></label>
+          <label class="rg"><span>装配体总大小</span><input type="range" id="lSize" min="0.1" max="20" step="0.1" value="2"><b id="lSizeV" class="mono"></b></label>
+          <label class="rg"><span>可用带宽</span><input type="range" id="lBw" min="10" max="10000" step="10" value="500"><b id="lBwV" class="mono"></b></label>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="viz an" style="--d:.16s"><svg viewBox="0 0 620 160" id="lSvg" style="max-height:200px"></svg></div>
+          <div class="kpis an" style="--d:.2s">
+            <div class="kpi o"><b id="lRemote">—</b><span>远程直接打开</span></div>
+            <div class="kpi g"><b id="lLocal">—</b><span>本地缓存命中后</span></div>
+          </div>
+          <p class="note an" style="--d:.22s">示意模型：时间 ≈ 零件数 × 每件往返次数 × 往返时延 + 数据量 ÷ 带宽；本地按 1 ms 往返计。实际往返次数取决于 CAD 软件和协议，往返时延以实测为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 4 · 三类方案 ══════════════════ -->
+  <section class="scene" data-sec="方案选型" data-nav="三类方案">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>方案选型 · 01</span></div>
+        <h1>三类做法，<span class="g">按数据归属来分</span></h1>
+        <p class="lead">按数据类型筛选，看哪种做法更合适。一家企业通常三种都会用到。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <button class="btn on" data-df="all" data-toggle-group="df">全部</button>
+        <button class="btn" data-df="plm" data-toggle-group="df">PLM 受控的图纸与 BOM</button>
+        <button class="btn" data-df="share" data-toggle-group="df">项目共享盘、工具链</button>
+        <button class="btn" data-df="sim" data-toggle-group="df">仿真输入与结果</button>
+        <button class="btn" data-df="sec" data-toggle-group="df">不允许落地的核心数据</button>
+      </div>
+      <div class="tw an" style="--d:.14s">
+        <table class="dt df">
+          <thead><tr><th style="width:190px">做法</th><th>原理</th><th>优点</th><th>要注意</th></tr></thead>
+          <tbody>
+            <tr data-fit="plm"><td class="h">PLM 自带的多站点机制</td><td>PLM 在各站点放文件缓存或复制库，按需或按计划同步受控文件</td><td>与检入检出、权限、版本流程一体</td><td>只管 PLM 内的文件；各 PLM 的机制与许可要求不同</td></tr>
+            <tr data-fit="share sim plm"><td class="h">存储层缓存（FlexCache）</td><td>各站点一个缓存卷，指向同一个源卷，按需拉取，修改回到源</td><td>对应用透明，任何文件共享都能用；一份数据、一个源</td><td>锁与一致性按需配置；缓存卷本身不做快照与备份</td></tr>
+            <tr data-fit="sec"><td class="h">集中存储 + 远程桌面</td><td>数据与工作站都留在中心，海外人员通过图形远程桌面操作</td><td>数据不出中心，最容易满足出口管制与保密要求</td><td>依赖网络质量；需要 GPU 虚拟桌面的投入</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel tint an" style="--d:.2s;margin-top:13px">
+        <h3 id="dfT">怎么组合</h3>
+        <p id="dfB" style="font-size:13px;color:var(--dim)"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 5 · PLM 自带 ══════════════════ -->
+  <section class="scene" data-sec="方案选型" data-nav="PLM 自带">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--orange)"><i></i><span>方案选型 · 02</span></div>
+        <h1>主流 PLM / PDM 的多站点机制：<span class="g">存储为它们做底座</span></h1>
+        <p class="lead">PLM 受控的文件，优先用 PLM 自己的多站点机制，因为它和检入检出、权限、版本是一体的。存储侧要做的是给中心库和各站点的缓存库提供可靠、可保护的底座。选一个系统查看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:13px">
+        <button class="btn on" data-plm="tc" data-toggle-group="plm">Siemens Teamcenter</button>
+        <button class="btn" data-plm="wc" data-toggle-group="plm">PTC Windchill</button>
+        <button class="btn" data-plm="sw" data-toggle-group="plm">SOLIDWORKS PDM</button>
+      </div>
+      <div class="g2">
+        <div class="panel an" style="--d:.14s"><h3 id="plmT"></h3><div id="plmB"></div></div>
+        <div class="panel tint an" style="--d:.18s">
+          <h3>存储侧为 PLM 做的事</h3>
+          <div class="li ok"><b>中心库</b>：放在 ONTAP 上，用快照在 PLM 数据库与文件库之间做一致的保护点</div>
+          <div class="li ok"><b>站点缓存库</b>：各站点的缓存或复制库放在当地 ONTAP 上，统一运维</div>
+          <div class="li ok"><b>测试环境</b>：PLM 升级前用 FlexClone 克隆整套库验证</div>
+          <div class="li ok"><b>容灾</b>：中心库用 SnapMirror 复制到另一站点</div>
+          <p class="note">各 PLM 的多站点配置、许可与版本要求以厂商当前文档为准；本页依据厂商公开资料整理。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 6 · FlexCache 原理 ══════════════════ -->
+  <section class="scene" data-sec="FlexCache 机制" data-nav="原理">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>FlexCache 机制 · 01</span></div>
+        <h1>缓存卷只存被读过的数据，<span class="g">源卷永远是唯一的源头</span></h1>
+        <p class="lead">FlexCache 缓存卷是一个稀疏卷：第一次读某个文件时从源卷拉取并留在本地，之后在本地读；源卷上的修改会让缓存中的旧数据失效。按「读取」看东京的工程师打开文件的过程。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" id="fcRead">▶ 东京读取 A.prt</button>
+            <button class="btn" id="fcEdit">上海修改 A.prt</button>
+            <button class="btn sm" id="fcReset">重置</button>
+          </div>
+          <svg viewBox="0 0 620 230" id="fcSvg" style="max-height:290px"></svg>
+          <p class="note" id="fcNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>要点</h3>
+            <div class="li"><b>稀疏</b>：缓存只占被读取数据的空间，不需要和源卷一样大</div>
+            <div class="li"><b>透明</b>：用户看到的是普通的 SMB 共享或 NFS 导出，目录结构与源一致</div>
+            <div class="li"><b>源卷可以是</b>：FlexVol 或 FlexGroup；SnapMirror 的主卷，或空闲的 SnapMirror 目标卷</div>
+            <div class="li"><b>缓存卷是</b>：FlexGroup，可以在本地集群、ONTAP Select 或云上</div>
+          </div>
+          <div class="panel tint an" style="--d:.24s">
+            <h3>版本</h3>
+            <div class="li">源与缓存的 ONTAP 版本建议相差不超过 4 个；某项功能要两端都达到引入该功能的版本才可用</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 7 · 写模式 ══════════════════ -->
+  <section class="scene" data-sec="FlexCache 机制" data-nav="写模式">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>FlexCache 机制 · 02</span></div>
+        <h1>在缓存站点保存文件：<span class="g">直接写回源，还是先写本地</span></h1>
+        <p class="lead">write-around 是默认模式，写入直接转发到源卷；write-back 让写入先落在本地缓存，再异步回写源卷，两端都需要 ONTAP 9.15.1 及以上。切换模式，看东京保存一个大文件时的路径。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-wm="wa" data-toggle-group="wm">write-around（默认）</button>
+            <button class="btn" data-wm="wb" data-toggle-group="wm">write-back</button>
+          </div>
+          <svg viewBox="0 0 620 200" id="wmSvg" style="max-height:250px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s"><h3 id="wmT"></h3><div id="wmB"></div></div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>选择建议</h3>
+            <div class="li">以读为主、写入多为小文件：write-around</div>
+            <div class="li">缓存站点大量写入大文件，且网络可靠：再考虑 write-back</div>
+            <div class="li warn">write-back 缓存持有独占锁时断网，其他站点读这个文件会等待，直到锁被收回；在源端强制收回可能丢失未回写的数据</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 8 · 全局文件锁 ══════════════════ -->
+  <section class="scene" data-sec="FlexCache 机制" data-nav="全局文件锁">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>FlexCache 机制 · 03</span></div>
+        <h1>东京在改，慕尼黑能不能打开：<span class="g">全局文件锁</span></h1>
+        <p class="lead">ONTAP 9.10.1 起，全局文件锁把拒绝读取的锁和独占字节范围锁在源卷和所有缓存之间统一执行。它能防止两地同时改同一个文件，但代价也不小。切换开关，模拟慕尼黑在东京编辑时打开同一个文件。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn" data-gl="off" data-toggle-group="gl">全局文件锁 关</button>
+            <button class="btn on" data-gl="on" data-toggle-group="gl">全局文件锁 开</button>
+            <button class="btn" id="glOpen">慕尼黑打开 Gearbox.asm</button>
+            <button class="btn dg" id="glDown">东京缓存断网</button>
+          </div>
+          <svg viewBox="0 0 620 220" id="glSvg" style="max-height:280px"></svg>
+          <p class="note" id="glNote"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s">
+            <h3>代价</h3>
+            <div class="li warn">每次缓存读取都要先向源卷确认锁状态，增加延迟</div>
+            <div class="li warn">任何一个缓存离线，它的文件在所有缓存上都读不了，源卷上的修改也会暂停，直到缓存恢复</div>
+            <div class="li warn">开启时源卷不能有 SnapMirror 等其他关系；所有集群需 ONTAP 9.9.1 及以上，在源端以高级权限开启</div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>什么时候开</h3>
+            <div class="li">多地真正同时编辑同一批文件、且应用依赖拒绝读取锁时才开</div>
+            <div class="li">PLM 受控的文件靠检入检出防冲突，通常不需要存储层再加全局锁</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 9 · 功能边界 ══════════════════ -->
+  <section class="scene" data-sec="FlexCache 机制" data-nav="功能边界">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark"><i></i><span>FlexCache 机制 · 04</span></div>
+        <h1>哪些功能在源卷上做，<span class="g">哪些缓存卷上也有</span></h1>
+        <p class="lead">缓存卷不是源卷的完整副本，保护和合规类功能都在源卷上完成。按类别筛选。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
+        <button class="btn on" data-fb="all" data-toggle-group="fb">全部</button>
+        <button class="btn" data-fb="proto" data-toggle-group="fb">协议</button>
+        <button class="btn" data-fb="prot" data-toggle-group="fb">保护</button>
+        <button class="btn" data-fb="sec" data-toggle-group="fb">安全与审计</button>
+        <button class="btn" data-fb="eff" data-toggle-group="fb">效率与容量</button>
+      </div>
+      <div class="tw an" style="--d:.14s">
+        <table class="dt fb">
+          <thead><tr><th style="width:200px">功能</th><th>源卷</th><th>缓存卷</th></tr></thead>
+          <tbody>
+            <tr data-c="proto"><td class="h">SMB</td><td><span class="tag ok">支持</span></td><td><span class="tag ok">支持</span> 9.8 起；Change Notify 9.14.1 起</td></tr>
+            <tr data-c="proto"><td class="h">NFSv3 / NFSv4.x</td><td><span class="tag ok">支持</span></td><td><span class="tag ok">支持</span> NFSv4.x 要求两端 9.10.1 起；不支持 NFSv4.2</td></tr>
+            <tr data-c="proto"><td class="h">S3（NAS 桶）</td><td><span class="tag ok">9.12.1 起</span></td><td><span class="tag ok">支持</span> FlexGroup 源 9.18.1 起，FlexVol 源 9.20.1 起</td></tr>
+            <tr data-c="prot"><td class="h">快照、SnapRestore</td><td><span class="tag ok">支持</span></td><td><span class="tag no">不支持</span></td></tr>
+            <tr data-c="prot"><td class="h">SnapMirror 异步</td><td><span class="tag ok">支持</span></td><td><span class="tag no">不支持</span></td></tr>
+            <tr data-c="prot"><td class="h">SnapLock、防篡改快照</td><td>防篡改快照支持；SnapLock 不支持</td><td><span class="tag no">不支持</span></td></tr>
+            <tr data-c="sec"><td class="h">勒索软件防护（ARP）</td><td><span class="tag ok">支持</span> FlexVol 源 9.10.1 起，FlexGroup 源 9.13.1 起</td><td><span class="tag no">不支持</span></td></tr>
+            <tr data-c="sec"><td class="h">防病毒</td><td><span class="tag ok">支持</span></td><td>不需要：源端在写入提交前扫描，不论写入来自哪里</td></tr>
+            <tr data-c="sec"><td class="h">审计</td><td><span class="tag ok">支持</span></td><td><span class="tag ok">支持</span> NFS 文件访问事件</td></tr>
+            <tr data-c="sec"><td class="h">FPolicy</td><td><span class="tag ok">支持</span></td><td><span class="tag ok">支持</span> NFS 9.7 起，SMB 9.14.1 起</td></tr>
+            <tr data-c="eff"><td class="h">去重、压缩、合并</td><td><span class="tag ok">支持</span></td><td><span class="tag ok">支持</span></td></tr>
+            <tr data-c="eff"><td class="h">配额、qtree</td><td><span class="tag ok">支持</span></td><td>不在缓存上执行；write-around 模式下配额在源端生效</td></tr>
+            <tr data-c="eff"><td class="h">FabricPool</td><td><span class="tag ok">支持</span></td><td>源卷可分层，缓存卷本身不能分层</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note an" style="--d:.2s">依据 ONTAP 文档「FlexCache 支持与不支持的功能」整理；功能只有在源和缓存都达到引入版本后才可用。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 10 · 拓扑 ══════════════════ -->
+  <section class="scene" data-sec="设计与运维" data-nav="拓扑">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>设计与运维 · 01</span></div>
+        <h1>源卷放哪里：<span class="g">集中在总部，还是谁主导谁持有</span></h1>
+        <p class="lead">源卷所在的站点写入最快、保护最方便。切换两种拓扑，看各站点的读写路径。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="viz an" style="--d:.12s">
+          <div class="btnrow" style="margin-bottom:12px">
+            <button class="btn on" data-tp="hub" data-toggle-group="tp">集中：总部持有所有源卷</button>
+            <button class="btn" data-tp="own" data-toggle-group="tp">分布：按项目主导方持有</button>
+          </div>
+          <svg viewBox="0 0 620 240" id="tpSvg" style="max-height:300px"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="panel an" style="--d:.18s"><h3 id="tpT"></h3><div id="tpB"></div></div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>按卷划分</h3>
+            <div class="li">按项目或产品线建卷，不要把所有项目放进一个大卷：缓存、保护和权限都按卷管理</div>
+            <div class="li">海外站点只缓存它参与的项目卷，减少不必要的数据出境</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 11 · 预热与带宽 ══════════════════ -->
+  <section class="scene" data-sec="设计与运维" data-nav="预热与带宽">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>设计与运维 · 02</span></div>
+        <h1>上班前把缓存填好：<span class="g">预热与带宽规划</span></h1>
+        <p class="lead">第一次读取要跨网络拉取。对已知的热点目录在夜间预先填充，第二天打开就是本地速度。输入要预热的数据量和夜间可用带宽，看能不能在时差窗口内完成。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入</h3>
+          <label class="rg"><span>要预热的数据</span><input type="range" id="pwData" min="10" max="5000" step="10" value="300"><b id="pwDataV" class="mono"></b></label>
+          <label class="rg"><span>夜间可用带宽</span><input type="range" id="pwBw" min="10" max="10000" step="10" value="500"><b id="pwBwV" class="mono"></b></label>
+          <label class="rg"><span>预热窗口</span><input type="range" id="pwWin" min="1" max="12" step="1" value="6"><b id="pwWinV" class="mono"></b></label>
+          <p class="note">预热窗口：缓存站点下班到上班之间、且源站点不在业务高峰的时段，跨时区时要两边对一下。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s"><div class="kpi"><b id="pwH">—</b><span>预热所需时间</span></div></div>
+          <div class="verdict an" id="pwRes" style="--d:.2s"></div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>运维建议</h3>
+            <div class="li">源卷关闭 atime 更新，减少因访问时间变化导致的缓存失效</div>
+            <div class="li">预热只覆盖当前项目的热点目录，不要整卷预热</div>
+            <div class="li">集群间流量走专线或加密通道；首次大批量数据可安排在周末</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 12 · 源站故障 ══════════════════ -->
+  <section class="scene" data-sec="设计与运维" data-nav="源站故障">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>设计与运维 · 03</span></div>
+        <h1>源站点出问题时：<span class="g">缓存自动改指向容灾站点</span></h1>
+        <p class="lead">所有站点都依赖源卷，源卷的保护就是整个协同体系的保护。按步骤查看源站点故障后的过程。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="dr">
+          <div class="st on" data-h="平时：源卷受保护" data-p="源卷所在 SVM 用 SVM DR 复制到容灾站点；源卷上有快照和备份。缓存卷本身不做快照，也不需要备份，数据都在源上。|要点：保护集中在源卷，一处做好，所有站点受益"><div class="n">01</div><div class="l">平时</div></div>
+          <div class="st" data-h="源站点故障" data-p="源站点不可用，各缓存站点暂时无法获取未缓存的数据，也无法把修改写回源卷。|要点：已缓存的数据能否继续读取，取决于写模式与锁配置"><div class="n">02</div><div class="l">源站故障</div></div>
+          <div class="st" data-h="切换到容灾站点" data-p="ONTAP 9.18.1 起，源 SVM 故障切换后，缓存自动切换到容灾站点上的源卷，不再需要手工重建缓存关系。更早的版本需要用新的源卷重建 FlexCache 关系。|要点：规划时把源站点升级到 9.18.1 以上"><div class="n">03</div><div class="l">自动切换</div></div>
+          <div class="st" data-h="缓存自身的容灾" data-p="FlexCache DR 从 ONTAP 9.9.1 起支持，仅限 NFSv3，缓存卷要放在不同的 SVM 或集群中。SMB 用户为主的站点，缓存故障后改为连接另一个缓存或直接访问源卷。|要点：SMB 站点把备用访问路径写进运维手册"><div class="n">04</div><div class="l">缓存容灾</div></div>
+        </div>
+        <div class="stbody" id="drBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 13 · 安全 ══════════════════ -->
+  <section class="scene" data-sec="设计与运维" data-nav="安全">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>设计与运维 · 04</span></div>
+        <h1>图纸是核心资产：<span class="g">安全在源卷上集中做</span></h1>
+        <p class="lead">缓存分散在各国，但病毒扫描、勒索防护、审计都在源卷上集中执行。再加上「海外只缓存需要的卷」，把风险面控制住。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">源卷</span><div class="t">防病毒</div><div class="d">写入提交前在源端扫描，不论写入来自哪个缓存站点。</div></div>
+        <div class="vc"><span class="k">源卷</span><div class="t">勒索软件防护</div><div class="d">ARP 在源卷上检测；源卷可开防篡改快照，见 <a class="xl" href="../arp-ai-manufacturing/" target="_blank" rel="noopener">Bay 08 ↗</a></div></div>
+        <div class="vc"><span class="k">两端</span><div class="t">审计与 FPolicy</div><div class="d">记录谁在哪个站点访问了哪些文件；SMB 的 FPolicy 9.14.1 起在缓存上可用。</div></div>
+        <div class="vc"><span class="k">两端</span><div class="t">加密</div><div class="d">源与缓存都支持卷加密（NVE）与聚合加密（NAE）；集群间流量走加密通道。</div></div>
+      </div>
+      <div class="g2" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>数据范围控制</h3>
+          <div class="li">按项目建卷，海外站点只缓存它参与的项目</div>
+          <div class="li">缓存是稀疏的，只保留被读取过的数据</div>
+          <div class="li">最敏感的数据不缓存，改用集中存储 + 远程桌面</div>
+        </div>
+        <div class="panel tint an" style="--d:.22s">
+          <h3>合规提醒</h3>
+          <div class="li warn">技术数据出境可能受出口管制、数据出境等法规约束，缓存到哪些国家需经企业法务与合规部门确认</div>
+          <p class="note">本页不构成法律意见。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 14 · 云上站点 ══════════════════ -->
+  <section class="scene" data-sec="设计与运维" data-nav="云上站点">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--teal)"><i></i><span>设计与运维 · 05</span></div>
+        <h1>没有机房的站点：<span class="g">缓存放在云上</span></h1>
+        <p class="lead">新设的研发中心或临时项目组没有本地机房时，可以在就近的云区域建缓存，用云上虚拟桌面访问。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="tw an" style="--d:.12s">
+        <table class="dt">
+          <thead><tr><th style="width:220px">云上缓存位置</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="h">Amazon FSx for NetApp ONTAP</td><td>支持 FlexCache</td></tr>
+            <tr><td class="h">Cloud Volumes ONTAP</td><td>三大云均可，需激活 FlexCache 许可</td></tr>
+            <tr><td class="h">Google Cloud NetApp Volumes</td><td>缓存本地 ONTAP 卷，名单制 GA，限 Premium 与 Extreme 级别</td></tr>
+            <tr><td class="h">Azure NetApp Files 缓存卷</td><td>源可以是本地 ONTAP、Cloud Volumes ONTAP 或 FSx for ONTAP，新写入异步回写源；需 ExpressRoute 或 VPN；发布状态以 Azure 当前文档为准</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="g2" style="margin-top:13px">
+        <div class="panel an" style="--d:.16s">
+          <h3>统一管理</h3>
+          <div class="li">NetApp Console 的 Volume Caching 可以在本地、FSx for ONTAP 和 Cloud Volumes ONTAP 之间创建和管理缓存卷，不需要额外的 ONTAP 许可</div>
+        </div>
+        <div class="panel tint an" style="--d:.2s">
+          <h3>延伸阅读</h3>
+          <div class="li">各云服务对照、网络与费用，见 <a class="xl" href="../hybrid-cloud/" target="_blank" rel="noopener">Bay 27 ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 15 · 打开时间估算 ══════════════════ -->
+  <section class="scene" data-sec="落地" data-nav="打开时间估算">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>落地 · 01</span></div>
+        <h1>一个工程师一天能省多少等待：<span class="g">按团队算</span></h1>
+        <p class="lead">结合「时延的账」一幕的单次打开时间，输入团队人数和每天打开的次数，估算一个海外团队每天在等待上花的时间。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g2">
+        <div class="panel an" style="--d:.12s">
+          <h3>输入</h3>
+          <label class="rg"><span>海外团队人数</span><input type="range" id="tmN" min="1" max="300" step="1" value="40"><b id="tmNV" class="mono"></b></label>
+          <label class="rg"><span>每人每天打开</span><input type="range" id="tmOpen" min="1" max="60" step="1" value="12"><b id="tmOpenV" class="mono"></b></label>
+          <label class="rg"><span>缓存命中率</span><input type="range" id="tmHit" min="0" max="100" step="5" value="80"><b id="tmHitV" class="mono"></b></label>
+          <p class="note">单次打开时间取自「时延的账」一幕的当前设置。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s">
+            <div class="kpi o"><b id="tmBefore">—</b><span>每天等待（远程直接打开）</span></div>
+            <div class="kpi g"><b id="tmAfter">—</b><span>每天等待（使用缓存）</span></div>
+          </div>
+          <div class="panel tint an" style="--d:.22s">
+            <h3>口径</h3>
+            <div class="li">命中缓存时按本地速度，未命中时按远程打开计</div>
+            <div class="li">只算等待时间，没有计入重复下载造成的版本混乱和返工</div>
+            <p class="note">示意模型，以试点站点的实测为准。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 16 · 分阶段落地 ══════════════════ -->
+  <section class="scene" data-sec="落地" data-nav="分阶段落地">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>落地 · 02</span></div>
+        <h1>从一个海外站点、一个项目开始</h1>
+        <p class="lead">先在一个站点、一个项目上测出真实的打开时间和带宽占用，再推广。点击每个阶段查看。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="an" style="--d:.12s">
+        <div class="steps" data-steps="ph">
+          <div class="st on" data-h="梳理：哪些文件归 PLM，哪些不归" data-p="盘点各站点访问的数据：PLM 受控的图纸与 BOM、项目共享盘、仿真输入输出、工具链。分别定由 PLM 多站点还是 FlexCache 负责，最敏感的部分定为不出中心。|产出：数据归属清单与机制分工"><div class="n">阶段 1</div><div class="l">梳理</div></div>
+          <div class="st" data-h="试点：一个站点、一个项目卷" data-p="在一个海外站点为一个项目卷建缓存，记录改造前后的打开时间、命中率与带宽占用；验证锁与写模式的配置是否满足团队的协作方式。|产出：实测数据与配置基线"><div class="n">阶段 2</div><div class="l">试点</div></div>
+          <div class="st" data-h="推广：按项目扩展到各站点" data-p="按项目卷逐步扩展缓存；源站点升级到 9.18.1 以上以获得源 SVM 故障时的自动切换；把预热、监控与故障处理写进运维手册。|产出：全球缓存拓扑与运维手册"><div class="n">阶段 3</div><div class="l">推广</div></div>
+        </div>
+        <div class="stbody" id="phBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 17 · 方案自检 ══════════════════ -->
+  <section class="scene" data-sec="落地" data-nav="方案自检">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--violet)"><i></i><span>落地 · 03</span></div>
+        <h1>十项自检</h1>
+        <p class="lead">勾选已经确认的项目，右侧列出缺口和对应的章节，点击可跳转。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g23">
+        <div class="panel an" style="--d:.12s" id="chk">
+          <div class="chkg"><span class="tag b">分工</span>
+            <label><input type="checkbox" data-gap="没分清 PLM 内外的文件 → 三类方案" data-go="4">分清了 PLM 受控文件与其他共享数据</label>
+            <label><input type="checkbox" data-gap="PLM 自带多站点机制没评估 → PLM 自带" data-go="5">评估了 PLM 自带的多站点机制</label>
+            <label><input type="checkbox" data-gap="最敏感数据的处理方式没定 → 安全" data-go="13">最敏感的数据确定了不出中心的方式</label></div>
+          <div class="chkg"><span class="tag b">FlexCache 设计</span>
+            <label><input type="checkbox" data-gap="写模式没定 → 写模式" data-go="7">按读写特点选定了写模式</label>
+            <label><input type="checkbox" data-gap="是否开全局文件锁没定 → 全局文件锁" data-go="8">评估了全局文件锁的必要性与代价</label>
+            <label><input type="checkbox" data-gap="源卷位置与卷划分没定 → 拓扑" data-go="10">确定了源卷位置，按项目划分卷</label>
+            <label><input type="checkbox" data-gap="版本差距没核对 → 原理" data-go="6">源与缓存的 ONTAP 版本相差不超过 4 个</label></div>
+          <div class="chkg"><span class="tag b">运维与保护</span>
+            <label><input type="checkbox" data-gap="预热窗口没算 → 预热与带宽" data-go="11">按时差安排了预热窗口</label>
+            <label><input type="checkbox" data-gap="源站故障预案没有 → 源站故障" data-go="12">源卷有快照、备份与 SVM DR，故障切换流程已演练</label>
+            <label><input type="checkbox" data-gap="数据出境没经合规确认 → 安全" data-go="13">缓存所在国家已经法务与合规确认</label></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div class="kpis an" style="--d:.18s"><div class="kpi g"><b id="chkScore">0 / 10</b><span>已确认</span></div></div>
+          <div class="panel tint an" style="--d:.22s"><h3>还没确认</h3><div id="chkGaps"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ 幕 18 · 价值总结 ══════════════════ -->
+  <section class="scene" data-sec="总结" data-nav="价值总结">
+    <div class="wrap">
+      <div class="an">
+        <div class="secmark" style="--ac:var(--green)"><i></i><span>Summary</span></div>
+        <h1>一份数据、一个源头，<span class="g">各地都像在本地</span></h1>
+        <p class="lead">PLM 受控的文件交给 PLM 的多站点机制，其余共享数据用 FlexCache 就近缓存；保护与安全集中在源卷上做，海外站点只缓存需要的数据。</p>
+      </div>
+      <div class="hr an" style="--d:.06s"></div>
+      <div class="g4 an" style="--d:.12s">
+        <div class="vc"><span class="k">分工</span><div class="t">PLM 内外各管一块</div><div class="d">受控文件走 PLM，共享盘与仿真走 FlexCache。</div></div>
+        <div class="vc"><span class="k">速度</span><div class="t">就近读取</div><div class="d">缓存命中后按本地速度，省掉跨洲往返。</div></div>
+        <div class="vc"><span class="k">一致</span><div class="t">写模式与全局锁</div><div class="d">按协作方式选择，代价心中有数。</div></div>
+        <div class="vc"><span class="k">保护</span><div class="t">集中在源卷</div><div class="d">快照、备份、防病毒、ARP 一处做好；9.18.1 起源站故障自动切换。</div></div>
+      </div>
+      <div class="g23" style="margin-top:13px">
+        <div class="panel an" style="--d:.18s">
+          <h3>对跨国制造企业的意义</h3>
+          <div class="li ok"><b>研发周期缩短</b>：海外团队不再等文件、不再各自拷一份</div>
+          <div class="li ok"><b>版本不再混乱</b>：所有站点看到的是同一个源</div>
+          <div class="li ok"><b>工厂拿到最新图纸</b>：生产现场只读访问，就近读取</div>
+          <div class="li ok"><b>核心数据可控</b>：按项目控制缓存范围，最敏感的不出中心</div>
+        </div>
+        <div class="panel tint an" style="--d:.24s">
+          <h3>参考资料</h3>
+          <div class="li">ONTAP 文档：FlexCache 概述、支持与不支持的功能、全局文件锁、写回模式</div>
+          <div class="li">NetApp Console 文档：Volume Caching</div>
+          <div class="li">Microsoft：Azure NetApp Files 缓存卷</div>
+          <div class="li">Siemens：Teamcenter FMS Store and Forward；PTC：Windchill Local Cache Vault；SOLIDWORKS：PDM Archive Replication</div>
+          <p class="note">PLM 部分依据厂商公开资料整理，配置与许可以各厂商当前文档为准。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /track -->
+</div><!-- /stage -->
+
+<footer>
+  <button class="nb" id="prev" title="上一幕（←）">‹</button>
+  <button class="nb" id="next" title="下一幕（→）">›</button>
+  <div class="meta"><b id="cur">01</b> / <span id="tot">00</span> &nbsp;·&nbsp; <span id="secName">开场</span></div>
+  <div class="dots" id="dots"></div>
+  <span class="hint">滚轮 / <kbd>←</kbd> <kbd>→</kbd> 切换幕 · <kbd>Home</kbd> 封面 · 支持触屏滑动</span>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+/* ═══════════ 幕式横滚控制器 ═══════════ */
+const track  = $('#track');
+// 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
+const stageEl = $('.stage');
+stageEl.addEventListener('scroll', ()=>{ if(stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+const scenes = $$('.scene');
+const N = scenes.length;
+let idx = 0, animating = false;
+
+// 顶部导航（按章节聚合）
+const nav = $('#nav'), dots = $('#dots');
+const secs = [];
+scenes.forEach((s,i)=>{
+  const sec = s.dataset.sec;
+  if(!secs.length || secs[secs.length-1].name !== sec) secs.push({name:sec, from:i, to:i});
+  else secs[secs.length-1].to = i;
+});
+secs.forEach(sc=>{
+  const b = document.createElement('button');
+  b.className = 'nv'; b.textContent = sc.name; b.dataset.from = sc.from; b.dataset.to = sc.to;
+  b.addEventListener('click', ()=> go(sc.from));
+  nav.appendChild(b);
+});
+scenes.forEach((s,i)=>{
+  const d = document.createElement('span');
+  d.className = 'dot'; d.title = (i+1)+'. '+(s.dataset.nav||'');
+  d.addEventListener('click', ()=> go(i));
+  dots.appendChild(d);
+});
+$('#tot').textContent = String(N).padStart(2,'0');
+
+function go(i, instant){
+  i = Math.max(0, Math.min(N-1, i));
+  if(i === idx && !instant) { paint(); return; }
+  idx = i;
+  if(instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(' + (-idx*100) + '%)';
+  if(instant) { void track.offsetWidth; track.style.transition = ''; }
+  paint();
+}
+function paint(){
+  scenes.forEach((s,i)=>{
+    const live = i === idx;
+    if(live){ s.classList.remove('live'); void s.offsetWidth; s.classList.add('live'); s.scrollTop = 0; }
+    else s.classList.remove('live');
+  });
+  $$('.dot', dots).forEach((d,i)=>{
+    d.classList.toggle('on', i===idx);
+    d.classList.toggle('sec', i!==idx && scenes[i].dataset.sec === scenes[idx].dataset.sec);
+  });
+  $$('.nv', nav).forEach(b=>{
+    const on = idx >= +b.dataset.from && idx <= +b.dataset.to;
+    b.classList.toggle('on', on);
+    if(on) b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'});
+  });
+  $('#cur').textContent = String(idx+1).padStart(2,'0');
+  $('#secName').textContent = scenes[idx].dataset.nav || scenes[idx].dataset.sec;
+  $('#prev').disabled = idx === 0;
+  $('#next').disabled = idx === N-1;
+  $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  // 网址带幕号：刷新后停在当前幕，也能直接分享某一幕。replaceState 不新增浏览记录，返回键仍回到上一个页面
+  try{ history.replaceState(null, '', '#scene-' + (idx+1)); }catch(e){}
+  onEnter(idx);
+}
+$('#prev').addEventListener('click', ()=> go(idx-1));
+$('#next').addEventListener('click', ()=> go(idx+1));
+$$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
+
+document.addEventListener('keydown', e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+  else if(e.key === 'End'){ e.preventDefault(); go(N-1); }
+  else if(e.key === ' '){ e.preventDefault(); go(idx+1); }
+});
+// 触屏滑动
+let tx=0, ty=0, tracking=false;
+track.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; tracking=true; }, {passive:true});
+track.addEventListener('touchend', e=>{
+  if(!tracking) return; tracking=false;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.6) go(idx + (dx<0?1:-1));
+}, {passive:true});
+
+/* ═══════════ 鼠标滚轮切幕 ═══════════
+   规则：当前幕内容未滚到边界时，滚轮正常滚动内容；
+   已在顶部继续上滚 → 上一幕；已在底部继续下滚 → 下一幕。
+   带冷却与惯性抑制，避免触控板一次滑动连跳多幕。 */
+let wheelLock = false, lastWheelTs = 0;
+const WHEEL_CD  = 620;   // 切幕后的冷却时间
+const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
+
+track.addEventListener('wheel', e=>{
+  const now = e.timeStamp || Date.now();
+  const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
+  lastWheelTs = now;
+
+  function fire(dir){
+    const target = idx + dir;
+    if(target < 0 || target > N-1) return;
+    wheelLock = true;
+    go(target);
+    setTimeout(()=>{ wheelLock = false; }, WHEEL_CD);
+  }
+
+  // 横向滚动手势（触控板双指左右）直接切幕
+  if(Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4){
+    if(Math.abs(e.deltaX) < 12) return;
+    e.preventDefault();
+    if(!wheelLock) fire(e.deltaX > 0 ? 1 : -1);
+    return;
+  }
+
+  const dy = e.deltaY;
+  if(Math.abs(dy) < 2) return;
+
+  const sc = scenes[idx];
+  const canScroll = sc.scrollHeight - sc.clientHeight > 4;
+  const atTop     = sc.scrollTop <= 1;
+  const atBottom  = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+
+  // 幕内仍可滚动且未到对应边界 → 交给浏览器滚动内容
+  if(canScroll && ((dy < 0 && !atTop) || (dy > 0 && !atBottom))) return;
+
+  e.preventDefault();
+  if(wheelLock) return;
+
+  // 可滚动的幕：滚到边界的那一下不切幕，必须松手后再滚一次。
+  // 触控板惯性事件间隔很小，据此与用户新动作区分，避免"滑到底顺手翻页"。
+  if(canScroll && gap < GESTURE_GAP) return;
+
+  fire(dy > 0 ? 1 : -1);
+}, {passive:false});
+
+
+const toggleOn = (attr, b)=> $$('[' + attr + ']').forEach(x=> x.classList.toggle('on', x===b));
+const li = (arr, cls)=> arr.map(t=> '<div class="li' + (cls ? ' ' + cls : '') + '">' + t + '</div>').join('');
+const fmtT = s=> s>=3600 ? (s/3600).toFixed(1)+' 小时' : s>=60 ? (s/60).toFixed(1)+' 分钟' : s.toFixed(s<10?1:0)+' 秒';
+function bind(ids, fn){ ids.forEach(s=> $(s).addEventListener('input', fn)); fn(); }
+
+/* 步骤条 */
+$$('[data-steps]').forEach(box=>{
+  const body = $('#' + box.dataset.steps + 'Body'), sts = $$('.st', box);
+  const show = st=>{ sts.forEach(x=> x.classList.toggle('on', x===st)); const [p,o] = st.dataset.p.split('|');
+    body.innerHTML = '<h4>'+st.dataset.h+'</h4><p>'+p+'</p>'+(o?'<p style="margin-top:6px;color:var(--teal);font-weight:650">'+o+'</p>':''); };
+  sts.forEach(st=> st.addEventListener('click', ()=> show(st))); show(sts[0]);
+});
+
+/* 幕 2 · 场景 */
+const SC = {
+  co:{rw:['多地频繁读写同一批零件和装配体','文件大、引用关系复杂'], con:['不能两地同时改同一个文件','需要清楚谁在改、改到哪个版本'], rec:['受控图纸用 PLM 的检入检出与多站点机制','PLM 之外的协作目录用 FlexCache，必要时开全局文件锁']},
+  view:{rw:['以只读为主','打开频繁，修改极少'], con:['必须看到已发布的最新版本'], rec:['FlexCache write-around，就近读取','工厂只缓存已发布的图纸目录']},
+  sim:{rw:['输入一次写入、多次读取','结果文件大，按项目归档'], con:['结果文件生成后基本不改'], rec:['FlexCache 缓存仿真输入与结果目录','高峰期算力上云，见 Bay 27']},
+  ext:{rw:['只访问指定项目的部分数据','人员与权限变化频繁'], con:['数据范围与访问记录要可控'], rec:['集中存储 + 远程桌面，数据不落地','必须本地访问时只缓存指定项目卷，并开启审计']}
+};
+$$('[data-sc]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-sc', b); const d = SC[b.dataset.sc]; $('#scRw').innerHTML = li(d.rw); $('#scCon').innerHTML = li(d.con,'warn'); $('#scRec').innerHTML = li(d.rec,'ok'); }));
+
+/* 幕 3 · 时延的账 */
+let openRemote = 0, openLocal = 0;
+function calcL(){
+  const rtt = +$('#lRtt').value, parts = +$('#lParts').value, ops = +$('#lOps').value, gb = +$('#lSize').value, bw = +$('#lBw').value;
+  $('#lRttV').textContent = rtt+' ms'; $('#lPartsV').textContent = parts+' 个'; $('#lOpsV').textContent = ops+' 次';
+  $('#lSizeV').textContent = gb.toFixed(1)+' GB'; $('#lBwV').textContent = bw>=1000 ? (bw/1000).toFixed(1)+' Gb/s' : bw+' Mb/s';
+  $$('[data-rtt]').forEach(b=> b.classList.toggle('on', +b.dataset.rtt===rtt));
+  const lat = parts*ops*rtt/1000, xfer = gb*8000/bw;
+  openRemote = lat + xfer; openLocal = parts*ops*1/1000 + gb*8000/10000;
+  $('#lRemote').textContent = fmtT(openRemote); $('#lLocal').textContent = fmtT(openLocal);
+  const W = 470, sc = W/Math.max(openRemote, .001);
+  $('#lSvg').innerHTML = '<text x="0" y="26" font-size="12" fill="#5c6a8a">远程直接打开</text>'
+    + '<rect x="130" y="10" width="'+Math.max(2,lat*sc)+'" height="26" rx="5" fill="#d5820f" opacity=".8"/>'
+    + '<rect x="'+(130+lat*sc)+'" y="10" width="'+Math.max(2,xfer*sc)+'" height="26" rx="5" fill="#0067c5" opacity=".7"/>'
+    + '<text x="0" y="86" font-size="12" fill="#5c6a8a">缓存命中后</text>'
+    + '<rect x="130" y="70" width="'+Math.max(2,openLocal*sc)+'" height="26" rx="5" fill="#0e9a62" opacity=".8"/>'
+    + '<text x="130" y="140" font-size="11.5" fill="#5c6a8a"><tspan fill="#d5820f">■</tspan> 往返等待 '+fmtT(lat)+'　<tspan fill="#0067c5">■</tspan> 数据传输 '+fmtT(xfer)+'</text>';
+  calcTm();
+}
+$$('[data-rtt]').forEach(b=> b.addEventListener('click', ()=>{ $('#lRtt').value = b.dataset.rtt; calcL(); }));
+
+/* 幕 4 · 三类方案筛选 */
+const DF = {
+  all:['怎么组合','受控图纸走 PLM 的多站点机制；项目共享、仿真和工具链走 FlexCache；最敏感的数据留在中心，海外通过远程桌面访问。'],
+  plm:['PLM 受控的图纸与 BOM','优先用 PLM 自带的多站点机制，与检入检出、权限、版本一体；FlexCache 可以作为补充，缓存 PLM 之外的引用文件与标准件库。'],
+  share:['项目共享盘、工具链','PLM 管不到的部分正是存储层缓存最擅长的：对应用透明，任何 SMB / NFS 共享都能就近访问。'],
+  sim:['仿真输入与结果','一次写入、多次读取，文件大，适合 FlexCache；高峰期需要额外算力时，缓存可以放到云上。'],
+  sec:['不允许落地的核心数据','数据与工作站都留在中心，海外人员通过 GPU 远程桌面操作；网络中断时无法工作，要评估网络可靠性。']
+};
+$$('[data-df]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-df', b); const k = b.dataset.df;
+  $$('table.df tbody tr').forEach(r=>{ const fit = r.dataset.fit.split(' ').includes(k); r.classList.toggle('dim', k!=='all' && !fit); r.classList.toggle('hit', k!=='all' && fit); });
+  $('#dfT').textContent = DF[k][0]; $('#dfB').textContent = DF[k][1];
+}));
+
+/* 幕 5 · PLM */
+const PLM = {
+  tc:['Siemens Teamcenter',['文件由 FMS（文件管理系统）管理，各站点部署 FSC（文件服务器缓存），客户端有 FCC（客户端缓存）','Store and Forward：文件先存到本地 FSC，再经广域网自动转送到最终的卷，用户和管理员无需操作','FSC 的本地存储与中心卷都需要可靠的文件存储']],
+  wc:['PTC Windchill',['在远程站点设置复制服务器与本地缓存库（Local Cache Vault），就近提供内容文件','中心库与各站点缓存库分别需要存储','具体的复制规则与调度以 PTC 当前文档为准']],
+  sw:['SOLIDWORKS PDM',['归档复制只在 Professional 版提供，Standard 版不适合多站点','复制方式：按需复制（用户请求时）与按计划复制（非工作时间预先复制）','数据库复制自 2017 版起提供，需要 SQL Server Enterprise 版']]
+};
+$$('[data-plm]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-plm', b); const d = PLM[b.dataset.plm]; $('#plmT').textContent = d[0]; $('#plmB').innerHTML = li(d[1]); }));
+
+/* 幕 6 · 原理 */
+let fcS = 0;
+function drawFc(){
+  let h = '<rect x="20" y="60" width="200" height="110" rx="13" fill="#eaf2fd" stroke="#93b6e4"/><text x="120" y="88" text-anchor="middle" font-size="13.5" font-weight="780" fill="#123a7a">上海 · 源卷</text>'
+    + '<rect x="40" y="104" width="160" height="26" rx="6" fill="#fff" stroke="#c9d4e6"/><text x="120" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#152341">A.prt '+(fcS>=2?'v2':'v1')+'</text>'
+    + '<rect x="40" y="136" width="160" height="22" rx="6" fill="#fff" stroke="#c9d4e6"/><text x="120" y="152" text-anchor="middle" font-size="11" fill="#5c6a8a">B.prt · C.prt · …</text>'
+    + '<rect x="400" y="60" width="200" height="110" rx="13" fill="#fff" stroke="#c9d4e6"/><text x="500" y="88" text-anchor="middle" font-size="13.5" font-weight="780" fill="#152341">东京 · 缓存卷（稀疏）</text>';
+  if(fcS===1) h += '<rect x="420" y="104" width="160" height="26" rx="6" fill="#f0faf5" stroke="#0e9a62"/><text x="500" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#0e7a4e">A.prt v1 · 已缓存</text>';
+  if(fcS===2) h += '<rect x="420" y="104" width="160" height="26" rx="6" fill="#fdf0f2" stroke="#d33a5c" stroke-dasharray="4 3"/><text x="500" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#d33a5c">A.prt v1 · 已失效</text>';
+  if(fcS===0) h += '<text x="500" y="122" text-anchor="middle" font-size="11.5" fill="#8d97b2">尚无数据</text>';
+  h += '<path d="M220 115 L400 115" stroke="'+(fcS===1?'#0067c5':fcS===2?'#d33a5c':'#c9d4e6')+'" stroke-width="2.6" stroke-dasharray="8 6" class="'+(fcS?'flowp':'')+'"/>';
+  h += '<text x="310" y="104" text-anchor="middle" font-size="11" fill="#5c6a8a">'+(fcS===1?'首次读取：拉取 A.prt':fcS===2?'源上修改：通知缓存失效':'')+'</text>';
+  h += '<text x="310" y="210" text-anchor="middle" font-size="12.5" font-weight="700" fill="#152341">'+(fcS===0?'缓存卷刚建好，只有目录结构':fcS===1?'之后东京再打开 A.prt 都在本地读':'东京下次打开时重新拉取 v2，不会读到旧版本')+'</text>';
+  $('#fcSvg').innerHTML = h;
+  $('#fcNote').textContent = fcS===2 ? '源卷上的修改会让缓存中对应的数据失效，保证各站点读到的是最新内容。' : '缓存只保存被读取过的数据，所以通常远小于源卷。';
+}
+$('#fcRead').addEventListener('click', ()=>{ fcS = 1; drawFc(); });
+$('#fcEdit').addEventListener('click', ()=>{ if(fcS===1){ fcS = 2; drawFc(); } else { fcS = 1; drawFc(); setTimeout(()=>{ fcS = 2; drawFc(); }, 700); } });
+$('#fcReset').addEventListener('click', ()=>{ fcS = 0; drawFc(); });
+drawFc();
+
+/* 幕 7 · 写模式 */
+$$('[data-wm]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-wm', b); const wb = b.dataset.wm==='wb';
+  let h = '<rect x="20" y="60" width="150" height="80" rx="12" fill="#f5f8fd" stroke="#c9d4e6"/><text x="95" y="96" text-anchor="middle" font-size="13" font-weight="760" fill="#152341">东京工程师</text><text x="95" y="118" text-anchor="middle" font-size="11.5" fill="#5c6a8a">保存 3 GB 装配体</text>'
+    + '<rect x="235" y="60" width="150" height="80" rx="12" fill="#fff" stroke="'+(wb?'#0e9a62':'#c9d4e6')+'"/><text x="310" y="96" text-anchor="middle" font-size="13" font-weight="760" fill="#152341">东京缓存</text><text x="310" y="118" text-anchor="middle" font-size="11.5" fill="'+(wb?'#0e9a62':'#5c6a8a')+'">'+(wb?'先在本地确认写入':'转发，不落本地')+'</text>'
+    + '<rect x="450" y="60" width="150" height="80" rx="12" fill="#eaf2fd" stroke="#93b6e4"/><text x="525" y="96" text-anchor="middle" font-size="13" font-weight="760" fill="#123a7a">上海源卷</text><text x="525" y="118" text-anchor="middle" font-size="11.5" fill="#5c6a8a">'+(wb?'异步接收回写':'同步确认写入')+'</text>'
+    + '<path d="M170 100 L235 100" stroke="#0067c5" stroke-width="2.6"/>'
+    + '<path d="M385 100 L450 100" stroke="'+(wb?'#0e9a62':'#d5820f')+'" stroke-width="2.6" stroke-dasharray="'+(wb?'8 6':'0')+'" class="'+(wb?'flowp':'')+'"/>'
+    + '<text x="310" y="180" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+(wb?'#0e9a62':'#d5820f')+'">'+(wb?'保存在本地速度完成，回写在后台进行':'每次写入都要跨洲往返确认，大文件保存慢')+'</text>';
+  $('#wmSvg').innerHTML = h;
+  $('#wmT').textContent = wb ? 'write-back' : 'write-around';
+  $('#wmB').innerHTML = li(wb ? ['写入先在缓存确认，再异步回写源卷','缓存与源都需要 ONTAP 9.15.1 及以上','支持多协议 NAS；不支持 NFSv4.2 与 S3'] : ['默认模式，写入转发到源卷后才确认','配置简单，数据始终先落在源卷上','适合以读为主、写入少而小的站点'], wb?'ok':'');
+}));
+
+/* 幕 8 · 全局文件锁 */
+let gl = true, glState = 'idle';
+function drawGl(){
+  const down = glState==='down';
+  let h = '<rect x="230" y="20" width="160" height="70" rx="12" fill="#eaf2fd" stroke="#93b6e4"/><text x="310" y="50" text-anchor="middle" font-size="13" font-weight="780" fill="#123a7a">上海 · 源卷</text><text x="310" y="72" text-anchor="middle" font-size="11.5" fill="#5c6a8a">'+(gl?'统一管理锁':'各缓存各自处理')+'</text>'
+    + '<rect x="20" y="130" width="180" height="70" rx="12" fill="'+(down?'#fdf0f2':'#fff')+'" stroke="'+(down?'#e08b98':'#c9d4e6')+'"/><text x="110" y="160" text-anchor="middle" font-size="13" font-weight="760" fill="#152341">东京缓存</text><text x="110" y="182" text-anchor="middle" font-size="11.5" fill="'+(down?'#d33a5c':'#d5820f')+'" font-weight="700">'+(down?'离线':'编辑中 · 持有锁')+'</text>'
+    + '<rect x="420" y="130" width="180" height="70" rx="12" fill="#fff" stroke="#c9d4e6"/><text x="510" y="160" text-anchor="middle" font-size="13" font-weight="760" fill="#152341">慕尼黑缓存</text>';
+  let res = '', c = '#5c6a8a';
+  if(glState==='open'){ if(gl){ res = '读取被拒：文件被东京锁定'; c = '#d5820f'; } else { res = '可以打开：但可能与东京的修改冲突'; c = '#d33a5c'; } }
+  else if(down){ if(gl){ res = '东京缓存的文件在所有站点都读不了'; c = '#d33a5c'; } else { res = '不受影响，照常读取'; c = '#0e9a62'; } }
+  h += '<text x="510" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="'+c+'">'+(res?'':'打开 Gearbox.asm？')+'</text>';
+  h += '<path d="M150 130 L270 90" stroke="'+(down?'#e08b98':'#8d97b2')+'" stroke-width="2" stroke-dasharray="'+(down?'3 5':'0')+'"/><path d="M470 130 L350 90" stroke="#8d97b2" stroke-width="2"/>';
+  if(res) h += '<text x="310" y="214" text-anchor="middle" font-size="12.5" font-weight="760" fill="'+c+'">慕尼黑：'+res+'</text>';
+  $('#glSvg').innerHTML = h;
+  $('#glNote').textContent = gl ? '全局文件锁开启：一致性最强，但每次读取都要向源确认锁状态，任何缓存离线都会影响其他站点。' : '全局文件锁关闭：读取快、各站点互不牵连，但锁只在本地生效，需要靠流程或 PLM 防止同时修改。';
+}
+$$('[data-gl]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-gl', b); gl = b.dataset.gl==='on'; glState = 'idle'; drawGl(); }));
+$('#glOpen').addEventListener('click', ()=>{ glState = 'open'; drawGl(); });
+$('#glDown').addEventListener('click', ()=>{ glState = 'down'; drawGl(); });
+
+/* 幕 9 · 功能边界筛选 */
+$$('[data-fb]').forEach(b=> b.addEventListener('click', ()=>{ toggleOn('data-fb', b); const k = b.dataset.fb;
+  $$('table.fb tbody tr').forEach(r=>{ r.style.display = (k==='all' || r.dataset.c===k) ? '' : 'none'; }); }));
+
+/* 幕 10 · 拓扑 */
+const TP = {
+  hub:{t:'集中：总部持有所有源卷', b:['总部写入最快，海外站点的写入都要回总部','保护、备份、防病毒全部集中在一处','适合总部主导研发、海外以查看和配合为主的企业'], src:[1,0,0]},
+  own:{t:'分布：按项目主导方持有', b:['每个项目的源卷放在主导研发的站点，其他站点缓存','主导方写入最快，协作方读取就近','保护要在多个站点分别做好，运维更分散'], src:[1,1,1]}
+};
+$$('[data-tp]').forEach(b=> b.addEventListener('click', ()=>{
+  toggleOn('data-tp', b); const d = TP[b.dataset.tp];
+  const sites = [['上海','项目 A',230,20],['东京','项目 B',20,150],['慕尼黑','项目 C',440,150]];
+  let h = '';
+  sites.forEach(([n,p,x,y],i)=>{
+    const own = d.src[i];
+    h += '<rect x="'+x+'" y="'+y+'" width="160" height="72" rx="12" fill="'+(own?'#eaf2fd':'#fff')+'" stroke="'+(own?'#93b6e4':'#c9d4e6')+'"/>'
+       + '<text x="'+(x+80)+'" y="'+(y+30)+'" text-anchor="middle" font-size="13.5" font-weight="780" fill="#152341">'+n+'</text>'
+       + '<text x="'+(x+80)+'" y="'+(y+52)+'" text-anchor="middle" font-size="11.5" fill="#5c6a8a">'+(b.dataset.tp==='hub' ? (i===0?'A · B · C 的源卷':'缓存 A · B · C') : p+' 源卷 · 缓存其他')+'</text>';
+  });
+  h += '<path d="M260 92 L130 150" stroke="#0067c5" stroke-width="2.2" stroke-dasharray="7 5"/><path d="M360 92 L500 150" stroke="#0067c5" stroke-width="2.2" stroke-dasharray="7 5"/>';
+  if(b.dataset.tp==='own') h += '<path d="M180 186 L440 186" stroke="#6a5ad4" stroke-width="2.2" stroke-dasharray="7 5"/>';
+  $('#tpSvg').innerHTML = h; $('#tpT').textContent = d.t; $('#tpB').innerHTML = li(d.b);
+}));
+
+/* 幕 11 · 预热 */
+function calcPw(){
+  const gb = +$('#pwData').value, bw = +$('#pwBw').value, w = +$('#pwWin').value;
+  $('#pwDataV').textContent = gb>=1000 ? (gb/1000).toFixed(1)+' TB' : gb+' GB'; $('#pwBwV').textContent = bw>=1000 ? (bw/1000).toFixed(1)+' Gb/s' : bw+' Mb/s'; $('#pwWinV').textContent = w+' 小时';
+  const h = gb*8000/bw/3600; $('#pwH').textContent = fmtT(h*3600);
+  const r = $('#pwRes');
+  if(h<=w*.7){ r.className='verdict ok'; r.innerHTML='<b>窗口内可完成</b>，还有余量应对增量。'; }
+  else if(h<=w){ r.className='verdict warn'; r.innerHTML='<b>刚好够</b>：预热会占满窗口，建议缩小预热范围。'; }
+  else { r.className='verdict no'; r.innerHTML='<b>窗口内完成不了</b>：缩小到当前项目的热点目录，或把首次预热放到周末。'; }
+}
+bind(['#pwData','#pwBw','#pwWin'], calcPw);
+
+/* 幕 15 · 团队等待 */
+function calcTm(){
+  if(!$('#tmN')) return;
+  const n = +$('#tmN').value, o = +$('#tmOpen').value, hit = +$('#tmHit').value/100;
+  $('#tmNV').textContent = n+' 人'; $('#tmOpenV').textContent = o+' 次'; $('#tmHitV').textContent = Math.round(hit*100)+'%';
+  const before = n*o*openRemote, after = n*o*(hit*openLocal + (1-hit)*openRemote);
+  $('#tmBefore').textContent = fmtT(before); $('#tmAfter').textContent = fmtT(after);
+}
+['#tmN','#tmOpen','#tmHit'].forEach(s=> $(s).addEventListener('input', calcTm));
+bind(['#lRtt','#lParts','#lOps','#lSize','#lBw'], calcL);
+
+/* 幕 17 · 方案自检 */
+const boxes = $$('#chk input[type=checkbox]');
+function drawChk(){
+  const miss = boxes.filter(b=> !b.checked);
+  $('#chkScore').textContent = (boxes.length - miss.length) + ' / ' + boxes.length;
+  $('#chkGaps').innerHTML = miss.length ? miss.map(b=> '<div class="gapi" data-go="'+b.dataset.go+'">'+b.dataset.gap+'</div>').join('') : '<div class="gapi ok">十项都已确认，可以开始试点。</div>';
+  $$('#chkGaps [data-go]').forEach(g=> g.addEventListener('click', ()=> go(+g.dataset.go)));
+}
+boxes.forEach(b=> b.addEventListener('change', drawChk)); drawChk();
+
+
+/* ═══════════ 使各开关式图示与其默认选中按钮保持一致 ═══════════ */
+/* 凡是带 data-toggle-group 的按钮组，页面加载时自动点一次默认高亮的那个，
+   确保 SVG 初始状态与按钮高亮一致。新增开关式图示时，给按钮加
+   data-toggle-group="组名" 即可，无需改这里。 */
+(function syncToggles(){
+  const seen = new Set();
+  $$('[data-toggle-group].on').forEach(b=>{
+    const g = b.dataset.toggleGroup;
+    if(seen.has(g)) return;
+    seen.add(g); b.click();
+  });
+})();
+
+
+/* ═══════════ 进入幕时触发对应动效（可选） ═══════════ */
+function onEnter(i){
+  const nav = scenes[i].dataset.nav;
+  // if(nav === '某幕名') setTimeout(someAnimation, 320);
+}
+
+/* 初始化 */
+// 按网址里的幕号打开：认 #scene-5，也认 #5、#05；超出范围时打开封面
+function sceneFromHash(){
+  const m = /^#(?:scene-)?(\d+)$/.exec(location.hash);
+  const n = m ? +m[1] : 0;
+  return n >= 1 && n <= N ? n-1 : 0;
+}
+// 只响应幕号格式的网址，页面里其他 #锚点 不会把人带回封面
+window.addEventListener('hashchange', ()=>{ if(/^#(?:scene-)?\d+$/.test(location.hash)) go(sceneFromHash()); });
+go(sceneFromHash(), true);
+})();
+</script>
+</body>
+</html>
