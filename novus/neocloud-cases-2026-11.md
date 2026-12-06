@@ -105,7 +105,7 @@ Keystone 副总裁兼总经理 Ivan Iannaccone：“Sovereignty isn't just about
 
 ## 待跟进
 
-- [ ] Q2 FY2027（2026-08～10 月）财报 2026-12-01 盘后发布：看电话会是否点名 Novus / neocloud 客户
+- [x] Q2 FY2027 财报已查（2026-12-02），见 neocloud-update-2026-12.md
 - [ ] 读 Nebul 新闻稿原文（netapp.com 对自动抓取返回 403，需手动打开）
 - [ ] 读 2026-06-25 NetApp × SK Telecom 新闻稿正文，判断是否算 neocloud 案例
 - [ ] 查 Lambda 是否有独立公告或客户案例页
