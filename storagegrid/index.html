@@ -1003,6 +1003,8 @@ function paint(){
   $('#prev').disabled = idx === 0;
   $('#next').disabled = idx === N-1;
   $('#pbar').style.width = (N<2?100:(idx/(N-1))*100) + '%';
+  // 网址带幕号：刷新后停在当前幕，也能直接分享某一幕。replaceState 不新增浏览记录，返回键仍回到上一个页面
+  try{ history.replaceState(null, '', '#scene-' + (idx+1)); }catch(e){}
   onEnter(idx);
 }
 $('#prev').addEventListener('click', ()=> go(idx-1));
@@ -1498,7 +1500,15 @@ function onEnter(i){
 }
 
 /* 初始化 */
-go(0, true);
+// 按网址里的幕号打开：认 #scene-5，也认 #5、#05；超出范围时打开封面
+function sceneFromHash(){
+  const m = /^#(?:scene-)?(\d+)$/.exec(location.hash);
+  const n = m ? +m[1] : 0;
+  return n >= 1 && n <= N ? n-1 : 0;
+}
+// 只响应幕号格式的网址，页面里其他 #锚点 不会把人带回封面
+window.addEventListener('hashchange', ()=>{ if(/^#(?:scene-)?\d+$/.test(location.hash)) go(sceneFromHash()); });
+go(sceneFromHash(), true);
 })();
 </script>
 </body>
