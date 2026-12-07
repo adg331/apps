@@ -894,9 +894,10 @@ var _hmt = _hmt || [];
         </div>
         <div class="body">
           <h3>RAID-DP 原理与 RAID 1 对比</h3>
-          <p>10 幕：从 RAID 1 镜像讲起，用异或演示一块盘的恢复，再用行校验与对角线校验的可运算示例，一步步把任意两块坏盘算回来；WAFL 整条带写入为什么没有写惩罚；容量与容错（含随机坏盘模拟）和 RAID 1 对比。</p>
+          <p>10 幕：从 RAID 1 镜像讲起，用异或演示一块盘的恢复，再用行校验与对角线校验的可运算示例，一步步把任意两块坏盘算回来；WAFL 整条带写入为什么没有写惩罚；容量与容错（含随机坏盘模拟）和 RAID 1 对比，含 3 分钟视频。</p>
           <div class="acts">
             <a class="act demo" href="./raid-dp-101/" target="_blank" rel="noopener" aria-label="交互演示：RAID-DP 原理与 RAID 1 对比（在新标签页打开）">交互演示</a>
+            <button class="act vid" type="button" data-video="./raid-dp-101/rd-deep.mp4" data-title="RAID-DP 原理与 RAID 1 对比">视频解说</button>
           </div>
         </div>
       </article>
@@ -908,9 +909,10 @@ var _hmt = _hmt || [];
         </div>
         <div class="body">
           <h3>SnapMirror 复制原理</h3>
-          <p>10 幕：从快照是冻结的指针讲起，只传变化块的增量更新（可点击修改块后更新），复制间隔与最坏数据丢失估算；镜像与归档、复制不等于备份；break、resync 与反向同步的切换回切演练；异步、同步与 active sync 怎么选。</p>
+          <p>10 幕：从快照是冻结的指针讲起，只传变化块的增量更新（可点击修改块后更新），复制间隔与最坏数据丢失估算；镜像与归档、复制不等于备份；break、resync 与反向同步的切换回切演练；异步、同步与 active sync 怎么选，含 3 分钟视频。</p>
           <div class="acts">
             <a class="act demo" href="./snapmirror-101/" target="_blank" rel="noopener" aria-label="交互演示：SnapMirror 复制原理（在新标签页打开）">交互演示</a>
+            <button class="act vid" type="button" data-video="./snapmirror-101/sm-deep.mp4" data-title="SnapMirror 复制原理">视频解说</button>
           </div>
         </div>
       </article>
@@ -922,9 +924,10 @@ var _hmt = _hmt || [];
         </div>
         <div class="body">
           <h3>去重与压缩</h3>
-          <p>10 幕：重复数据从哪来，去重怎么用指纹找候选、为什么必须逐字节核对，共享块被删除时空间何时释放；压缩原理与压缩合并（可拖动看块数变化），零块去重、压缩、去重、合并的执行顺序，哪些数据省得多以及加密的影响。</p>
+          <p>10 幕：重复数据从哪来，去重怎么用指纹找候选、为什么必须逐字节核对，共享块被删除时空间何时释放；压缩原理与压缩合并（可拖动看块数变化），零块去重、压缩、去重、合并的执行顺序，哪些数据省得多以及加密的影响，含 3 分钟视频。</p>
           <div class="acts">
             <a class="act demo" href="./dedupe-101/" target="_blank" rel="noopener" aria-label="交互演示：去重与压缩（在新标签页打开）">交互演示</a>
+            <button class="act vid" type="button" data-video="./dedupe-101/dd-deep.mp4" data-title="去重与压缩">视频解说</button>
           </div>
         </div>
       </article>
@@ -1239,7 +1242,7 @@ if (renderer) {
   <header><h2 id="wnTitle">更新记录<small>WHAT'S NEW</small></h2><span class="legend" aria-hidden="true"><span class="lg"><i class="update"></i>更新</span><span class="lg"><i class="new"></i>新增</span></span><button class="x" type="button" aria-label="关闭更新记录">✕</button></header>
   <div class="wlist" id="wnList"></div>
 </dialog>
-<script src="./assets/changelog.js?v=2026-12-07.10"></script>
+<script src="./assets/changelog.js?v=2026-12-07.13"></script>
 <script>
 /* ══ 头图右侧统计：数字取自页面本身与更新记录，不用手工维护 ══ */
 (() => {
