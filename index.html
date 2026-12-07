@@ -1363,6 +1363,24 @@ if (renderer) {
 })();
 </script>
 <script>
+/* 首页卡片按钮点击统计：向百度统计上报事件，后台「事件分析」→ 类别「首页卡片」查看。
+   操作 = 按钮文字（交互演示 / 视频解说 / 打开工具 / 登录进入），标签 = 「Bay 01 · 标题」。
+   点击率 = 某卡片的点击次数 ÷ 同期首页浏览量（受访页面）。本地预览不上报。 */
+(() => {
+  const report = e => {
+    const btn = e.target.closest('.slot .act');
+    if (!btn || !window._hmt || location.hostname !== 'adg331.github.io') return;
+    if (e.type === 'auxclick' && e.button !== 1) return;          // 只算中键新标签打开
+    const slot = btn.closest('.slot');
+    const addr = (slot.querySelector('.addr b') || {}).textContent || slot.id;
+    const name = (slot.querySelector('h3') || {}).textContent || '';
+    window._hmt.push(['_trackEvent', '首页卡片', btn.textContent.trim(), addr.trim() + ' · ' + name.trim()]);
+  };
+  document.addEventListener('click', report, true);
+  document.addEventListener('auxclick', report, true);
+})();
+</script>
+<script>
 /* ══ 全页节点网络（与访问验证页同一母题，密度与亮度更低，避免干扰卡片阅读） ══ */
 (() => {
   const canvas = document.getElementById('net');
