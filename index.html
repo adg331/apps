@@ -216,6 +216,8 @@
     :root{--band-h:64px}
     body::before{background-size:32px 32px}
     footer{margin-top:46px}
+    /* 手机上预览图里的字只有约 5px，读不清还把页面拉长约四成，卡片只留文字与按钮 */
+    .visual{display:none}
   }
   /* 分组标题与顶部副标题同字号，窄屏再缩一档；组名不拆行，放不下时数量与更新角标整体换到下一行 */
   @media (max-width:400px){
