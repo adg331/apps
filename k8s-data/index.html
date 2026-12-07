@@ -1271,6 +1271,13 @@ var _hmt = _hmt || [];
             <rect x="8" y="218" width="604" height="26" rx="8" fill="#fff4e3" stroke="#d5820f"/>
             <text x="22" y="236" font-size="11" font-weight="750" fill="#a8640a" id="sbAudit">审计日志 → ONTAP S3 存储桶（对象锁定）</text>
           </svg>
+          <div class="g4" style="margin-top:12px">
+            <div class="kpi o"><b>44%</b><span>非预期写入</span></div>
+            <div class="kpi o"><b>39%</b><span>非预期删除</span></div>
+            <div class="kpi o"><b>42%</b><span>破坏波及项目目录之外</span></div>
+            <div class="kpi o"><b>40%</b><span>无法完全撤销</span></div>
+          </div>
+          <p class="mini" style="margin-top:7px;line-height:1.6">SNIA SDC 2026 场次《Filesystems for AI Agents》引用的公开统计：2024–2026 年 13 个智能体框架的 290 份报告，「无法完全撤销」只计可逆性已知的案例。业界各自搭建的智能体文件系统都回到同一结构：只读基线 + 可写增量 + 随时丢弃，回退时保留被放弃的分支以便排查，也就是快照与克隆的语义。</p>
         </div>
         <div style="display:flex;flex-direction:column;gap:13px">
           <div class="panel info an" style="--d:.18s;min-height:170px" id="sbMsg"></div>
