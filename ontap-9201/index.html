@@ -255,12 +255,12 @@ var _hmt = _hmt || [];
   <!-- ══════════════════ 幕 0 · 封面 ══════════════════ -->
   <section class="scene" data-sec="开场" data-nav="封面">
     <div class="cover">
-      <div class="an" style="--d:.05s"><span class="eyebrow">NetApp INSIGHT 2026 · 新版本预览</span></div>
+      <div class="an" style="--d:.05s"><span class="eyebrow">ONTAP 9.20.1 · 已发布 · 按正式发布说明校订</span></div>
       <div class="big an" style="--d:.14s">ONTAP 9.20.1</div>
       <div class="sub an" style="--d:.26s">新特性技术总览</div>
       <p class="desc an" style="--d:.34s">
         单卷与单文件性能、自动均衡与效率可视化、租户自助管理与身份集成、FC 上的复制，
-        以及 AFX 的磁盘框弹性与分布式 FlexClone。内容依据 INSIGHT 2026 场次材料，以 NetApp 正式发布说明为准。
+        以及 AFX 的磁盘框弹性与分布式 FlexClone。内容依据 INSIGHT 2026 场次材料，2026-12 按 9.20.1 正式发布说明校订；正式说明未列的条目标为「场次预告」。
       </p>
       <div class="chips an" style="--d:.44s">
         <div class="chip" data-jump="2">性能</div>
@@ -284,49 +284,49 @@ var _hmt = _hmt || [];
     <div class="wrap">
       <div class="an"><span class="eyebrow">Release Highlights</span>
         <h1>ONTAP 9.20.1 <span class="g">版本亮点</span></h1>
-        <p class="lead">按领域归纳 INSIGHT 2026 场次 BKO3018 与 BKO1003 中标注为 "New in 9.20.1" 的条目。点击卡片跳转到对应幕。</p>
+        <p class="lead">按领域归纳 9.20.1 正式发布说明与 INSIGHT 2026 场次 BKO3018、BKO1003 的条目；正式说明未列的标<span class="tag warn">场次预告</span>。点击卡片跳转到对应幕。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="g3 an" style="--d:.12s">
         <div class="dc" style="--ac:#0067c5" data-jump="2">
-          <div class="hd"><span class="nm">性能</span><span class="ct">6 项</span></div>
-          <ul><li>单卷 / 单文件性能最高 2 倍</li><li>并行异步删除最高 192 倍</li><li>FlexGroup 重命名风暴处理</li><li>ACB 下的 SMB 多通道、持久预留扩容、跨文件预读</li></ul>
+          <div class="hd"><span class="nm">性能</span><span class="ct">9 项</span></div>
+          <ul><li>单卷 / 单文件性能最高 2 倍 <span class="tag warn">场次预告</span></li><li>单目录最大 4 GB，约 2500 万文件</li><li>异步删除提速、ACB 下的 SMB 多通道</li><li>持久预留 182 → 256、SAN 复制卸载提速</li></ul>
           <div class="go">查看详解 →</div>
         </div>
         <div class="dc" style="--ac:#0e9a62" data-jump="4">
-          <div class="hd"><span class="nm">简化与运维</span><span class="ct">9 项</span></div>
-          <ul><li>增强的均衡放置与自动再平衡</li><li>细粒度存储效率视图</li><li>SVM Migrate：ASA r2 → AFF、目标驱动 FC 分区</li><li>QAT 迁移、自动化安装、FlexGroup SLO、S3 简化</li></ul>
+          <div class="hd"><span class="nm">简化与运维</span><span class="ct">13 项</span></div>
+          <ul><li>均衡放置：建议或自动移动卷</li><li>效率视图只算可缩减数据</li><li>SVM Migrate：ASA r2 → ASA / AFF</li><li>FlexCache 扩容、VMware NFS 自动 UNMAP、S3 简化</li></ul>
           <div class="go">查看详解 →</div>
         </div>
         <div class="dc" style="--ac:#d5820f" data-jump="8">
-          <div class="hd"><span class="nm">安全</span><span class="ct">9 项</span></div>
-          <ul><li>System Manager 中的 SVM 自助管理</li><li>SSSD 集成 AD 身份</li><li>云上的 NFS over TLS</li><li>MAV + Entra、ARP 三种模式、FC 链路加密等</li></ul>
+          <div class="hd"><span class="nm">安全</span><span class="ct">10 项</span></div>
+          <ul><li>SID → UNIX ID 自动转换（对齐 SSSD）</li><li>ARP/AI 三种快照策略，升级后默认值变化</li><li>MAV 审批组、FPolicy 扩展、FC-SP-3 加密</li><li>SVM 自助管理扩展 <span class="tag warn">场次预告</span></li></ul>
           <div class="go">查看详解 →</div>
         </div>
         <div class="dc" style="--ac:#6a5ad4" data-jump="11">
-          <div class="hd"><span class="nm">持续可用</span><span class="ct">2 项</span></div>
-          <ul><li>SnapMirror over Fibre Channel</li><li>FlexGroup 零 RPO 与防篡改快照</li></ul>
+          <div class="hd"><span class="nm">持续可用</span><span class="ct">9 项</span></div>
+          <ul><li>SnapMirror 异步与 SnapLock Vault 走 FC</li><li>主动同步每 HA 对 600 卷、NAS 防篡改快照</li><li>一致性组 256 卷、SVM-DR 与云端恢复增强</li></ul>
           <div class="go">查看详解 →</div>
         </div>
         <div class="dc" style="--ac:#0c8e86" data-jump="12">
-          <div class="hd"><span class="nm">AFX</span><span class="ct">2 项</span></div>
-          <ul><li>磁盘框弹性：单框故障数据仍可访问</li><li>分布式 FlexClone</li></ul>
+          <div class="hd"><span class="nm">AFX</span><span class="ct">5 项</span></div>
+          <ul><li>32 节点完整企业特性、FabricPool</li><li>磁盘框弹性、分布式 FlexClone <span class="tag warn">场次预告</span></li></ul>
           <div class="go">查看详解 →</div>
         </div>
         <div class="dc" style="--ac:#123a7a" data-jump="14">
           <div class="hd"><span class="nm">特性速查</span><span class="ct">全表</span></div>
-          <ul><li>全部 9.20.1 条目按领域筛选</li><li>升级建议与参考资料</li></ul>
+          <ul><li>全部 46 项按领域筛选</li><li>升级建议与参考资料</li></ul>
           <div class="go">查看详解 →</div>
         </div>
       </div>
       <div class="kpis an" style="--d:.2s;margin-top:14px">
-        <div class="kpi"><b>2×</b><span>单卷顺序读、单文件顺序读（对比 9.18.1）</span></div>
-        <div class="kpi v"><b>4×</b><span>单文件读延迟降低</span></div>
-        <div class="kpi g"><b>192×</b><span>并行异步删除，最高提升倍数</span></div>
+        <div class="kpi"><b>2×</b><span>单卷 / 单文件顺序读（场次公布，正式说明未列）</span></div>
+        <div class="kpi v"><b>400 → 600</b><span>每 HA 对 SnapMirror 主动同步卷数</span></div>
+        <div class="kpi g"><b>4 GB</b><span>单目录上限，约 2500 万文件</span></div>
         <div class="kpi o"><b>182 → 256</b><span>每 LUN 的 SCSI 持久预留注册数</span></div>
-        <div class="kpi t"><b>3 块</b><span>AFX 单框故障时每个 RAID 组最多损失的盘数</span></div>
+        <div class="kpi t"><b>6 → 2</b><span>升级后 ARP/AI 周期快照默认上限</span></div>
       </div>
-      <p class="note an" style="--d:.26s">性能数字为 NetApp 在场次中公布的测试值，非性能承诺；功能范围与发布时间以 NetApp 正式发布说明为准。</p>
+      <p class="note an" style="--d:.26s">标<span class="tag warn">场次预告</span>的条目来自 INSIGHT 2026 场次材料，未列入 9.20.1 正式发布说明（2026-11-04），以正式发布为准；性能数字为场次公布的测试值，非性能承诺。</p>
     </div>
   </section>
 
@@ -335,7 +335,7 @@ var _hmt = _hmt || [];
     <div class="wrap">
       <div class="an">
         <div class="secmark" style="--ac:#0067c5"><i></i><span>性能 · 01</span></div>
-        <h1>单卷、单文件性能<span class="g">最高翻倍</span></h1>
+        <h1>单卷、单文件性能<span class="g">最高翻倍</span> <span class="tag warn">场次预告</span></h1>
         <p class="lead">许多负载集中在一个卷、甚至一个文件上，此前很难用满单个控制器的资源。9.20.1 减少多客户端瓶颈，缓解卷"热点"。适用于 AFX 与 AFF A90 / A1K，NFSv3 与 NFSv4.x 均适用。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
@@ -347,7 +347,7 @@ var _hmt = _hmt || [];
             <span class="hint" style="margin-left:auto">NFSv3 单卷性能，相对 9.18.1</span>
           </div>
           <svg viewBox="0 0 640 300" id="svSvg" style="max-height:340px"></svg>
-          <p class="note">依据 BKO3018 第 19 页；单文件读 op/s 为 2,000 个客户端的测试。NetApp 公布值，非性能承诺。</p>
+          <p class="note">依据 BKO3018 第 19 页；单文件读 op/s 为 2,000 个客户端的测试。NetApp 公布值，非性能承诺。9.20.1 正式发布说明未列此项。</p>
         </div>
         <div style="display:flex;flex-direction:column;gap:13px">
           <div class="kpis an" style="--d:.18s;grid-template-columns:repeat(2,1fr)">
@@ -474,13 +474,13 @@ var _hmt = _hmt || [];
       <div class="an">
         <div class="secmark" style="--ac:#0e9a62"><i></i><span>简化与运维 · 03</span></div>
         <h1>块存储运维：<span class="g">迁移不动主机，分区不用手配</span></h1>
-        <p class="lead">SVM Migrate 支持从 ASA r2 迁到 AFF 统一存储；目标驱动 FC 分区（TDZ）让 ONTAP 直接向交换网络申请并维护分区。点击步骤查看 TDZ 的过程。</p>
+        <p class="lead">SVM Migrate 支持把 2 节点 ASA r2 集群无中断迁到 2 节点 ASA 或 AFF 集群；场次还预告了目标驱动 FC 分区（TDZ），让 ONTAP 直接向交换网络申请并维护分区。点击步骤查看 TDZ 的过程。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="g2">
         <div style="display:flex;flex-direction:column;gap:13px">
           <div class="panel an" style="--d:.12s">
-            <h3>目标驱动 FC 分区（TDZ）<span class="tag new">NEW</span></h3>
+            <h3>目标驱动 FC 分区（TDZ）<span class="tag warn">场次预告</span></h3>
             <div class="steps" style="margin-bottom:10px">
               <div class="st on" data-step="0" data-grp="tdz"><div class="n">01 · 触发</div><div class="l">事件发生</div></div>
               <div class="st" data-step="1" data-grp="tdz"><div class="n">02 · ONTAP</div><div class="l">发出分区请求</div></div>
@@ -493,17 +493,19 @@ var _hmt = _hmt || [];
             <h3>TDZ 支持范围</h3>
             <div class="li">兼容支持 FC-GS-7 TDZ 扩展的 Brocade 与 Cisco MDS 交换网络。</div>
             <div class="li">适用于 AFF 统一存储与 ASA。</div>
+            <div class="li warn">9.20.1 正式说明未列 TDZ；官方的 FC 复制配置文档写明，后端 FC 复制不支持自动 fabric 分区。</div>
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:13px">
           <div class="panel an" style="--d:.16s">
-            <h3>SVM Migrate：ASA r2 → AFF 统一存储 <span class="tag new">NEW</span></h3>
+            <h3>SVM Migrate：ASA r2 → ASA / AFF <span class="tag new">NEW</span></h3>
             <div class="split" style="margin:6px 0 12px">
               <div class="flag o" style="justify-content:center">ASA r2（源）</div>
               <div class="arrowx">→</div>
-              <div class="flag" style="justify-content:center">AFF 统一存储（目标）</div>
+              <div class="flag" style="justify-content:center">ASA 或 AFF（目标）</div>
             </div>
-            <div class="li"><b>迁移中保留</b>：LUN 标识、igroup 成员、主机映射，以及正在运行的 SnapMirror 关系。</div>
+            <div class="li"><b>适用范围</b>：2 节点 ASA r2 集群 → 2 节点 ASA 或 2 节点 AFF 集群。</div>
+            <div class="li"><b>迁移中保留</b>：主机映射，以及 LUN 与 NVMe 命名空间的存储单元配置。</div>
             <div class="li"><b>ONTAP 原生数据移动</b>：不装主机代理、不改 fabric 配置、不需要单独许可。</div>
           </div>
           <div class="kpis an" style="--d:.22s;grid-template-columns:repeat(3,1fr)">
@@ -546,8 +548,8 @@ var _hmt = _hmt || [];
     <div class="wrap">
       <div class="an">
         <div class="secmark" style="--ac:#d5820f"><i></i><span>安全 · 01</span></div>
-        <h1>租户自助管理与 <span class="g">AD 身份直通</span></h1>
-        <p class="lead">两项都在减少"必须找存储管理员"的场景：租户管理员在图形界面里管自己的 SVM；UNIX 身份直接从 Active Directory 获得。切换查看前后对比。</p>
+        <h1>租户自助管理与 <span class="g">AD 身份自动映射</span></h1>
+        <p class="lead">两项都在减少"必须找存储管理员"的场景：租户管理员在图形界面里管自己的 SVM；UNIX 身份由 AD 里的 Windows SID 自动换算。切换查看前后对比。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="btnrow an" style="--d:.1s;margin-bottom:12px">
@@ -556,17 +558,17 @@ var _hmt = _hmt || [];
       </div>
       <div class="g2 an" style="--d:.14s">
         <div class="panel">
-          <h3>System Manager 中的 SVM 范围管理</h3>
+          <h3>System Manager 中的 SVM 范围管理 <span class="tag warn">场次预告</span></h3>
           <div id="svmBody"></div>
         </div>
         <div class="panel">
-          <h3>集成 SSSD 身份</h3>
+          <h3>SID → UNIX ID 自动转换（对齐 SSSD）<span class="tag new">NEW</span></h3>
           <div id="sssdBody"></div>
         </div>
       </div>
       <div class="g2 an" style="--d:.2s;margin-top:13px">
         <div class="vc"><span class="k">适合谁</span><div class="t">多租户与服务提供方</div><div class="d">每个租户管理员只看到、只能操作自己 SVM 内被允许的对象，运维工作可以下放。</div></div>
-        <div class="vc"><span class="k">适合谁</span><div class="t">AD 由别的团队管理的企业</div><div class="d">AD 管理员通常不是存储或 Linux 管理员，AD 配置也常被公司策略锁定；SSSD 集成让存储侧不必改 AD。</div></div>
+        <div class="vc"><span class="k">适合谁</span><div class="t">AD 由别的团队管理的企业</div><div class="d">AD 管理员通常不是存储或 Linux 管理员，AD 配置也常被公司策略锁定；自动换算让 AD 里不必再逐个维护 UNIX 属性。</div></div>
       </div>
     </div>
   </section>
@@ -608,7 +610,7 @@ var _hmt = _hmt || [];
       <div class="an">
         <div class="secmark" style="--ac:#d5820f"><i></i><span>安全 · 03</span></div>
         <h1>勒索防护可调，<span class="g">管理面与链路都更硬</span></h1>
-        <p class="lead">ARP/AI 的快照与响应现在可以按三种模式设置。切换模式看检测前后的快照行为，右侧是同版本的其他安全增强。</p>
+        <p class="lead">ARP/AI 的快照响应现在可以按 SVM 或卷设置三种策略。切换策略看检测前后的快照行为，右侧是同版本的其他安全增强。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="g23">
@@ -620,17 +622,18 @@ var _hmt = _hmt || [];
           </div>
           <svg viewBox="0 0 640 220" id="arpSvg" style="max-height:250px"></svg>
           <div class="flag" id="arpFlag" style="margin-top:8px"></div>
-          <p class="note">时间轴为示意，用于区分三种模式下快照的产生方式。</p>
+          <div class="flag o" style="margin-top:8px">升级注意：升级到 9.20.1 后，ARP/AI 周期快照默认上限 6 → 2，保留时长 12 → 7 小时；此前改过这两个节点级选项的不受影响。</div>
+          <p class="note">时间轴为示意，用于区分三种策略下快照的产生方式。默认策略为告警 + 主动快照 + 周期快照。</p>
         </div>
         <div class="tw an" style="--d:.18s">
           <table class="dt">
             <thead><tr><th style="width:150px">增强项</th><th>说明</th></tr></thead>
             <tbody>
-              <tr><td class="h">MAV 对接 Entra 组</td><td>多管理员审批从 System Manager 路由到 Entra / AD，用现有组代替另建一套 ONTAP 账户。</td></tr>
+              <tr><td class="h">MAV 审批组</td><td>多管理员审批可以直接用 Entra ID、ADFS、AD 与 LDAP 组作为审批人，目录里增减成员不必改 MAV 配置。</td></tr>
               <tr><td class="h">FPolicy 支持 NFSv4.2 与 S3</td><td>利用 NFSv4.2 扩展属性与安全标签，并能监控对象操作，用于审计、合规与网络韧性。</td></tr>
-              <tr><td class="h">REST API 防 DoS</td><td>保护管理平面，抵御连接洪泛。</td></tr>
-              <tr><td class="h">加密密钥韧性</td><td>可通过加密文件或 USB 找回口令，启动时读取缓存密钥；S3 密钥轮换借助冗余密钥减少停机。</td></tr>
-              <tr><td class="h">FC 链路加密</td><td>FC-SP3（FC-SP-2 ENC）标准加密，卸载到 HBA，性能影响很小。</td></tr>
+              <tr><td class="h">管理面防洪泛</td><td>管理 Web 服务按源 IP 公平排队，连接洪泛时 REST 与 System Manager 仍可访问；可选，默认关闭。</td></tr>
+              <tr><td class="h">数据 SVM 密钥迁移</td><td>数据 SVM 启用外部密钥管理器时，ONTAP 自动把该 SVM 的卷加密密钥从管理员范围的密钥管理器迁过去，不再单独手工迁移。</td></tr>
+              <tr><td class="h">FC 链路加密</td><td>FC-SP-3 认证与加密，卸载到 Broadcom 安全 HBA，不影响存储性能；适用于 AFF 与 FAS。</td></tr>
             </tbody>
           </table>
         </div>
@@ -639,34 +642,35 @@ var _hmt = _hmt || [];
   </section>
 
   <!-- ══════════════════ 幕 11 · 持续可用 ══════════════════ -->
-  <section class="scene" data-sec="持续可用" data-nav="SM over FC / FlexGroup">
+  <section class="scene" data-sec="持续可用" data-nav="SM over FC / 主动同步">
     <div class="wrap">
       <div class="an">
         <div class="secmark" style="--ac:#6a5ad4"><i></i><span>持续可用 · 01</span></div>
-        <h1>复制走 FC，<span class="g">FlexGroup 也能零 RPO</span></h1>
-        <p class="lead">纯 FC 的企业数据中心过去要为复制单独铺 IP 网络。9.20.1 起 SnapMirror 可以直接跑在现有 FC fabric 上；FlexGroup 也补齐了同步复制。切换查看两种复制网络。</p>
+        <h1>复制数据走 FC，<span class="g">主动同步扩到 600 卷</span></h1>
+        <p class="lead">此前复制流量只能走 intercluster IP 网络。9.20.1 起，SnapMirror 异步与 SnapLock Vault 的复制数据可以走现有 FC fabric，IP 网络保留给集群通信与复制管理；SnapMirror 主动同步的规模与防篡改能力也有扩展。切换查看两种复制路径。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="g23">
         <div class="viz an" style="--d:.12s">
           <div class="btnrow" style="margin-bottom:10px">
-            <button class="btn" data-smf="ip" data-toggle-group="smf">此前 · 复制必须走 IP</button>
-            <button class="btn on" data-smf="fc" data-toggle-group="smf">9.20.1 · SnapMirror over FC</button>
+            <button class="btn" data-smf="ip" data-toggle-group="smf">此前 · 复制数据全走 IP</button>
+            <button class="btn on" data-smf="fc" data-toggle-group="smf">9.20.1 · 复制数据走 FC</button>
           </div>
           <svg viewBox="0 0 640 260" id="smfSvg" style="max-height:290px"></svg>
-          <p class="note">示意图依据 BKO3018 第 42 页。适用于 AFF 统一存储、ASA 与 FAS。</p>
+          <p class="note">示意图依据 BKO3018 第 42 页；配置要求依据官方文档《Configure your ONTAP system for backend replication over FC》。</p>
         </div>
         <div style="display:flex;flex-direction:column;gap:13px">
           <div class="panel an" style="--d:.18s">
             <h3>SnapMirror over FC <span class="tag new">NEW</span></h3>
-            <div class="li">支持 SnapMirror 主动同步、SnapMirror 异步与 LockVault。</div>
-            <div class="li">去掉了复制对 IP / 以太网的前提，纯 FC 站点也能做容灾复制。</div>
-            <div class="li ok">直接复用现有 FC 基础设施承载容灾流量。</div>
+            <div class="li">支持 <b>SnapMirror 异步</b> 与 <b>SnapLock for SnapVault</b>；主动同步不在范围内。</div>
+            <div class="li warn">intercluster IP 网络仍须在线，承担集群通信与复制管理；FC 只承载复制数据。</div>
+            <div class="li">门槛：两端各至少 2 个节点，每节点 2 个专用 FC initiator 端口；不支持直连 FC 与自动 fabric 分区。</div>
           </div>
           <div class="panel tint an" style="--d:.24s">
-            <h3>FlexGroup 能力补齐 <span class="tag new">NEW</span></h3>
-            <div class="li"><b>零 RPO</b>：FlexGroup 支持 SnapMirror 同步与主动同步。</div>
-            <div class="li"><b>防篡改快照</b>：SnapMirror 同步支持防篡改快照，与 FlexVol 能力一致。</div>
+            <h3>SnapMirror 主动同步 <span class="tag new">NEW</span></h3>
+            <div class="li ok"><b>规模</b>：每 HA 对支持的卷数 400 → 600，SAN 与 NAS 都适用。</div>
+            <div class="li ok"><b>防篡改快照</b>：主动同步 NAS（SVM 级关系）中的 FlexVol 卷支持防篡改快照。</div>
+            <div class="li">INSIGHT 场次曾预告 FlexGroup 支持同步复制；截至 2026-12，官方 FlexGroup 支持矩阵仍列为不支持。</div>
           </div>
         </div>
       </div>
@@ -678,8 +682,8 @@ var _hmt = _hmt || [];
     <div class="wrap">
       <div class="an">
         <div class="secmark" style="--ac:#0c8e86"><i></i><span>AFX · 01</span></div>
-        <h1>磁盘框弹性：<span class="g">坏掉整个磁盘框，数据仍可访问</span></h1>
-        <p class="lead">RAID-TEC 最多容忍 3 块盘同时故障。此前一个 RAID 组按整框排布，坏一个框就是坏 24 块盘；9.20.1 把每个 RAID 组分散到多个框，每框只放 3 块。</p>
+        <h1>磁盘框弹性：<span class="g">坏掉整个磁盘框，数据仍可访问</span> <span class="tag warn">场次预告</span></h1>
+        <p class="lead">RAID-TEC 最多容忍 3 块盘同时故障。此前一个 RAID 组按整框排布，坏一个框就是坏 24 块盘；场次介绍的新布局把每个 RAID 组分散到多个框，每框只放 3 块。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="g23">
@@ -692,7 +696,7 @@ var _hmt = _hmt || [];
           </div>
           <div id="srGrid" style="display:flex;flex-direction:column;gap:5px"></div>
           <div class="lg" id="srLg"></div>
-          <p class="note">示意：8 个磁盘框 × 24 块盘，简化为不画校验盘与备盘。布局依据 BKO1003 第 21–24 页。</p>
+          <p class="note">示意：8 个磁盘框 × 24 块盘，简化为不画校验盘与备盘。布局依据 BKO1003 第 21–24 页。9.20.1 正式发布说明与 AFX 文档均未列此功能，以正式发布为准。</p>
         </div>
         <div style="display:flex;flex-direction:column;gap:13px">
           <div class="panel an" style="--d:.18s">
@@ -716,8 +720,8 @@ var _hmt = _hmt || [];
     <div class="wrap">
       <div class="an">
         <div class="secmark" style="--ac:#0c8e86"><i></i><span>AFX · 02</span></div>
-        <h1>分布式 FlexClone：<span class="g">克隆不再挤在一个节点</span></h1>
-        <p class="lead">ONTAP 的卷归属于节点，FlexClone 默认建在父卷所在节点。同一负载的大量克隆都压在一个节点上，就成了瓶颈。9.20.1 起 AFX 的克隆可以不拆分地移到其他节点。</p>
+        <h1>分布式 FlexClone：<span class="g">克隆不再挤在一个节点</span> <span class="tag warn">场次预告</span></h1>
+        <p class="lead">ONTAP 的卷归属于节点，FlexClone 默认建在父卷所在节点。同一负载的大量克隆都压在一个节点上，就成了瓶颈。场次介绍：AFX 的克隆可以不拆分地移到其他节点。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="g23">
@@ -727,7 +731,7 @@ var _hmt = _hmt || [];
             <button class="btn on" data-fc="new" data-toggle-group="fc">9.20.1 · 分布式</button>
           </div>
           <svg viewBox="0 0 640 260" id="fcSvg" style="max-height:290px"></svg>
-          <p class="note">示意图依据 BKO1003 第 25–26 页、BKO3018 第 29–30 页。</p>
+          <p class="note">示意图依据 BKO1003 第 25–26 页、BKO3018 第 29–30 页。9.20.1 正式发布说明与 AFX 文档均未列此功能，以正式发布为准。</p>
         </div>
         <div style="display:flex;flex-direction:column;gap:13px">
           <div class="panel an" style="--d:.18s">
@@ -743,8 +747,9 @@ var _hmt = _hmt || [];
             <div class="li ok"><b>媒体制作</b>：多个团队并行处理同一素材的副本。</div>
           </div>
           <div class="panel an" style="--d:.3s">
-            <h3>同版本的 AFX 写性能目标</h3>
-            <div class="li">AFX 2K 在 9.20.1 上的单节点写吞吐目标为 17.2–17.3 GB/s（NetApp 公布的方向性目标，非承诺）。</div>
+            <h3>正式说明中的 AFX 9.20.1 <span class="tag new">NEW</span></h3>
+            <div class="li ok"><b>32 节点完整企业特性</b>：NFS、SMB、S3、FlexGroup、FlexCache 与 HA 恢复在 32 节点规模验证。</div>
+            <div class="li ok"><b>FabricPool</b>：正式支持（9.19.1P3 起可用），详见 <a href="../afx/" target="_blank" rel="noopener" style="color:#0067c5;font-weight:700;text-decoration:none">Bay 12 ↗</a>。</div>
           </div>
         </div>
       </div>
@@ -757,7 +762,7 @@ var _hmt = _hmt || [];
       <div class="an">
         <div class="secmark" style="--ac:#123a7a"><i></i><span>总结 · 01</span></div>
         <h1>9.20.1 <span class="g">新特性速查</span></h1>
-        <p class="lead">按领域筛选。"平台"列标出场次材料中注明的适用范围，未注明的留空。</p>
+        <p class="lead">按领域筛选，共 46 项。"平台"列标出正式说明或场次材料中注明的适用范围，未注明的留空；<span class="tag warn">场次预告</span>为正式说明未列的条目。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="btnrow an" style="--d:.08s;margin-bottom:10px">
@@ -784,29 +789,30 @@ var _hmt = _hmt || [];
       <div class="an">
         <div class="secmark" style="--ac:#123a7a"><i></i><span>总结 · 02</span></div>
         <h1>9.20.1 <span class="g">带来了什么</span></h1>
-        <p class="lead">讲者在 BKO3018 中的结论很直接：尽早升级到最新的 ONTAP，才能拿到最新的功能与最好的性能。规划时可以按下面四个方向评估。</p>
+        <p class="lead">BKO3018 的结论很直接：尽早升级到最新的 ONTAP，才能拿到最新的功能与最好的性能。规划时可以按下面四个方向评估，并注意标<span class="tag warn">场次预告</span>的条目以正式发布为准。</p>
       </div>
       <div class="hr an" style="--d:.06s"></div>
       <div class="g4 an" style="--d:.12s">
-        <div class="vc"><span class="k">01 · 性能</span><div class="t">热点卷不再是瓶颈</div><div class="d">单卷 / 单文件性能最高 2 倍、读延迟降低 4 倍，删除与重命名不再拖累其他流量。</div></div>
-        <div class="vc"><span class="k">02 · 运维</span><div class="t">把判断交给系统</div><div class="d">均衡放置自动发现热点，SLO 决定 FlexGroup 参数，TDZ 自动配 FC 分区，效率报表反映真实节省。</div></div>
-        <div class="vc"><span class="k">03 · 安全</span><div class="t">权限下放，边界更清楚</div><div class="d">租户在 GUI 自助管理，身份直通 AD，加密覆盖混合云与 FC 链路，ARP 响应可按需设定。</div></div>
-        <div class="vc"><span class="k">04 · AFX</span><div class="t">更耐故障，更能并行</div><div class="d">单框故障数据仍可访问；克隆分布到多个节点，批量并行负载不再挤在一处。</div></div>
+        <div class="vc"><span class="k">01 · 性能</span><div class="t">热点卷不再是瓶颈</div><div class="d">单目录可达 4 GB、约 2500 万文件，异步删除与 SAN 复制卸载提速；场次另公布单卷 / 单文件最高 2 倍。</div></div>
+        <div class="vc"><span class="k">02 · 运维</span><div class="t">把判断交给系统</div><div class="d">均衡放置自动发现热点，配置文件决定 FlexGroup 参数，效率报表反映真实节省，FlexCache 规模扩大。</div></div>
+        <div class="vc"><span class="k">03 · 安全</span><div class="t">权限下放，边界更清楚</div><div class="d">UNIX 身份由 AD 自动换算，MAV 直接用目录组审批，FC 链路可加密，ARP 快照策略按需设定。</div></div>
+        <div class="vc"><span class="k">04 · AFX</span><div class="t">规模到 32 节点</div><div class="d">32 节点完整企业特性与 FabricPool；场次另预告磁盘框弹性与分布式 FlexClone。</div></div>
       </div>
       <div class="g2 an" style="--d:.2s;margin-top:13px">
         <div class="panel tint">
           <h3>升级评估清单</h3>
-          <div class="li">AFX 磁盘框弹性只能在<b>创建集群时</b>启用；现有集群需要评估是否值得重新部署。</div>
+          <div class="li"><b>ARP/AI 默认值</b>：升级后周期快照上限 6 → 2、保留 12 → 7 小时，依赖原默认值的流程要复核。</div>
           <div class="li">均衡放置的自动移动模式会主动移动卷，先在建议模式下观察一段时间。</div>
-          <div class="li">SnapMirror over FC、TDZ 依赖交换网络能力（FC-GS-7 TDZ 扩展），先确认现网交换机型号与固件。</div>
-          <div class="li">云上 NFS over TLS 以各云服务的发布为准，规划前逐项确认。</div>
+          <div class="li"><b>FC 复制</b>：仍需 intercluster IP；每节点要留 2 个专用 FC initiator 端口，fabric 至少 16 个空闲端口，速率统一固定。</div>
+          <div class="li">云上 NFS over TLS 以各云服务的发布为准；标<span class="tag warn">场次预告</span>的条目（AFX 磁盘框弹性、TDZ 等）以正式发布为准。</div>
         </div>
         <div class="panel">
           <h3>参考资料</h3>
           <div class="li"><b>BKO3018</b> · Mastering ONTAP Fundamentals and Latest Innovations（NetApp INSIGHT 2026）</div>
           <div class="li"><b>BKO1003</b> · Inside AFX: The Architecture Behind Enterprise AI at Scale（NetApp INSIGHT 2026）</div>
+          <div class="li"><b>正式说明</b> · What's new in ONTAP 9.20.1（2026-11-04）、AFX 版（2026-11-25）、Changes to ONTAP limits and defaults</div>
           <div class="li"><b>相关演示</b>：ONTAP 9.19.1 技术总览（Bay 09）、AFX 平台（Bay 12）</div>
-          <p class="note">本页依据 INSIGHT 2026 场次材料整理（2026-09），功能、范围与发布时间以 NetApp 正式发布说明为准。</p>
+          <p class="note">本页依据 INSIGHT 2026 场次材料整理（2026-09），2026-12 按 9.20.1 正式发布说明校订；讲解视频按校订前的场次材料制作。</p>
         </div>
       </div>
     </div>
@@ -1027,11 +1033,11 @@ $$('[data-sv]').forEach(b=> b.addEventListener('click', ()=>{
 
 /* ── 其他性能增强 ── */
 const PF = [
-  ['并行异步删除：删除最高快 192 倍',
-   ['<div class="li"><b>做法</b>：异步删除改为并行执行。</div>','<div class="li ok"><b>收益</b>：精简配置与高变动 NAS 负载更早拿回可用空间，例如构建目录树、scratch 目录、数据集清理。</div>','<div class="li">9.19.1 已把异步删除开放给非 root 用户。</div>'],
+  ['异步删除提速：场次称最高快 192 倍',
+   ['<div class="li"><b>做法</b>：异步删除改为并行执行。</div>','<div class="li"><b>正式说明</b>：确认异步删除提速、加快空间回收，未给倍数。</div>','<div class="li ok"><b>收益</b>：精简配置与高变动 NAS 负载更早拿回可用空间，例如构建目录树、scratch 目录、数据集清理。</div>','<div class="li">9.19.1 已把异步删除开放给非 root 用户。</div>'],
    '删除一个含海量小文件的目录（示意：两条进度按相对速度绘制）'],
   ['重命名风暴：性能稳定，不拖累其他流量',
-   ['<div class="li warn"><b>此前</b>：FlexGroup 遇到大批量重命名时性能会下降。</div>','<div class="li"><b>现在</b>：对重命名做限流，避免压垮缓存。</div>','<div class="li ok"><b>收益</b>：重命名持续稳定，不卡顿，也不影响其他请求。</div>'],
+   ['<div class="li warn"><b>场次预告</b>：9.20.1 正式说明未列此项。</div>','<div class="li warn"><b>此前</b>：FlexGroup 遇到大批量重命名时性能会下降。</div>','<div class="li"><b>现在</b>：对重命名做限流，避免压垮缓存。</div>','<div class="li ok"><b>收益</b>：重命名持续稳定，不卡顿，也不影响其他请求。</div>'],
    '大批量重命名时，其他请求的响应（示意）'],
   ['ACB 下也能用 SMB 多通道',
    ['<div class="li"><b>场景</b>：媒体与流式负载，FlexGroup 开启了高级容量均衡（ACB）。</div>','<div class="li"><b>现在</b>：每个 SMB 挂载可以使用多条 TCP 连接。</div>','<div class="li ok"><b>收益</b>：不必为了用多通道而关闭 ACB 或重建 FlexGroup。</div>'],
@@ -1040,7 +1046,7 @@ const PF = [
    ['<div class="li"><b>做法</b>：每个 LUN 支持的 SCSI 注册数从 182 提高到 256。</div>','<div class="li ok"><b>收益</b>：更多集群主机可以共享同一个 LUN，直接支撑更大的 VMware 与 Windows Server 故障转移集群，无需重新设计。</div>'],
    '每个 LUN 的 SCSI 持久预留注册数'],
   ['跨文件顺序预读扩展到统一闪存',
-   ['<div class="li"><b>机制</b>：命名相似的文件被预先读入内存，在请求下一帧之前就开始预读。</div>','<div class="li"><b>此前</b>：9.19.1 只在 AFX 上提供；9.20.1 扩展到统一闪存（AFF）。</div>','<div class="li ok"><b>参考</b>：AFX 测试中 30,000 个 4K 帧、30 个客户端各 30 FPS，零丢帧。</div>'],
+   ['<div class="li warn"><b>场次预告</b>：9.20.1 正式说明未列此项。</div>','<div class="li"><b>机制</b>：命名相似的文件被预先读入内存，在请求下一帧之前就开始预读。</div>','<div class="li"><b>此前</b>：9.19.1 只在 AFX 上提供；9.20.1 扩展到统一闪存（AFF）。</div>','<div class="li ok"><b>参考</b>：AFX 测试中 30,000 个 4K 帧、30 个客户端各 30 FPS，零丢帧。</div>'],
    '帧序列：当前帧被请求时，后续帧已在内存中（示意）']
 ];
 let pfTimer = null;
@@ -1067,7 +1073,7 @@ function pfDraw(i){
       });
       if(f > 400) clearInterval(pfTimer);
     }, 30);
-    el('text', {x:0, y:236, 'font-size':10.5, fill:C.faint}, svg, '进度条速度为示意，倍数以 NetApp 公布的"最高 192 倍"为准。');
+    el('text', {x:0, y:236, 'font-size':10.5, fill:C.faint}, svg, '进度条速度为示意，"最高 192 倍"为场次公布值，正式说明未给倍数。');
   } else if(i === 1){
     const L = 40, R = 620, T = 30, B = 200;
     el('line', {x1:L, x2:R, y1:B, y2:B, stroke:C.line2}, svg);
@@ -1190,11 +1196,11 @@ $$('[data-sv2]').forEach(b=> b.addEventListener('click', ()=>{
   $$('[data-sv2]').forEach(x=> x.classList.toggle('on', x===b));
   const nw = b.dataset.sv2 === 'new';
   $('#svmBody').innerHTML = nw
-    ? '<div class="flag" style="margin-bottom:10px">租户管理员通过 System Manager 管理自己的 SVM</div><div class="li ok"><b>SAN</b>：创建和管理 LUN 与 NVMe 命名空间。</div><div class="li ok"><b>S3</b>：创建和管理存储桶。</div><div class="li ok"><b>网络</b>：查看网络配置。</div><div class="li ok"><b>RBAC</b>：限制 SVM 管理员可操作的对象与操作。</div><div class="li">同时支持 ASA 等新平台与新工作流。</div>'
-    : '<div class="flag r" style="margin-bottom:10px">SVM 管理员只能用 CLI</div><div class="li warn">所有管理任务都在命令行完成。</div><div class="li warn">图形界面面向集群管理员，租户无法自助使用。</div>';
+    ? '<div class="flag" style="margin-bottom:10px">场次预告：GUI 扩展到更多管理任务</div><div class="li ok"><b>SAN</b>：创建和管理 LUN 与 NVMe 命名空间。</div><div class="li ok"><b>S3</b>：创建和管理存储桶。</div><div class="li ok"><b>网络</b>：查看网络配置。</div><div class="li ok"><b>RBAC</b>：限制 SVM 管理员可操作的对象与操作。</div><div class="li warn">以上扩展来自 INSIGHT 场次，9.20.1 正式说明未列。</div>'
+    : '<div class="flag o" style="margin-bottom:10px">9.19.1 起：已有 SVM 管理员仪表板</div><div class="li ok">SVM 管理员可在 System Manager 查看自己 SVM 的协议、网络接口与性能，并在卷页面查看卷；经集群管理员允许可新建卷（官方文档）。</div><div class="li warn">SAN、S3 等其他管理任务仍要用 CLI。</div>';
   $('#sssdBody').innerHTML = nw
-    ? '<div class="flag" style="margin-bottom:10px">ONTAP 原生支持 SSSD</div><div class="li ok">与 Active Directory 无缝集成，无需额外配置。</div><div class="li ok">支持多租户。</div><div class="li ok">客户端与 ONTAP NFS 服务器的 UNIX 身份保持一致。</div><div class="li">默认关闭，可在 System Manager、CLI、REST 中配置。</div>'
-    : '<div class="flag r" style="margin-bottom:10px">UNIX 身份需要手工写入 LDAP</div><div class="li warn">每个用户、每个组都要手工配置 UNIX 身份。</div><div class="li warn">Linux 客户端的 SSSD 能从 AD 自动获得 UNIX 身份，但 ONTAP 此前不支持。</div>';
+    ? '<div class="flag" style="margin-bottom:10px">LDAP 连接的 SVM 由 SID 自动生成 UID / GID</div><div class="li ok">不必在 AD 里逐个维护 uidNumber / gidNumber。</div><div class="li ok">NFS 与 SMB 访问同一文件时身份一致。</div><div class="li ok">与基于 SSSD 的 NAS 平台映射一致，便于迁移。</div><div class="li">默认关闭，按 SVM 配置。</div>'
+    : '<div class="flag r" style="margin-bottom:10px">UNIX 身份需要手工写入 LDAP</div><div class="li warn">每个用户、每个组都要在 AD / LDAP 里手工维护 UNIX 属性。</div><div class="li warn">Linux 客户端的 SSSD 能按 SID 自动算出 UNIX 身份，ONTAP 此前不支持这套算法。</div>';
 }));
 
 /* ── 云上 NFS over TLS ── */
@@ -1255,15 +1261,15 @@ $$('[data-smf]').forEach(b=> b.addEventListener('click', ()=>{
   box(svg, 470, 80, 150, 80, '容灾站点', 'AFF / ASA / FAS', {fill:'#fff', stroke:C.blue});
   el('rect', {x:200, y:60, width:240, height:30, rx:8, fill:'#eef3fb', stroke:C.blue}, svg);
   el('text', {x:320, y:80, 'text-anchor':'middle', 'font-size':11.5, 'font-weight':700, fill:C.blue}, svg, '现有 FC fabric（主机 I/O）');
-  el('rect', {x:200, y:160, width:240, height:30, rx:8, fill: fc ? '#f6f7fa' : '#fff4e5', stroke: fc ? C.line2 : C.orange, 'stroke-dasharray': fc ? '4 4' : ''}, svg);
-  el('text', {x:320, y:180, 'text-anchor':'middle', 'font-size':11.5, 'font-weight':700, fill: fc ? C.faint : C.orange}, svg, fc ? 'IP 复制网络（不再必需）' : '额外的 IP / 以太网复制网络');
+  el('rect', {x:200, y:160, width:240, height:30, rx:8, fill: fc ? '#f6f7fa' : '#fff4e5', stroke: fc ? C.dim : C.orange}, svg);
+  el('text', {x:320, y:180, 'text-anchor':'middle', 'font-size':11.5, 'font-weight':700, fill: fc ? C.dim : C.orange}, svg, fc ? 'intercluster IP（集群通信与复制管理）' : 'intercluster IP（复制数据 + 管理）');
   if(fc){
     line(svg, 'M170 110 L468 110', C.green, 'agr', {w:3});
     el('text', {x:320, y:128, 'text-anchor':'middle', 'font-size':12, 'font-weight':750, fill:C.green}, svg, 'SnapMirror 经 FC 复制');
-    el('text', {x:320, y:232, 'text-anchor':'middle', 'font-size':12, fill:C.dim}, svg, '主动同步 · 异步 · LockVault');
+    el('text', {x:320, y:232, 'text-anchor':'middle', 'font-size':12, fill:C.dim}, svg, 'SnapMirror 异步 · SnapLock for SnapVault');
   } else {
     line(svg, 'M170 150 L200 175', C.orange, null, {w:3}); line(svg, 'M440 175 L468 150', C.orange, 'ao', {w:3});
-    el('text', {x:320, y:232, 'text-anchor':'middle', 'font-size':12, fill:C.red, 'font-weight':700}, svg, '纯 FC 站点要么另建 IP 网络，要么放弃复制');
+    el('text', {x:320, y:232, 'text-anchor':'middle', 'font-size':12, fill:C.red, 'font-weight':700}, svg, '复制数据与管理流量都走 intercluster IP 网络');
   }
 }));
 
@@ -1336,34 +1342,52 @@ $$('[data-fc]').forEach(b=> b.addEventListener('click', ()=>{
 
 /* ── 特性速查 ── */
 const FT = [
-  ['性能','单卷 / 单文件性能','单卷顺序读、单文件顺序读最高 2 倍；单文件读延迟降低 4 倍；缓解卷热点。','AFX · AFF A90 / A1K'],
-  ['性能','并行异步删除','删除性能最高提升 192 倍，更快回收空间。',''],
-  ['性能','重命名风暴处理','FlexGroup 重命名限流，性能稳定，不拖累其他流量。',''],
-  ['性能','ACB 下的 SMB 多通道','开启高级容量均衡的 FlexGroup 也能用 SMB 多通道，改善媒体流负载。',''],
-  ['性能','持久预留扩容','每 LUN 的 SCSI 注册数 182 → 256，支持更大的 VMware 与 WSFC 集群。','块存储'],
-  ['性能','跨文件顺序预读','9.19.1 已在 AFX 提供，9.20.1 扩展到统一闪存。','统一闪存'],
-  ['简化','增强的均衡放置','按性能或容量优先放置；检测持续热点后建议或自动移动卷。',''],
-  ['简化','细粒度效率视图','单独显示可缩减数据的缩减比（示例 3.2 : 1 → 4.2 : 1），总视图保留。',''],
-  ['简化','SVM Migrate：ASA r2 → AFF','保留 LUN 标识、igroup、主机映射与 SnapMirror 关系；无主机代理、无 fabric 改动、无单独许可。','ASA r2 → AFF'],
-  ['简化','目标驱动 FC 分区（TDZ）','ONTAP 直接向 fabric 请求并维护 FC 分区；支持 Brocade 与 Cisco（FC-GS-7）。','AFF · ASA'],
-  ['简化','QAT 迁移优化','迁移到 QAT 平台后自动转换压缩算法。','QAT 平台'],
-  ['简化','镜像安装与加节点自动化','REST 自动化，可与 Ansible 配合。',''],
-  ['简化','FlexGroup 快照空间回收','在 FlexGroup 层面查看快照占用空间。',''],
-  ['简化','FlexGroup SLO 创建','按性能或容量优先，自动决定成员卷数与 QoS 策略组。',''],
-  ['简化','ONTAP S3 简化','NAS-S3 存储桶校验和；更快清理过期对象；默认存储桶大小策略。',''],
-  ['安全','System Manager 中的 SVM 管理','租户管理员在 GUI 管理自己的 SVM，含 SAN、S3、网络视图与 RBAC。',''],
-  ['安全','集成 SSSD 身份','从 Active Directory 自动获得 UNIX 身份；默认关闭。',''],
-  ['安全','云上的 NFS over TLS','TLS 1.3，覆盖 ANF、GCNV、CVO、FSx for NetApp ONTAP。','云服务'],
-  ['安全','MAV 对接 Entra 组','多管理员审批路由到 Entra / AD 组。',''],
-  ['安全','FPolicy 支持 NFSv4.2 与 S3','扩展属性、安全标签与对象操作监控。',''],
-  ['安全','ARP 三种模式','对 ARP/AI 快照与响应做细粒度控制。',''],
-  ['安全','REST API 防 DoS','抵御针对管理平面的连接洪泛。',''],
-  ['安全','加密密钥韧性','口令可经加密文件或 USB 找回；S3 密钥轮换借助冗余减少停机。',''],
-  ['安全','FC 链路加密','FC-SP3（FC-SP-2 ENC），卸载到 HBA。',''],
-  ['可用','SnapMirror over FC','经现有 FC fabric 运行 SM 主动同步、SM 异步与 LockVault。','AFF · ASA · FAS'],
-  ['可用','FlexGroup 零 RPO','FlexGroup 支持 SM 同步与主动同步；SM-S 防篡改快照。',''],
-  ['AFX','磁盘框弹性','RAID 组跨框分布，单框故障数据仍可访问；创建集群时启用。','AFX'],
-  ['AFX','分布式 FlexClone','克隆可不拆分地移动到其他节点，消除单节点瓶颈。','AFX']
+  ['性能','单卷 / 单文件性能','<span class="tag warn">场次预告</span> 单卷顺序读、单文件顺序读最高 2 倍；单文件读延迟降低 4 倍；缓解卷热点。','AFX · AFF A90 / A1K'],
+  ['性能','单目录最大 4 GB','约 2500 万文件的大目录不再降速；数据保护切换后目录仍完整索引。按卷启用。','AFF · FAS · AFX'],
+  ['性能','异步删除提速','加快 NAS / SMB 客户端的空间回收；场次称最高 192 倍，正式说明未给倍数。',''],
+  ['性能','重命名风暴处理','<span class="tag warn">场次预告</span> FlexGroup 重命名限流，性能稳定，不拖累其他流量。',''],
+  ['性能','ACB 下的 SMB 多通道','开启高级容量均衡的 FlexGroup 也能用 SMB 多通道。',''],
+  ['性能','持久预留扩容','每 LUN 的 SCSI-3 注册数 182 → 256，支持更大的 VMware 来宾集群与 WSFC。','块存储'],
+  ['性能','SAN 复制卸载提速','符合条件的 NVMe 与 SCSI 复制卸载更快，详情联系 NetApp。','块存储'],
+  ['性能','SMB 规范化名称查询','Windows 11 24H2 及以上一次请求拿到规范路径，降低打开文件延迟。',''],
+  ['性能','跨文件顺序预读','<span class="tag warn">场次预告</span> 9.19.1 已在 AFX 提供，场次称 9.20.1 扩展到统一闪存。','统一闪存'],
+  ['简化','均衡放置与再平衡','创建卷时可指定性能或空间优先；后台检测热点与空间压力，给出建议或自动移动卷。',''],
+  ['简化','效率视图只算可缩减数据','数据缩减率只计可缩减数据（示例 3.2 : 1 → 4.2 : 1），总视图保留。',''],
+  ['简化','SVM Migrate：ASA r2 → ASA / AFF','2 节点 ASA r2 集群无中断迁到 2 节点 ASA 或 AFF；保留主机映射与 LUN、命名空间配置。','ASA r2 → ASA / AFF'],
+  ['简化','目标驱动 FC 分区（TDZ）','<span class="tag warn">场次预告</span> ONTAP 直接向 fabric 请求并维护 FC 分区；支持 Brocade 与 Cisco（FC-GS-7）。','AFF · ASA'],
+  ['简化','QAT 迁移优化','从非 QAT 平台迁到 QAT 平台后，减少额外读延迟与 CPU 占用。','QAT 平台'],
+  ['简化','镜像安装自动化','集群建立前即可通过 REST 安装镜像，可与 Ansible 配合。',''],
+  ['简化','FlexGroup 快照可回收空间','删除快照前先算出能回收多少空间。',''],
+  ['简化','FlexGroup 按配置文件创建','选择均衡或高性能配置文件，自动决定成员卷数量与大小。',''],
+  ['简化','ONTAP S3 简化','CRC-64NVME 校验和；默认存储桶大小；可计划删除含对象的桶，保留期内可恢复。',''],
+  ['简化','FlexCache 扩容与指标','每节点 2500 / 每 HA 对 5000 个；每源 200 个缓存、50 个写回；支持 NVFAIL；新增与源之间的流量指标。',''],
+  ['简化','VMware NFS 自动 UNMAP','ESXi 9.0 及以上经 VAAI 插件回收精简 VMDK 的空间。','VMware'],
+  ['简化','S3 NAS 桶与 FlexCache、SVM 迁移','FlexCache 上可建 S3 NAS 桶并做服务器端复制；含 S3 NAS 桶的 SVM 可直接迁移。',''],
+  ['简化','到期与配置提醒','证书到期前 30 天、口令到期前 14 天在 System Manager 提醒；新增 AutoSupport 告警。',''],
+  ['安全','SID → UNIX ID 自动转换','LDAP 连接的 SVM 由 Windows SID 生成 UID / GID，对齐 SSSD；默认关闭，按 SVM 配置。',''],
+  ['安全','ARP/AI 快照策略','三种策略按 SVM 或卷设置；升级后周期快照默认上限 6 → 2、保留 12 → 7 小时。',''],
+  ['安全','MAV 审批组','Entra ID、ADFS、AD 与 LDAP 组都可作为审批人。',''],
+  ['安全','FPolicy 支持 NFSv4.2 与 S3','扩展属性、安全标签与对象操作监控；NFSv4.2 通知需 protobuf 格式的外部引擎。',''],
+  ['安全','FC-SP-3 链路加密','认证与加密卸载到 Broadcom 安全 HBA，不影响存储性能。','AFF · FAS'],
+  ['安全','数据 SVM 密钥迁移','启用外部密钥管理器时自动迁移该 SVM 的卷加密密钥。',''],
+  ['安全','管理面防洪泛','管理 Web 服务按源 IP 公平排队；可选，默认关闭。',''],
+  ['安全','SNMPv3 SHA-512','SNMPv3 用户与交换机监控支持更强的认证。',''],
+  ['安全','云上的 NFS over TLS','TLS 1.3，覆盖 ANF、GCNV、CVO、FSx for NetApp ONTAP；以各云服务发布为准。','云服务'],
+  ['安全','System Manager 中的 SVM 管理','<span class="tag warn">场次预告</span> GUI 扩展到 SAN、S3、网络与 RBAC（9.19.1 起已有 SVM 管理员仪表板）。',''],
+  ['可用','SnapMirror over FC','异步与 SnapLock for SnapVault 的复制数据走现有 FC fabric；intercluster IP 仍须在线。',''],
+  ['可用','主动同步扩容','每 HA 对支持的卷数 400 → 600，SAN 与 NAS 都适用。',''],
+  ['可用','主动同步 NAS 防篡改快照','SVM 级关系中的 FlexVol 卷支持防篡改快照。',''],
+  ['可用','一致性组扩容','每组 80 → 256 卷、子组 5 → 64；主动同步中的卷仍为 80 / 5。',''],
+  ['可用','SnapMirror cloud 原地恢复','从云端快照增量恢复回原源卷，缩短恢复时间。',''],
+  ['可用','SVM-DR 增强','目标卷可用管理员权限修改部分属性；FlexGroup 成员支持快速重同步。',''],
+  ['可用','一致性组复制到 SnapLock Vault','非 SnapLock 一致性组可复制到 SnapLock for SnapVault 一致性组。',''],
+  ['可用','MetroCluster 支持 SnapMirror S3','切换与回切时 SnapMirror S3 关系保持可用；支持 S3 生命周期规则。','MetroCluster'],
+  ['可用','MetroCluster IP 的 SVM 容量上限','MetroCluster IP 配置中可为 SVM 设容量上限。','MetroCluster IP'],
+  ['AFX','32 节点完整企业特性','NFS、SMB、S3、FlexGroup、FlexCache 与 HA 恢复在 32 节点规模验证。','AFX'],
+  ['AFX','FabricPool','正式支持，9.19.1P3 起可用；云层挂在整个存储可用区。','AFX'],
+  ['AFX','迁入 AFX 后的读延迟优化','从 AFF / FAS 迁入后减少额外读延迟与 CPU 占用。','AFX'],
+  ['AFX','磁盘框弹性','<span class="tag warn">场次预告</span> RAID 组跨框分布，单框故障数据仍可访问；创建集群时启用。','AFX'],
+  ['AFX','分布式 FlexClone','<span class="tag warn">场次预告</span> 克隆可不拆分地移动到其他节点，消除单节点瓶颈。','AFX']
 ];
 const FT_TAG = {'性能':['b','性能'],'简化':['ok','简化与运维'],'安全':['warn','安全'],'可用':['new','持续可用'],'AFX':['n','AFX']};
 function ftDraw(f){

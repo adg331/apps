@@ -3,6 +3,7 @@
    kind：new = 新增展位，update = 内容更新。text 面向客户，只写展位页面或视频的内容变化；首页整理（Bay 改名、换分组、改卡片标签）和纯技术优化不记。
    改完同步把 index.html 里 changelog.js?v= 改成新值（当天日期；同一天再改加 .2、.3），否则浏览器会沿用旧缓存、弹层看不到新记录。 */
 window.DEMOBAY_CHANGELOG = [
+  { date: '2026-12-07', bay: '11', kind: 'update', text: '按 ONTAP 9.20.1 正式发布说明校订：SnapMirror over FC 为异步与 SnapLock Vault、仍需 intercluster IP；SnapMirror 主动同步扩到每 HA 对 600 卷并支持 NAS 防篡改快照；身份集成改为 SID 到 UNIX ID 自动转换；补充升级后 ARP/AI 默认值变化、单目录 4 GB、AFX 32 节点与 FabricPool 等；特性速查扩到 46 项，正式说明未列的条目标为「场次预告」' },
   { date: '2026-12-07', bay: '23', kind: 'update', text: '「研发智能体沙箱」补充业界统计：智能体误操作中非预期写入占 44%、非预期删除占 39%，40% 无法完全撤销；业界的智能体文件系统都回到快照与克隆的语义' },
   { date: '2026-12-07', bay: '17', kind: 'update', text: '「Lakehouse Tables」一幕补充业界方向：把目录嵌进存储平台已是云上与本地的共同模式，并延伸到向量索引与 RDMA-S3' },
   { date: '2026-12-07', bay: '01', kind: 'update', text: '「元数据模型与调查」一幕补充业界观点：AI 就绪的数据要说得清来源与许可，元数据比容量增长得快且要被查询，派生数据约为原始语料的 7～10 倍' },
