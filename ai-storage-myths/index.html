@@ -6,6 +6,7 @@
 <script>document.documentElement.classList.add("access-gate-pending")</script>
 <link rel="stylesheet" href="../assets/access-gate.css">
 <script defer src="../assets/access-gate.js"></script>
+<script defer src="../assets/play-counter.js"></script>
 <title>AI 存储的八个常见误区 · 交互演示</title>
 <style>
 :root{
@@ -115,6 +116,13 @@ h1 .g{background:linear-gradient(96deg,var(--blue),var(--violet));-webkit-backgr
 .btn.on{background:linear-gradient(94deg,var(--blue),var(--blue2));border-color:transparent;color:#fff;box-shadow:0 3px 12px rgba(0,103,197,.3)}
 .btn.dg{border-color:rgba(211,58,92,.4);color:var(--red)}
 .btn.dg:hover{background:var(--red);color:#fff;border-color:transparent}
+a.btn{text-decoration:none;display:inline-block}
+.vbtn{margin-top:clamp(14px,2.4vh,30px);font-size:clamp(14px,.9vw,20px);padding:clamp(10px,1.1vh,14px) clamp(22px,1.4vw,30px);display:inline-flex;align-items:center;gap:8px;box-shadow:var(--sh)}
+.vdlg{margin:auto;padding:0;border:0;background:transparent;width:min(1120px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:visible}
+.vdlg::backdrop{background:rgba(21,35,65,.78)}
+.vdlg video{display:block;width:100%;max-height:calc(100vh - 96px);aspect-ratio:16/9;background:#000;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.vdlg .vbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;color:#fff;font-size:14px;font-weight:600}
+.vdlg .vbar .btn{flex:0 0 auto}
 .btn.sm{padding:5px 11px;font-size:11.5px}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
@@ -328,6 +336,11 @@ var _hmt = _hmt || [];
 </head>
 <body>
 
+<dialog class="vdlg" id="vDlg" aria-label="AI 存储的八个常见误区讲解视频">
+  <div class="vbar"><span>AI 存储的八个常见误区 · 讲解视频</span><button class="btn" id="vClose" type="button">关闭 ✕</button></div>
+  <video id="vPlayer" src="./am-deep.mp4" controls playsinline preload="none"></video>
+</dialog>
+
 <div class="pbar" id="pbar" style="width:0"></div>
 
 <header>
@@ -352,6 +365,7 @@ var _hmt = _hmt || [];
             <div class="chip" data-jump="8">数据安全</div>
             <div class="chip" data-jump="12">企业落地</div>
           </div>
+          <div class="an" style="--d:.5s"><button class="btn vbtn" id="vOpen" type="button">▶ 观看 7 分钟讲解视频</button></div>
           <div class="an cv-hint" style="--d:.56s">
             <span class="hint">按 <kbd>→</kbd> 进入下一幕 &nbsp;·&nbsp; <kbd>←</kbd> 返回 &nbsp;·&nbsp; 顶部导航可直接跳转章节</span>
           </div>
@@ -994,6 +1008,13 @@ var _hmt = _hmt || [];
 const $  = (s,r)=> (r||document).querySelector(s);
 const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
 
+/* ═══════════ 讲解视频弹层 ═══════════ */
+const vDlg = $('#vDlg'), vPlayer = $('#vPlayer');
+$('#vOpen').addEventListener('click', ()=>{ vDlg.showModal(); vPlayer.focus(); vPlayer.play().catch(()=>{}); });
+$('#vClose').addEventListener('click', ()=> vDlg.close());
+vDlg.addEventListener('click', e=>{ if(e.target === vDlg) vDlg.close(); });
+vDlg.addEventListener('close', ()=> vPlayer.pause());
+
 /* ═══════════ 幕式横滚控制器 ═══════════ */
 const track  = $('#track');
 // 舞台只靠 transform 切幕；任何 scrollIntoView / 聚焦引起的横向滚动都立即复位
@@ -1063,6 +1084,7 @@ $('#next').addEventListener('click', ()=> go(idx+1));
 $$('[data-jump]').forEach(el=> el.addEventListener('click', ()=> go(+el.dataset.jump)));
 
 document.addEventListener('keydown', e=>{
+  if(vDlg.open) return;
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); go(idx+1); }
   else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(idx-1); }
@@ -1088,6 +1110,7 @@ const WHEEL_CD  = 620;   // 切幕后的冷却时间
 const GESTURE_GAP = 160; // 事件间隔超过此值视为"新的一次滚动动作"
 
 track.addEventListener('wheel', e=>{
+  if(vDlg.open) return;
   const now = e.timeStamp || Date.now();
   const gap = now - lastWheelTs;   // 与上一次滚轮事件的间隔
   lastWheelTs = now;
