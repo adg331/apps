@@ -383,7 +383,7 @@ var _hmt = _hmt || [];
           </div>
           <div class="axis mono"><span>10 GB/s</span><span>100 GB/s</span><span>1 TB/s</span><span>10 TB/s</span><span>100 TB/s</span></div>
           <div class="flag o" style="margin-top:11px" id="gMsg">相当于约 1,667 套 60 GB/s 级阵列 —— 如果各自独立，就是 1,667 个命名空间。</div>
-          <p class="note">横轴为对数刻度。单卡最高约 2 GB/s、传统阵列 40–80 GB/s 为 NetApp 官方博客（2026-09-29）的取值，并假设所有 GPU 同时满带宽读取；实际需求随模型与数据管线变化，需按负载测算。业界公开实测（1～8 卡 H100、开源训练管线）中每卡读数据只需 KB/s～MB/s，压存储的主要是写检查点，见 <a href="../ai-storage-myths/#scene-3" target="_blank" rel="noopener" style="color:#0067c5;font-weight:700;text-decoration:none">Bay 33 ↗</a>。</p>
+          <p class="note">横轴为对数刻度。单卡最高约 2 GB/s、传统阵列 40–80 GB/s 为 NetApp 官方博客（2026-09-29）的取值，并假设所有 GPU 同时满带宽读取；实际需求随模型与数据管线变化，需按负载测算。SNIA SDC 2026 公开实测（1～8 卡 H100、开源训练管线）中每卡读数据只需 KB/s～MB/s，压存储的主要是写检查点，见 <a href="../ai-storage-myths/#scene-3" target="_blank" rel="noopener" style="color:#0067c5;font-weight:700;text-decoration:none">Bay 33 ↗</a>。</p>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:13px">
